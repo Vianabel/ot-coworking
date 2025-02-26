@@ -1,0 +1,61 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36" version="26.0.16">
+  <diagram name="Страница — 1" id="0Isj0PhtKoRKllCxZVw4">
+    <mxGraphModel dx="724" dy="384" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Q12biW2aXw5EeAcPhCza-1" value="Клиент" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="200" y="240" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Q12biW2aXw5EeAcPhCza-2" value="Аренда помещений" style="swimlane;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="160" width="200" height="290" as="geometry" />
+        </mxCell>
+        <mxCell id="Q12biW2aXw5EeAcPhCza-3" value="просмотр коворкингов" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="Q12biW2aXw5EeAcPhCza-2">
+          <mxGeometry x="34" y="40" width="150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Q12biW2aXw5EeAcPhCza-4" value="фильтрация коворкингов" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="Q12biW2aXw5EeAcPhCza-2">
+          <mxGeometry x="34" y="90" width="150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Q12biW2aXw5EeAcPhCza-5" value="сортировка коворкингов" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="Q12biW2aXw5EeAcPhCza-2">
+          <mxGeometry x="34" y="140" width="150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Q12biW2aXw5EeAcPhCza-6" value="аренда коворкингов" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="Q12biW2aXw5EeAcPhCza-2">
+          <mxGeometry x="34" y="190" width="150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Q12biW2aXw5EeAcPhCza-7" value="оставлять отзывы на коворкинги" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="Q12biW2aXw5EeAcPhCza-2">
+          <mxGeometry x="34" y="240" width="150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Q12biW2aXw5EeAcPhCza-8" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="250" y="260" as="sourcePoint" />
+            <mxPoint x="400" y="230" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Q12biW2aXw5EeAcPhCza-9" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="250" y="270" as="sourcePoint" />
+            <mxPoint x="400" y="270" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Q12biW2aXw5EeAcPhCza-10" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="240" y="290" as="sourcePoint" />
+            <mxPoint x="410" y="310" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Q12biW2aXw5EeAcPhCza-11" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="240" y="300" as="sourcePoint" />
+            <mxPoint x="410" y="360" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Q12biW2aXw5EeAcPhCza-12" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="240" y="320" as="sourcePoint" />
+            <mxPoint x="410" y="410" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
