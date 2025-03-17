@@ -33,5 +33,47 @@ model Admin {
   lastName  String
   hireDate  DateTime
   User      User    @relation(fields: [userId], references: [id])
+  Coworking Coworking[]
 }
+
+model Category{
+  id    Int     @id @default(autoincrement())
+  name  String  @unique
+  Coworking Coworking[]
+}
+
+model Location {
+  id        Int    @id @default(autoincrement())
+  latitude  Float
+  longitude Float
+  addres    String
+  Coworking Coworking?
+}
+
+model Picture{
+  id Int @id @default(autoincrement())
+  linkToPicture String @unique
+  coworkingId Int
+  Coworking Coworking @relation(fields: [coworkingId], references: [id])
+}
+
+model Coworking {
+  id           Int       @id @default(autoincrement())
+  name         String
+  capacity     Int
+  openingTime  Int
+  closingTime  Int
+  description  String
+  dateWhenOpen DateTime
+  status       Boolean
+  locationId   Int       @unique
+  Location     Location  @relation(fields: [locationId], references: [id])
+  categoryId   Int
+  Categiry     Category  @relation(fields: [categoryId], references: [id])
+  adminId      String
+  Admin        Admin @relation(fields: [adminId], references: [id])
+  Pictures     Picture[]
+}
+
+
 

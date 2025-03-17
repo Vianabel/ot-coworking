@@ -30,3 +30,11 @@ export class CreateUserDto {
     @Validate(PasswordMatchValidator)
     confirmPassword: string;
 }
+
+export class LoginUserDto{
+    @IsString()
+    login: string;
+
+    @IsString()
+    password: string;
+}
