@@ -27,7 +27,7 @@ export class CreateUserDto {
     password: string;
 
     @IsString()
-    @Validate(PasswordMatchValidator)
+    @Validate(PasswordMatchValidator) //TODO:убрать это на фронт
     confirmPassword: string;
 }
 

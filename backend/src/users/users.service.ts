@@ -1,4 +1,4 @@
-import {BadRequestException, Injectable} from '@nestjs/common';
+import {BadRequestException, Injectable, Logger} from '@nestjs/common';
 import {PrismaService} from "../prisma.service";
 import {CreateUserDto, LoginUserDto} from "./users.dto";
 import * as bcrypt from 'bcrypt';
@@ -6,6 +6,7 @@ import * as jwt from 'jsonwebtoken';
 
 @Injectable()
 export class UsersService {
+    private readonly _logger = new Logger(UsersService.name);
     constructor(private readonly prisma:PrismaService) {}
 
     async getAll(){
@@ -34,17 +35,18 @@ export class UsersService {
             await prisma.client.create({
                 data: {
                     userId: newUser.id, //TODO: что-то подумать над другим id ибо оно берётся общее
-                    firstName: '',
-                    lastName: '',
+                    firstName: null,
+                    lastName: null,
                     dateOfRegistration: new Date(),
-                    email: '',
+                    email: null,
                     phoneNumber: null,
                 },
             });
-            console.log("Клиент создан")
             return newUser;
         });
-        console.log("Пользователь создан")
+
+        this._logger.debug("Пользователь создан")
+
         return user;
     }
 

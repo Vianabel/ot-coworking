@@ -18,10 +18,10 @@ model User {
 model Client {
   id                 String     @id @default(cuid())
   userId             String     @unique
-  firstName          String
-  lastName           String
+  firstName          String?
+  lastName           String?
   dateOfRegistration DateTime
-  email              String  @unique
+  email              String?  @unique
   phoneNumber        String?
   User               User    @relation(fields: [userId], references: [id])
 }
@@ -51,18 +51,18 @@ model Location {
 }
 
 model Picture{
-  id Int @id @default(autoincrement())
-  linkToPicture String @unique
-  coworkingId Int
-  Coworking Coworking @relation(fields: [coworkingId], references: [id])
+  id            Int       @id @default(autoincrement())
+  linkToPicture String    @unique
+  coworkingId   Int
+  Coworking     Coworking @relation(fields: [coworkingId], references: [id])
 }
 
 model Coworking {
   id           Int       @id @default(autoincrement())
   name         String
   capacity     Int
-  openingTime  Int
-  closingTime  Int
+  openingTime  DateTime
+  closingTime  DateTime
   description  String
   dateWhenOpen DateTime
   status       Boolean
@@ -71,9 +71,35 @@ model Coworking {
   categoryId   Int
   Categiry     Category  @relation(fields: [categoryId], references: [id])
   adminId      String
-  Admin        Admin @relation(fields: [adminId], references: [id])
+  Admin        Admin     @relation(fields: [adminId], references: [id])
   Pictures     Picture[]
+  Facilities   Facilities[]
+  Pricing      Pricing[]
 }
+
+model Facilities{
+  id             Int          @id @default(autoincrement())
+  coworkingId    Int
+  Coworking      Coworking    @relation(fields: [coworkingId], references: [id])
+  facilityTypeId Int
+  FacilityType   FacilityType @relation(fields: [facilityTypeId], references: [id])
+}
+
+model FacilityType{
+  id           Int @id @default(autoincrement())
+  facilityType String
+  size         Int
+  Facilities   Facilities[]
+}
+
+model Pricing{
+  id            Int       @id @default(autoincrement())
+  coworkingId   Int
+  Coworking     Coworking @relation(fields: [coworkingId], references: [id])
+  rate          String
+  price         Int
+}
+
 
 
 
