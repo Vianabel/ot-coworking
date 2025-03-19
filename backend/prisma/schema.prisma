@@ -37,8 +37,8 @@ model Admin {
 }
 
 model Category{
-  id    Int     @id @default(autoincrement())
-  name  String  @unique
+  id        Int     @id @default(autoincrement())
+  name      String  @unique
   Coworking Coworking[]
 }
 
@@ -86,10 +86,25 @@ model Facilities{
 }
 
 model FacilityType{
-  id           Int @id @default(autoincrement())
-  facilityType String
-  size         Int
-  Facilities   Facilities[]
+  id                 Int              @id @default(autoincrement())
+  facilityCategoryId Int
+  FacilityCategory   FacilityCategory @relation(fields: [facilityCategoryId], references: [id])
+  Facilities         Facilities[]
+  Properties         Property[]
+}
+
+model FacilityCategory {
+  id            Int             @id @default(autoincrement())
+  name          String          @unique
+  FacilityTypes FacilityType[]
+}
+
+model Property {
+  id               Int          @id @default(autoincrement())
+  name             String
+  value            String
+  facilityTypeId   Int
+  FacilityType     FacilityType @relation(fields: [facilityTypeId], references: [id])
 }
 
 model Pricing{
@@ -97,9 +112,7 @@ model Pricing{
   coworkingId   Int
   Coworking     Coworking @relation(fields: [coworkingId], references: [id])
   rate          String
-  price         Int
+  price         Float
 }
-
-
 
 

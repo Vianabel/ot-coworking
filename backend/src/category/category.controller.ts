@@ -1,9 +1,9 @@
-import {Body, Controller, Delete, Get, Post, Put, Req, UseGuards} from '@nestjs/common';
+import {Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Req, UseGuards} from '@nestjs/common';
 import { CategoryService } from './category.service';
 import {IsAdminGuard} from "../admin/is-admin.guard";
-import {CreateCategoryDto, DeleteCategoryDto, UpdateCategoryDto} from "./category.dto";
+import {CreateCategoryDto, UpdateCategoryDto} from "./category.dto";
 
-@Controller('category')
+@Controller('categories')
 export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
 
@@ -12,22 +12,22 @@ export class CategoryController {
     return this.categoryService.getAllCategory()
   }
 
-  @Post('/add')
+  @Post('/')
   @UseGuards(IsAdminGuard)
   async addCategory(@Body() dto: CreateCategoryDto){
     return this.categoryService.addCategory(dto)
   }
 
-  @Put('/edit')
+  @Put('/:id')
   @UseGuards(IsAdminGuard)
-  async editCategory(@Body() dto: UpdateCategoryDto){
-    return this.categoryService.editCategory(dto)
+  async updateCategory(@Param('id', new ParseIntPipe()) id: number, @Body() dto: UpdateCategoryDto){
+    return this.categoryService.updateCategory(id, dto)
   }
 
-  @Delete('/delete')
+  @Delete('/:id')
   @UseGuards(IsAdminGuard)
-  async deleteCategory(@Body() dto: DeleteCategoryDto){
-    return this.categoryService.deleteCategory(dto)
+  async deleteCategory(@Param('id', new ParseIntPipe()) id: number){
+    return this.categoryService.deleteCategory(id)
   }
 
 }

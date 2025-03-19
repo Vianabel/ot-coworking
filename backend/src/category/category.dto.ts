@@ -1,19 +1,11 @@
 import {IsString} from "class-validator";
 
-export class UpdateCategoryDto {
-    @IsString()
-    name: string;
-
-    @IsString()
-    newName: string;
-}
-
-export class CreateCategoryDto{
+export class CategoryDto{
     @IsString()
     name: string;
 }
+export class UpdateCategoryDto extends CategoryDto{}
 
-export class DeleteCategoryDto{
-    @IsString()
-    name: string;
-}
+export class CreateCategoryDto extends CategoryDto{}
+
+export class DeleteCategoryDto{}

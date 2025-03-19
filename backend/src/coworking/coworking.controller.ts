@@ -3,7 +3,7 @@ import { CoworkingService } from './coworking.service';
 import {IsAdminGuard} from "../admin/is-admin.guard";
 import {CreateCoworkingDto, UpdateCoworkingDto} from "./coworking.dto";
 
-@Controller('coworking')
+@Controller('coworkings')
 export class CoworkingController {
   constructor(private readonly coworkingService: CoworkingService) {}
 
@@ -17,19 +17,19 @@ export class CoworkingController {
     return this.coworkingService.getCoworkingById(id)
   }
 
-  @Post('/add')
+  @Post('/')
   @UseGuards(IsAdminGuard)
   async addCoworking(@Body() dto: CreateCoworkingDto){
     return this.coworkingService.addCoworking(dto)
   }
 
-  @Put('/edit/:id')
+  @Put('/:id')
   @UseGuards(IsAdminGuard)
   async updateCoworking(@Param('id', new ParseIntPipe()) id: number, @Body() dto: UpdateCoworkingDto){
     return this.coworkingService.updateCoworking(id, dto);
   }
 
-  @Delete('/delete/:id')
+  @Delete('/:id')
   @UseGuards(IsAdminGuard)
   async deleteCoworking(@Param('id', new ParseIntPipe()) id: number){
     return this.coworkingService.deleteCoworking(id)

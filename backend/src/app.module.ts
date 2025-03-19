@@ -8,21 +8,44 @@ import { AdminModule } from './admin/admin.module';
 import { CoworkingModule } from './coworking/coworking.module';
 import { PictureModule } from './picture/picture.module';
 import { CategoryModule } from './category/category.module';
+import { PricingModule } from './pricing/pricing.module';
+import { FacilityTypeModule } from './facility-type/facility-type.module';
+import { FacilityCategoryModule } from './facility_category/facility_category.module';
+import { PropertyModule } from './property/property.module';
+import { FacilitiesModule } from './facilities/facilities.module';
 
 @Module({
-  imports: [UsersModule, ClientsModule, AdminModule, CoworkingModule, PictureModule, CategoryModule],
+  imports: [UsersModule, ClientsModule, AdminModule, CoworkingModule, PictureModule, CategoryModule, PricingModule, FacilityTypeModule, FacilityCategoryModule, PropertyModule, FacilitiesModule],
   controllers: [AppController],
   providers: [AppService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(AuthMiddleware).forRoutes(
-        { path: 'coworking/add', method: RequestMethod.POST },
-               { path: 'coworking/edit/:id', method: RequestMethod.PUT },
-               { path: 'coworking/delete/:id', method: RequestMethod.DELETE },
-               { path: 'picture/add', method: RequestMethod.POST },
-               { path: 'picture/edit', method: RequestMethod.PUT },
-               { path: 'picture/delete', method: RequestMethod.DELETE }
+        { path: 'coworkings', method: RequestMethod.POST },
+               { path: 'coworkings/:id', method: RequestMethod.PUT },
+               { path: 'coworkings/:id', method: RequestMethod.DELETE },
+               { path: 'pictures/', method: RequestMethod.POST },
+               { path: 'pictures/:id', method: RequestMethod.PUT },
+               { path: 'pictures/:id', method: RequestMethod.DELETE },
+               { path: 'pricings/', method: RequestMethod.POST },
+               { path: 'pricings/:id', method: RequestMethod.PUT },
+               { path: 'pricings/:id', method: RequestMethod.DELETE },
+               { path: 'categories/', method: RequestMethod.POST },
+               { path: 'categories/:id', method: RequestMethod.PUT },
+               { path: 'categories/:id', method: RequestMethod.DELETE },
+               { path: 'facility-types/', method: RequestMethod.POST },
+               { path: 'facility-types/:id', method: RequestMethod.PUT },
+               { path: 'facility-types/:id', method: RequestMethod.DELETE },
+               { path: 'facility-categories/', method: RequestMethod.POST },
+               { path: 'facility-categories/:id', method: RequestMethod.PUT },
+               { path: 'facility-categories/:id', method: RequestMethod.DELETE },
+               { path: 'properties/', method: RequestMethod.POST },
+               { path: 'properties/:id', method: RequestMethod.PUT },
+               { path: 'properties/:id', method: RequestMethod.DELETE },
+               { path: 'facilities/', method: RequestMethod.POST },
+               { path: 'facilities/:id', method: RequestMethod.PUT },
+               { path: 'facilities/:id', method: RequestMethod.DELETE },
     );//TODO:только нужные маршруты выставить
   }
 }

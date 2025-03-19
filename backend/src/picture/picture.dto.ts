@@ -8,18 +8,8 @@ export class PictureDto{
     coworkingId:number
 }
 
-export class UpdatePictureDto{
-    @IsNumber()
-    id:number
-
-    @IsString()
-    linkToPicture:string
-
-    @IsNumber()
-    coworkingId:number
+export class UpdatePictureDto extends PictureDto{
 }
 
 export class DeletePictureDto{
-    @IsNumber()
-    id:number
 }

@@ -29,9 +29,9 @@ export class PictureService {
         return picture
     }
 
-    async updatePicture(dto: UpdatePictureDto) {
+    async updatePicture(id:number, dto: UpdatePictureDto) {
         const existingPicture = await this.prisma.picture.findUnique({
-            where: { id: dto.id },
+            where: { id: id },
         });
 
         const existingCoworking = await this.prisma.coworking.findUnique({
@@ -50,7 +50,7 @@ export class PictureService {
         const duplicatePicture = await this.prisma.picture.findFirst({
             where: {
                 linkToPicture: dto.linkToPicture,
-                NOT: { id: dto.id },
+                NOT: { id: id },
             },
         });
 
@@ -60,7 +60,7 @@ export class PictureService {
         }
 
         const updatedPicture = await this.prisma.picture.update({
-            where: { id: dto.id },
+            where: { id: id },
             data: {
                 linkToPicture: dto.linkToPicture,
                 coworkingId: dto.coworkingId,
@@ -70,9 +70,9 @@ export class PictureService {
         return updatedPicture;
     }
 
-    async deletePicture(dto: DeletePictureDto){
+    async deletePicture(id:number, dto: DeletePictureDto){
         const existingPicture = await this.prisma.picture.findUnique({
-            where: { id: dto.id },
+            where: { id: id },
         });
 
         if (!existingPicture) {
@@ -80,7 +80,7 @@ export class PictureService {
         }
 
         await this.prisma.picture.delete({
-            where:{id:dto.id}
+            where:{id:id}
         })
 
         return { message: 'Picture successfully deleted' };

@@ -1,6 +1,6 @@
 import {BadRequestException, Body, Injectable} from '@nestjs/common';
 import {PrismaService} from "../prisma.service";
-import {CreateCategoryDto, DeleteCategoryDto, UpdateCategoryDto} from "./category.dto";
+import {CreateCategoryDto, UpdateCategoryDto} from "./category.dto";
 
 @Injectable()
 export class CategoryService {
@@ -26,32 +26,36 @@ export class CategoryService {
         return category;
     }
 
-    async editCategory(dto: UpdateCategoryDto) {
+    async updateCategory(id:number, dto: UpdateCategoryDto) {
         const existingCategory = await this.prisma.category.findUnique({
-            where: { name: dto.name },
+            where: { id: id },
         });
 
         if (!existingCategory) {
             throw new BadRequestException('Category not found');
         }
 
-        if(dto.name === dto.newName){
+        const duplicateCategory = await this.prisma.category.findUnique({
+            where:{name:dto.name}
+        })
+
+        if(duplicateCategory){
             throw new BadRequestException('This category already exists');
         }
 
         const updatedCategory = await this.prisma.category.update({
-            where: { id: existingCategory.id },
+            where: { id: id },
             data: {
-                name: dto.newName || existingCategory.name,
+                name: dto.name,
             },
         });
 
         return updatedCategory;
     }
 
-    async deleteCategory(dto: DeleteCategoryDto){
+    async deleteCategory(id:number){
         const existingCategory = await this.prisma.category.findUnique({
-            where: { name: dto.name },
+            where: { id:id },
         });
 
         if (!existingCategory) {
@@ -59,7 +63,7 @@ export class CategoryService {
         }
 
         await this.prisma.category.delete({
-            where: { id: existingCategory.id },
+            where: { id: id },
         });
 
         return { message: 'Category successfully deleted' };
