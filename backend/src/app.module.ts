@@ -13,9 +13,10 @@ import { FacilityTypeModule } from './facility-type/facility-type.module';
 import { FacilityCategoryModule } from './facility_category/facility_category.module';
 import { PropertyModule } from './property/property.module';
 import { FacilitiesModule } from './facilities/facilities.module';
+import { LocationModule } from './location/location.module';
 
 @Module({
-  imports: [UsersModule, ClientsModule, AdminModule, CoworkingModule, PictureModule, CategoryModule, PricingModule, FacilityTypeModule, FacilityCategoryModule, PropertyModule, FacilitiesModule],
+  imports: [UsersModule, ClientsModule, AdminModule, CoworkingModule, PictureModule, CategoryModule, PricingModule, FacilityTypeModule, FacilityCategoryModule, PropertyModule, FacilitiesModule, LocationModule],
   controllers: [AppController],
   providers: [AppService],
 })
@@ -46,6 +47,12 @@ export class AppModule implements NestModule {
                { path: 'facilities/', method: RequestMethod.POST },
                { path: 'facilities/:id', method: RequestMethod.PUT },
                { path: 'facilities/:id', method: RequestMethod.DELETE },
+               { path: 'locations/', method: RequestMethod.POST },
+               { path: 'locations/:id', method: RequestMethod.PUT },
+               { path: 'locations/:id', method: RequestMethod.DELETE },
+               { path: 'admins/', method: RequestMethod.POST },
+               { path: 'admins/:id', method: RequestMethod.DELETE },
+               { path: 'profiles/edit', method: RequestMethod.PATCH },
     );//TODO:только нужные маршруты выставить
   }
 }

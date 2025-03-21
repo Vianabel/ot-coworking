@@ -7,7 +7,7 @@ export class IsAdminGuard implements CanActivate {
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
         const request = context.switchToHttp().getRequest();
-        const userId = request.userId; // Убедись, что userId передаётся в запросе (например, из JWT)
+        const userId = request.userId;
 
         if (!userId) {
             throw new ForbiddenException('User ID is missing from the request');

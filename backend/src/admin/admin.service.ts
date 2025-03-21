@@ -7,19 +7,7 @@ import {CreateAdminDto} from "./admin.dto";
 export class AdminService {
     constructor(private readonly prisma:PrismaService) {}
 
-    async isAdmin(userId: string): Promise<boolean> {
-        const admin = await this.prisma.admin.findUnique({
-            where: { userId },
-        });
-        return !!admin;
-    }
-
     async createAdmin(userId: string, dto: CreateAdminDto) {
-        const isAdmin = await this.isAdmin(userId);
-        if (!isAdmin) {
-            throw new ForbiddenException('Only administrators can create other administrators');
-        }
-
         const existingUser = await this.prisma.user.findUnique({
             where: { login: dto.login },
         });
@@ -52,11 +40,6 @@ export class AdminService {
     }
 
     async deleteAdmin(currentAdminId: string, targetAdminId: string) {
-        const isAdmin = await this.isAdmin(currentAdminId);
-        if (!isAdmin) {
-            throw new ForbiddenException('Only administrators can delete other administrators');
-        }
-
         const targetAdmin = await this.prisma.admin.findUnique({
             where: { userId: targetAdminId },
         });

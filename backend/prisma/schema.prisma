@@ -13,6 +13,7 @@ model User {
   password String
   Client   Client?
   Admin    Admin?
+  RefreshTokens  RefreshToken[]
 }
 
 model Client {
@@ -20,10 +21,11 @@ model Client {
   userId             String     @unique
   firstName          String?
   lastName           String?
-  dateOfRegistration DateTime
+  dateOfRegistration DateTime //@default(now())
   email              String?  @unique
   phoneNumber        String?
   User               User    @relation(fields: [userId], references: [id])
+  RentalRecords RentalRecord[]
 }
 
 model Admin {
@@ -36,6 +38,15 @@ model Admin {
   Coworking Coworking[]
 }
 
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    String
+  User      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+
 model Category{
   id        Int     @id @default(autoincrement())
   name      String  @unique
@@ -46,7 +57,7 @@ model Location {
   id        Int    @id @default(autoincrement())
   latitude  Float
   longitude Float
-  addres    String
+  addres    String @unique
   Coworking Coworking?
 }
 
@@ -75,6 +86,7 @@ model Coworking {
   Pictures     Picture[]
   Facilities   Facilities[]
   Pricing      Pricing[]
+  RentalRecords  RentalRecord[]
 }
 
 model Facilities{
@@ -114,5 +126,33 @@ model Pricing{
   rate          String
   price         Float
 }
+
+model Payment {
+  id             Int       @id @default(autoincrement())
+  rentalRecordId Int       @unique // связь с RentalRecord
+  paymentId      String    // ID платежа в сервисе ЮКасса
+  paymentStatus  String    // Статус платежа
+  amount         Float     // Сумма оплаты
+  createdAt      DateTime  @default(now())
+  RentalRecord   RentalRecord @relation(fields: [rentalRecordId], references: [id])
+}
+
+model RentalRecord {
+  id           Int       @id @default(autoincrement())
+  clientId     String
+  coworkingId  Int
+  date_of_rent DateTime
+  time_start   DateTime
+  time_end     DateTime
+  createdAt    DateTime  @default(now())
+  status       String    @default("pending")
+  cancelReason String?
+  Client       Client    @relation(fields: [clientId], references: [id])
+  Coworking    Coworking @relation(fields: [coworkingId], references: [id])
+  Payment      Payment?
+}
+
+
+
 
 

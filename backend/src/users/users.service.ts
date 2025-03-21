@@ -1,19 +1,16 @@
-import {BadRequestException, Injectable, Logger} from '@nestjs/common';
-import {PrismaService} from "../prisma.service";
-import {CreateUserDto, LoginUserDto} from "./users.dto";
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+import { CreateUserDto, LoginUserDto } from './users.dto';
 import * as bcrypt from 'bcrypt';
 import * as jwt from 'jsonwebtoken';
 
 @Injectable()
 export class UsersService {
     private readonly _logger = new Logger(UsersService.name);
-    constructor(private readonly prisma:PrismaService) {}
 
-    async getAll(){
-        return this.prisma.user.findMany()
-    }
+    constructor(private readonly prisma: PrismaService) {}
 
-    async create(dto: CreateUserDto) {
+    async register(dto: CreateUserDto) {
         const existingUser = await this.prisma.user.findUnique({
             where: { login: dto.login },
         });
@@ -34,7 +31,7 @@ export class UsersService {
 
             await prisma.client.create({
                 data: {
-                    userId: newUser.id, //TODO: что-то подумать над другим id ибо оно берётся общее
+                    userId: newUser.id,
                     firstName: null,
                     lastName: null,
                     dateOfRegistration: new Date(),
@@ -42,10 +39,11 @@ export class UsersService {
                     phoneNumber: null,
                 },
             });
+
             return newUser;
         });
 
-        this._logger.debug("Пользователь создан")
+        this._logger.debug('User and Client created successfully');
 
         return user;
     }
@@ -57,17 +55,49 @@ export class UsersService {
         });
 
         if (!existingUser) {
-            throw new BadRequestException('Incorrect login or password user!!!!');
+            throw new BadRequestException('Invalid login or password');
         }
 
         const isPasswordValid = await bcrypt.compare(dto.password, existingUser.password);
 
         if (!isPasswordValid) {
-            throw new BadRequestException('Incorrect login or password pass!!!!');
+            throw new BadRequestException('Invalid login or password');
         }
 
-        const token = jwt.sign({ userId: existingUser.id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        if (!process.env.JWT_SECRET) {
+            throw new Error('JWT_SECRET is not set');
+        }
 
-        return { token };
+        const accessToken = jwt.sign({ userId: existingUser.id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        const refreshToken = jwt.sign({ userId: existingUser.id }, process.env.JWT_REFRESH_SECRET, { expiresIn: '30d' });
+
+        await this.prisma.refreshToken.create({
+            data: {
+                token: refreshToken,
+                userId: existingUser.id,
+            },
+        });
+
+        return { accessToken, refreshToken };
+    }
+
+    async refreshToken(refreshToken: string) {
+        try {
+            const payload: any = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+
+            const existingToken = await this.prisma.refreshToken.findUnique({
+                where: { token: refreshToken },
+            });
+
+            if (!existingToken) {
+                throw new BadRequestException('Invalid refresh token');
+            }
+
+            const newAccessToken = jwt.sign({ userId: payload.userId }, process.env.JWT_SECRET, { expiresIn: '1h' });
+
+            return { accessToken: newAccessToken };
+        } catch (err) {
+            throw new BadRequestException('Invalid or expired refresh token');
+        }
     }
 }
