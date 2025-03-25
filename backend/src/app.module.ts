@@ -14,9 +14,11 @@ import { FacilityCategoryModule } from './facility_category/facility_category.mo
 import { PropertyModule } from './property/property.module';
 import { FacilitiesModule } from './facilities/facilities.module';
 import { LocationModule } from './location/location.module';
+import { PaymentsModule } from './payments/payments.module';
+import { FeedbackModule } from './feedback/feedback.module';
 
 @Module({
-  imports: [UsersModule, ClientsModule, AdminModule, CoworkingModule, PictureModule, CategoryModule, PricingModule, FacilityTypeModule, FacilityCategoryModule, PropertyModule, FacilitiesModule, LocationModule],
+  imports: [UsersModule, ClientsModule, AdminModule, CoworkingModule, PictureModule, CategoryModule, PricingModule, FacilityTypeModule, FacilityCategoryModule, PropertyModule, FacilitiesModule, LocationModule, PaymentsModule, FeedbackModule],
   controllers: [AppController],
   providers: [AppService],
 })
@@ -53,6 +55,12 @@ export class AppModule implements NestModule {
                { path: 'admins/', method: RequestMethod.POST },
                { path: 'admins/:id', method: RequestMethod.DELETE },
                { path: 'profiles/edit', method: RequestMethod.PATCH },
+               { path: 'payments/', method: RequestMethod.GET },
+               { path: 'payments/', method: RequestMethod.POST },
+               { path: 'payments/', method: RequestMethod.PATCH },
+               { path: 'feedback/', method: RequestMethod.POST },
+               { path: 'feedback/:id', method: RequestMethod.PATCH },
+               { path: 'feedback/coworking/:id', method: RequestMethod.GET },
     );//TODO:только нужные маршруты выставить
   }
 }

@@ -13,5 +13,4 @@ export class ClientsController {
     const userId = req.userId;
     return this.clientsService.editProfile(userId, dto);
   }
-
 }
