@@ -54,6 +54,8 @@ export class AppModule implements NestModule {
                { path: 'locations/:id', method: RequestMethod.DELETE },
                { path: 'admins/', method: RequestMethod.POST },
                { path: 'admins/:id', method: RequestMethod.DELETE },
+               { path: 'users/logout', method: RequestMethod.POST },
+               { path: 'users/refresh-token', method: RequestMethod.POST },
                { path: 'profiles/edit', method: RequestMethod.PATCH },
                { path: 'payments/', method: RequestMethod.GET },
                { path: 'payments/', method: RequestMethod.POST },

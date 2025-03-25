@@ -12,7 +12,7 @@ export class PricingService {
         })
     }
 
-    async addPriceForCoworking(dto:CreatePricingDto){
+    async addPriceForCoworking(dto:CreatePricingDto){//TODO: надо как-то поменять передачу id
         const newPrice = await this.prisma.pricing.create({
             data:{
                 coworkingId:dto.coworkingId,

@@ -7,7 +7,7 @@ import {CreateAdminDto} from "./admin.dto";
 export class AdminService {
     constructor(private readonly prisma:PrismaService) {}
 
-    async createAdmin(userId: string, dto: CreateAdminDto) {
+    async createAdmin(dto: CreateAdminDto) {
         const existingUser = await this.prisma.user.findUnique({
             where: { login: dto.login },
         });
@@ -39,7 +39,7 @@ export class AdminService {
         return user;
     }
 
-    async deleteAdmin(currentAdminId: string, targetAdminId: string) {
+    async deleteAdmin(targetAdminId: string) {
         const targetAdmin = await this.prisma.admin.findUnique({
             where: { userId: targetAdminId },
         });

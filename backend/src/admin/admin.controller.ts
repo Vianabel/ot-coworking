@@ -9,16 +9,14 @@ export class AdminController {
 
   @Post('/')
   @UseGuards(IsAdminGuard)
-  async createAdmin(@Req() req: any, @Body() dto: CreateAdminDto){
-    const userId = req.userId;
-    return this.adminService.createAdmin(userId, dto);
+  async createAdmin(@Body() dto: CreateAdminDto){
+    return this.adminService.createAdmin(dto);
   }
 
   @Delete('/:id')
   @UseGuards(IsAdminGuard)
-  async deleteAdmin(@Req() req: any, @Param('id') id: string) {
-    const currentAdminId = req.userId;
-    return this.adminService.deleteAdmin(currentAdminId, id);
+  async deleteAdmin(@Param('id') id: string) {
+    return this.adminService.deleteAdmin(id);
   }
 
 }

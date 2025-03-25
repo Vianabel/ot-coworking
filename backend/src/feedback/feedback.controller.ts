@@ -7,22 +7,23 @@ import {FeedbackDto} from "./feedback.dto";
 export class FeedbackController {
   constructor(private readonly feedbackService: FeedbackService) {}
 
+  @Get('/coworking/:id')
+  async getFeedbacksByCoworking(@Param('id') coworkingId: number) {
+    return this.feedbackService.getFeedbacksByCoworking(coworkingId);
+  }
+
   @Post('/')
   @UseGuards(IsClientGuard)
   async createFeedback(@Body() dto: FeedbackDto, @Req() req: any) {
-    const clientId = req.userId;
-    return this.feedbackService.createFeedback(clientId, dto);
+    const roleId = req.user;
+    return this.feedbackService.createFeedback(roleId, dto);
   }
 
   @Patch('/:id')
   @UseGuards(IsClientGuard)
   async updateFeedback(@Param('id') id: number, @Body() dto: FeedbackDto, @Req() req: any) {
-    const clientId = req.userId;
-    return this.feedbackService.updateFeedback(id, clientId, dto);
+    const roleId = req.user;
+    return this.feedbackService.updateFeedback(id, roleId, dto);
   }
 
-  @Get('/coworking/:id')
-  async getFeedbacksByCoworking(@Param('id') coworkingId: number) {
-    return this.feedbackService.getFeedbacksByCoworking(coworkingId);
-  }
 }

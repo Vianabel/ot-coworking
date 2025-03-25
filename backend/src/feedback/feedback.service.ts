@@ -6,20 +6,18 @@ import {PrismaService} from "../prisma.service";
 export class FeedbackService {
     constructor(private readonly prisma: PrismaService) {}
 
-    async createFeedback(clientId: string, dto: FeedbackDto) {
+    async createFeedback(roleId: string, dto: FeedbackDto) {
         const client = await this.prisma.client.findUnique({
-            where: { userId:clientId },
+            where: { id:roleId },
         });
 
         if (!client) {
             throw new BadRequestException('Client not found');
         }
 
-        clientId = client.id;
-
         const rentalRecord = await this.prisma.rentalRecord.findFirst({
             where: {
-                clientId,
+                clientId: roleId,
                 coworkingId: dto.coworkingId,
                 status: 'done',
             },
@@ -31,7 +29,7 @@ export class FeedbackService {
 
         const feedback = await this.prisma.feedback.create({
             data: {
-                clientId,
+                clientId: roleId,
                 coworkingId: dto.coworkingId,
                 feedbackText: dto.feedbackText,
                 rating: dto.rating,
@@ -41,22 +39,20 @@ export class FeedbackService {
         return feedback;
     }
 
-    async updateFeedback(feedbackId: number, clientId: string, dto: FeedbackDto) {
+    async updateFeedback(feedbackId: number, roleId: string, dto: FeedbackDto) {
         const client = await this.prisma.client.findUnique({
-            where: { userId:clientId },
+            where: { id:roleId },
         });
 
         if (!client) {
             throw new BadRequestException('Client not found');
         }
 
-        clientId = client.id;
-
         const feedback = await this.prisma.feedback.findUnique({
             where: { id: feedbackId },
         });
 
-        if (!feedback || feedback.clientId !== clientId) {
+        if (!feedback || feedback.clientId !== roleId) {
             throw new BadRequestException('You can only edit your own feedback.');
         }
 

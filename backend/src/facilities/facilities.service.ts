@@ -6,7 +6,7 @@ import { CreateFacilitiesDto, UpdateFacilitiesDto } from './facilities.dto';
 export class FacilitiesService {
     constructor(private readonly prisma: PrismaService) {}
 
-    async getFacilitiesByCoworkingId(coworkingId: number) {
+    async getFacilitiesByCoworkingId(coworkingId: number) {//TODO: надо посмотреть что на фронт кидать ещё
         const facilities = await this.prisma.facilities.findMany({
             where: { coworkingId },
             include: {

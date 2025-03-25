@@ -13,7 +13,7 @@ export class PropertyDto {
 
 export class CreatePropertyDto extends PropertyDto {}
 
-export class UpdatePropertyDto {
+export class UpdatePropertyDto {//TODO:возможно стоит наследоваться от PropertyDto для всех полей
     @IsString()
     name: string;
 

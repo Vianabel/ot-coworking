@@ -12,8 +12,12 @@ export class AuthMiddleware implements NestMiddleware {
         const token = authHeader.split(' ')[1];
         try {
             const payload: any = jwt.verify(token, process.env.JWT_SECRET);
-            req.userId = payload.userId;
-            console.log('Decoded userId:', req.userId);
+
+            req.user = {
+                roleId: payload.roleId,
+                role: payload.role,
+            };
+
             next();
         } catch (err) {
             throw new UnauthorizedException('Invalid or expired token');

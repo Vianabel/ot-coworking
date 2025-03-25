@@ -22,11 +22,10 @@ export class CoworkingService {
         return coworking;
     }
 
-    async addCoworking(dto: CreateCoworkingDto){
+    async addCoworking(roleId:string, dto: CreateCoworkingDto){
         const existingCoworking = await this.prisma.coworking.findUnique({
             where: { locationId: dto.locationId },
         });
-
 
         if(existingCoworking){
             throw new BadRequestException('Coworking with this name already exists');
@@ -43,7 +42,7 @@ export class CoworkingService {
                 status:dto.status,
                 locationId:dto.locationId,
                 categoryId:dto.categoryId,
-                adminId:dto.adminId
+                adminId:roleId
             },
         })
 
@@ -71,7 +70,6 @@ export class CoworkingService {
                 status:dto.status,
                 locationId:dto.locationId,
                 categoryId:dto.categoryId,
-                adminId:dto.adminId
             },
         })
 

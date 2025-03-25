@@ -6,8 +6,12 @@ import {DeletePictureDto, PictureDto, UpdatePictureDto} from "./picture.dto";
 export class PictureService {
     constructor(private readonly prisma:PrismaService) {}
 
-    async getPictures(){
-        return this.prisma.picture.findMany()
+    async getPictures(coworkingId: number){
+        return this.prisma.picture.findMany({
+            where:{
+                coworkingId:coworkingId
+            }
+        })
     }
 
     async addPicture(dto: PictureDto){

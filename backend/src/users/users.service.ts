@@ -52,6 +52,7 @@ export class UsersService {
     async login(dto: LoginUserDto) {
         const existingUser = await this.prisma.user.findUnique({
             where: { login: dto.login },
+            include: { Client: true, Admin: true },
         });
 
         if (!existingUser) {
@@ -64,12 +65,34 @@ export class UsersService {
             throw new BadRequestException('Invalid login or password');
         }
 
-        if (!process.env.JWT_SECRET) {
-            throw new Error('JWT_SECRET is not set');
+        if (!process.env.JWT_SECRET || !process.env.JWT_REFRESH_SECRET) {
+            throw new Error('JWT_SECRET or JWT_REFRESH_SECRET is not set');
         }
 
-        const accessToken = jwt.sign({ userId: existingUser.id }, process.env.JWT_SECRET, { expiresIn: '1h' });
-        const refreshToken = jwt.sign({ userId: existingUser.id }, process.env.JWT_REFRESH_SECRET, { expiresIn: '30d' });
+        let roleId;
+        let role = '';
+
+        if (existingUser.Client) {
+            roleId = existingUser.Client.id;
+            role = 'client';
+        } else if (existingUser.Admin) {
+            roleId = existingUser.Admin.id;
+            role = 'admin';
+        } else {
+            throw new BadRequestException('User does not have a valid role');
+        }
+
+        const accessToken = jwt.sign(
+            { roleId, role },
+            process.env.JWT_SECRET,
+            { expiresIn: '1h' }
+        );
+
+        const refreshToken = jwt.sign(
+            { roleId, role },
+            process.env.JWT_REFRESH_SECRET,
+            { expiresIn: '30d' }
+        );
 
         await this.prisma.refreshToken.create({
             data: {
@@ -93,11 +116,72 @@ export class UsersService {
                 throw new BadRequestException('Invalid refresh token');
             }
 
-            const newAccessToken = jwt.sign({ userId: payload.userId }, process.env.JWT_SECRET, { expiresIn: '1h' });
+            const user = await this.prisma.user.findUnique({
+                where: { id: existingToken.userId },
+                include: { Client: true, Admin: true },
+            });
+
+            if (!user) {
+                throw new BadRequestException('User not found');
+            }
+
+            let roleId;
+            let role = '';
+
+            if (user.Client) {
+                roleId = user.Client.id;
+                role = 'client';
+            } else if (user.Admin) {
+                roleId = user.Admin.id;
+                role = 'admin';
+            } else {
+                throw new BadRequestException('User does not have a valid role');
+            }
+
+            const newAccessToken = jwt.sign(
+                { roleId, role },
+                process.env.JWT_SECRET,
+                { expiresIn: '1h' },
+            );
 
             return { accessToken: newAccessToken };
         } catch (err) {
             throw new BadRequestException('Invalid or expired refresh token');
         }
     }
+
+    async logout(roleId: string, role: string) {
+        let userId: string;
+
+        if (role === 'client') {
+            const client = await this.prisma.client.findUnique({
+                where: { id: roleId },
+            });
+
+            if (!client) {
+                throw new BadRequestException('Client not found');
+            }
+
+            userId = client.userId;
+        } else if (role === 'admin') {
+            const admin = await this.prisma.admin.findUnique({
+                where: { id: roleId },
+            });
+
+            if (!admin) {
+                throw new BadRequestException('Admin not found');
+            }
+
+            userId = admin.userId;
+        } else {
+            throw new BadRequestException('Invalid role');
+        }
+
+        await this.prisma.refreshToken.deleteMany({
+            where: { userId },
+        });
+
+        return { message: 'Successfully logged out' };
+    }
+
 }

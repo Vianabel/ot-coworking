@@ -1,5 +1,5 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
-import {PrismaService} from "../prisma.service";
+import { PrismaService } from '../prisma.service';
 
 @Injectable()
 export class IsAdminGuard implements CanActivate {
@@ -7,18 +7,18 @@ export class IsAdminGuard implements CanActivate {
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
         const request = context.switchToHttp().getRequest();
-        const userId = request.userId;
+        const user = request.user;
 
-        if (!userId) {
-            throw new ForbiddenException('User ID is missing from the request');
+        if (!user || user.role !== 'admin') {
+            throw new ForbiddenException('Only administrators can perform this action');
         }
 
         const admin = await this.prisma.admin.findUnique({
-            where: { userId },
+            where: { id: user.roleId },
         });
 
         if (!admin) {
-            throw new ForbiddenException('Only administrators can perform this action');
+            throw new ForbiddenException('Admin not found');
         }
 
         return true;

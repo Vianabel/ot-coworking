@@ -1,4 +1,4 @@
-import {Body, Controller, Get, Post, Put, UseGuards, Param, ParseIntPipe, Delete} from '@nestjs/common';
+import {Body, Controller, Get, Post, Put, UseGuards, Param, ParseIntPipe, Delete, Req} from '@nestjs/common';
 import { CoworkingService } from './coworking.service';
 import {IsAdminGuard} from "../admin/is-admin.guard";
 import {CreateCoworkingDto, UpdateCoworkingDto} from "./coworking.dto";
@@ -19,8 +19,9 @@ export class CoworkingController {
 
   @Post('/')
   @UseGuards(IsAdminGuard)
-  async addCoworking(@Body() dto: CreateCoworkingDto){
-    return this.coworkingService.addCoworking(dto)
+  async addCoworking(@Req() req: any,@Body() dto: CreateCoworkingDto){
+    const roleId = req.user;
+    return this.coworkingService.addCoworking(roleId, dto)
   }
 
   @Put('/:id')
@@ -34,6 +35,4 @@ export class CoworkingController {
   async deleteCoworking(@Param('id', new ParseIntPipe()) id: number){
     return this.coworkingService.deleteCoworking(id)
   }
-
-
 }

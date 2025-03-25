@@ -8,8 +8,6 @@ export class PictureDto{
     coworkingId:number
 }
 
-export class UpdatePictureDto extends PictureDto{
-}
+export class UpdatePictureDto extends PictureDto{}
 
-export class DeletePictureDto{
-}
+export class DeletePictureDto{}

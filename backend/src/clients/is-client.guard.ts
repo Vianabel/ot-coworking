@@ -7,19 +7,18 @@ export class IsClientGuard implements CanActivate {
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
         const request = context.switchToHttp().getRequest();
-        const userId = request.userId;
+        const user = request.user;
 
-        if (!userId) {
-            throw new ForbiddenException('User ID is missing from the request');
+        if (!user || user.role !== 'client') {
+            throw new ForbiddenException('Only clients can perform this action');
         }
 
         const client = await this.prisma.client.findUnique({
-            where: { userId },
+            where: { id: user.roleId },
         });
-        console.log('Client from database:', client);
 
         if (!client) {
-            throw new ForbiddenException('Only clients can perform this action');
+            throw new ForbiddenException('Client not found');
         }
 
         return true;

@@ -1,6 +1,6 @@
 import {BadRequestException, Injectable } from '@nestjs/common';
 import {PrismaService} from "../prisma.service";
-import {CreatePaymentDto} from "./payment.dto";
+import {CreatePaymentDto} from "./payments.dto";
 import { HttpService } from '@nestjs/axios';
 import { lastValueFrom } from 'rxjs';
 
@@ -11,7 +11,7 @@ export class PaymentsService {
         private readonly httpService: HttpService
     ) {}
 
-    async createPayment(userId: string, dto: CreatePaymentDto) {
+    async createPayment(roleId: string, dto: CreatePaymentDto) {
         const coworking = await this.prisma.coworking.findUnique({
             where: { id: dto.coworkingId },
         });
@@ -21,14 +21,12 @@ export class PaymentsService {
         }
 
         const client = await this.prisma.client.findUnique({
-            where: { userId:userId },
+            where: { id:roleId },
         });
 
         if (!client) {
             throw new BadRequestException('Client not found');
         }
-
-        userId = client.id;
 
         const pricing = await this.prisma.pricing.findFirst({
             where: { coworkingId: dto.coworkingId },
@@ -70,7 +68,7 @@ export class PaymentsService {
 
         const rentalRecord = await this.prisma.rentalRecord.create({
             data: {
-                clientId: userId,
+                clientId: roleId,
                 coworkingId: dto.coworkingId,
                 date_of_rent: dto.dateOfRent,
                 time_start: dto.timeStart,
@@ -95,9 +93,18 @@ export class PaymentsService {
         };
     }
 
-    async cancelPayment(paymentId: string) {
+    async cancelPayment(roleId:string, paymentId: string) {
         const payment = await this.prisma.payment.findUnique({
-            where: { paymentId },
+            where:
+                {
+                    paymentId:paymentId,
+                    RentalRecord:{
+                        clientId:roleId
+                    }
+                },
+            include:{
+                RentalRecord:true
+            }
         });
 
         if (!payment) {
@@ -141,19 +148,18 @@ export class PaymentsService {
         return { message: 'Payment successfully canceled' };
     }
 
-    async getClientPayments(userId: string) {
+    async getClientPayments(roleId: string) {
         const client = await this.prisma.client.findUnique({
-            where: { userId:userId },
+            where: { id:roleId },
         });
 
         if (!client) {
             throw new BadRequestException('Client not found');
         }
-        userId = client.id;
 
         const payments = await this.prisma.payment.findMany({
             where: {
-                RentalRecord: { clientId: userId },
+                RentalRecord: { clientId: roleId },
             },
             include: {
                 RentalRecord: true,

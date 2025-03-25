@@ -8,38 +8,38 @@ datasource db {
 }
 
 model User {
-  id       String   @id @default(cuid())
-  login    String   @unique
-  password String
-  Client   Client?
-  Admin    Admin?
+  id             String         @id @default(cuid())
+  login          String         @unique
+  password       String
+  Client         Client?
+  Admin          Admin?
   RefreshTokens  RefreshToken[]
 }
 
 model Client {
-  id                 String     @id @default(cuid())
-  userId             String     @unique
+  id                 String         @id @default(cuid())
+  userId             String         @unique
   firstName          String?
   lastName           String?
-  dateOfRegistration DateTime @default(now())
-  email              String?  @unique
+  dateOfRegistration DateTime       @default(now())
+  email              String?        @unique
   phoneNumber        String?
-  User               User    @relation(fields: [userId], references: [id])
-  RentalRecords RentalRecord[]
-  Feedback Feedback[]
+  User               User           @relation(fields: [userId], references: [id])
+  RentalRecords      RentalRecord[]
+  Feedback           Feedback[]
 }
 
 model Admin {
-  id        String     @id @default(cuid())
-  userId    String     @unique
+  id        String      @id @default(cuid())
+  userId    String      @unique
   firstName String
   lastName  String
-  hireDate  DateTime
-  User      User    @relation(fields: [userId], references: [id])
+  hireDate  DateTime    @default(now())
+  User      User        @relation(fields: [userId], references: [id])
   Coworking Coworking[]
 }
 
-model RefreshToken {
+model RefreshToken {//TODO:adminId добавить
   id        Int      @id @default(autoincrement())
   token     String   @unique
   userId    String
@@ -47,18 +47,17 @@ model RefreshToken {
   createdAt DateTime @default(now())
 }
 
-
 model Category{
-  id        Int     @id @default(autoincrement())
-  name      String  @unique
+  id        Int         @id @default(autoincrement())
+  name      String      @unique
   Coworking Coworking[]
 }
 
 model Location {
-  id        Int    @id @default(autoincrement())
+  id        Int        @id @default(autoincrement())
   latitude  Float
   longitude Float
-  addres    String @unique
+  addres    String     @unique
   Coworking Coworking?
 }
 
@@ -70,25 +69,25 @@ model Picture{
 }
 
 model Coworking {
-  id           Int       @id @default(autoincrement())
-  name         String
-  capacity     Int
-  openingTime  DateTime
-  closingTime  DateTime
-  description  String
-  dateWhenOpen DateTime
-  status       Boolean
-  locationId   Int       @unique
-  Location     Location  @relation(fields: [locationId], references: [id])
-  categoryId   Int
-  Categiry     Category  @relation(fields: [categoryId], references: [id])
-  adminId      String
-  Admin        Admin     @relation(fields: [adminId], references: [id])
-  Pictures     Picture[]
-  Facilities   Facilities[]
-  Pricing      Pricing[]
+  id             Int            @id @default(autoincrement())
+  name           String
+  capacity       Int
+  openingTime    DateTime
+  closingTime    DateTime
+  description    String
+  dateWhenOpen   DateTime
+  status         Boolean
+  locationId     Int            @unique
+  Location       Location       @relation(fields: [locationId], references: [id])
+  categoryId     Int
+  Categiry       Category       @relation(fields: [categoryId], references: [id])
+  adminId        String
+  Admin          Admin          @relation(fields: [adminId], references: [id])
+  Pictures       Picture[]
+  Facilities     Facilities[]
+  Pricing        Pricing[]
   RentalRecords  RentalRecord[]
-  Feedback Feedback[]
+  Feedback       Feedback[]
 }
 
 model Facilities{
@@ -130,12 +129,12 @@ model Pricing{
 }
 
 model Payment {
-  id             Int       @id @default(autoincrement())
-  rentalRecordId Int       @unique // связь с RentalRecord
-  paymentId      String    @unique// ID платежа в сервисе ЮКасса
-  paymentStatus  String    // Статус платежа
-  amount         Float     // Сумма оплаты
-  createdAt      DateTime  @default(now())
+  id             Int          @id @default(autoincrement())
+  rentalRecordId Int          @unique
+  paymentId      String       @unique// ID платежа в ЮКасса
+  paymentStatus  String
+  amount         Float
+  createdAt      DateTime     @default(now())
   RentalRecord   RentalRecord @relation(fields: [rentalRecordId], references: [id])
 }
 

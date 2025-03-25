@@ -7,9 +7,9 @@ import {DeletePictureDto, PictureDto, UpdatePictureDto} from "./picture.dto";
 export class PictureController {
   constructor(private readonly pictureService: PictureService) {}
 
-  @Get('/')
-  async getPictures(){
-    return this.pictureService.getPictures()
+  @Get('/:id')
+  async getPictures(@Param('id', new ParseIntPipe()) coworkingId: number){
+    return this.pictureService.getPictures(coworkingId)
   }
 
   @Post('/')
