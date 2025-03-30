@@ -6,7 +6,7 @@ import * as jwt from 'jsonwebtoken';
 
 @Injectable()
 export class UsersService {
-    private readonly _logger = new Logger(UsersService.name);
+    private readonly _logger = new Logger(UsersService.name);//TODO:logger
 
     constructor(private readonly prisma: PrismaService) {}
 

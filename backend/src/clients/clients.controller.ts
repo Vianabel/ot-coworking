@@ -2,6 +2,7 @@ import {Body, Controller, ForbiddenException, Patch, Post, Req, UseGuards} from 
 import { ClientsService } from './clients.service';
 import {ClientInfoDto} from "./clients.dto";
 import {IsClientGuard} from "./is-client.guard";
+import {ApiOperation} from "@nestjs/swagger";
 
 @Controller('profiles')
 export class ClientsController {
@@ -9,13 +10,9 @@ export class ClientsController {
 
   @Patch('/edit')
   @UseGuards(IsClientGuard)
+  @ApiOperation({summary:"Edit Profile"})
   async editProfile(@Body() dto: ClientInfoDto, @Req() req: any) {
-    const { roleId, role } = req.user;
-
-    if (role !== 'client') {//TODO: по идее это надо убрать
-      throw new ForbiddenException('Only clients can edit their profile');
-    }
-
+    const roleId= req.user;
     return this.clientsService.editProfile(roleId, dto);
   }
 }

@@ -2,30 +2,35 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, UseGuard
 import { PropertyService } from './property.service';
 import { IsAdminGuard } from '../admin/is-admin.guard';
 import {CreatePropertyDto, UpdatePropertyDto} from "./property.dto";
+import {ApiOperation} from "@nestjs/swagger";
 
 @Controller('properties')
 export class PropertyController {
   constructor(private readonly propertyService: PropertyService) {}
 
   @Get('/:id')
+  @ApiOperation({summary:'Get properties by facility type'})
   async getPropertiesByFacilityType(@Param('id', new ParseIntPipe()) facilityTypeId: number) {
     return this.propertyService.getPropertiesByFacilityType(facilityTypeId);
   }
 
   @Post('/')
   @UseGuards(IsAdminGuard)
+  @ApiOperation({summary:'Add property for facility type'})
   async addProperty(@Body() dto: CreatePropertyDto) {
     return this.propertyService.addProperty(dto);
   }
 
   @Put('/:id')
   @UseGuards(IsAdminGuard)
+  @ApiOperation({summary:'Update property for facility type'})
   async updateProperty(@Param('id', new ParseIntPipe()) id: number, @Body() dto: UpdatePropertyDto) {
     return this.propertyService.updateProperty(id, dto);
   }
 
   @Delete('/:id')
   @UseGuards(IsAdminGuard)
+  @ApiOperation({summary:'Delete property from facility type'})
   async deleteProperty(@Param('id', new ParseIntPipe()) id: number) {
     return this.propertyService.deleteProperty(id);
   }

@@ -1,7 +1,19 @@
-import {Body, Controller, Post, UseGuards, Req, Patch, Get} from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Post,
+  UseGuards,
+  Req,
+  Patch,
+  Get,
+  Param,
+  ParseIntPipe,
+  ForbiddenException
+} from '@nestjs/common';
 import { PaymentsService } from './payments.service';
-import {IsClientGuard} from "../clients/is-client.guard";
-import {CancelPaymentDto, CreatePaymentDto} from "./payments.dto";
+import { IsClientGuard } from "../clients/is-client.guard";
+import { CreatePaymentDto } from "./payments.dto";
+import {ApiOperation} from "@nestjs/swagger";
 
 @Controller('payments') //TODO:беда беда
 export class PaymentsController {
@@ -9,22 +21,30 @@ export class PaymentsController {
 
   @Get('/')
   @UseGuards(IsClientGuard)
+  @ApiOperation({summary:'Get payments by client id'})
   async getClientPayments(@Req() req: any) {
-    const roleId = req.user;
+    const { roleId, role } = req.user;//TODO:почему если не выбирать role, то error
     return this.paymentsService.getClientPayments(roleId);
   }
 
-  @Post('/')
+  @Post('/:id')
   @UseGuards(IsClientGuard)
-  async createPayment(@Body() dto: CreatePaymentDto, @Req() req: any) {
-    const roleId = req.user;
-    return this.paymentsService.createPayment(roleId, dto);
+  @ApiOperation({summary:'Rent coworking'})
+  async createPayment(@Body() dto: CreatePaymentDto, @Req() req: any, @Param('id', new ParseIntPipe()) coworkingId: number) {
+    const { roleId } = req.user;
+    return this.paymentsService.createPayment(roleId, dto, coworkingId);
+  }
+
+  @Post('/webhook')
+  async handleWebhook(@Body() webhookData: any) {
+    return this.paymentsService.updatePaymentStatus(webhookData);
   }
 
   @Patch('/')
   @UseGuards(IsClientGuard)
-  async cancelPayment(@Body() dto: CancelPaymentDto, @Req() req: any) {
+  @ApiOperation({summary:'Cancel rent coworking'})
+  async cancelPayment(@Req() req: any,  @Param('id', new ParseIntPipe()) paymentId: string) {
     const roleId = req.user;
-    return this.paymentsService.cancelPayment(roleId, dto.paymentId);
+    return this.paymentsService.cancelPayment(roleId, paymentId);
   }
 }

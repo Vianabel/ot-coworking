@@ -58,11 +58,11 @@ export class AppModule implements NestModule {
                { path: 'users/refresh-token', method: RequestMethod.POST },
                { path: 'profiles/edit', method: RequestMethod.PATCH },
                { path: 'payments/', method: RequestMethod.GET },
-               { path: 'payments/', method: RequestMethod.POST },
+               { path: 'payments/:id', method: RequestMethod.POST },
                { path: 'payments/', method: RequestMethod.PATCH },
-               { path: 'feedback/', method: RequestMethod.POST },
+               { path: 'feedback/:id', method: RequestMethod.POST },
                { path: 'feedback/:id', method: RequestMethod.PATCH },
-               { path: 'feedback/coworking/:id', method: RequestMethod.GET },
+               { path: 'feedback/coworking/:id', method: RequestMethod.GET }//TODO:этот здесь вероятно не надо,
     );//TODO:только нужные маршруты выставить
   }
 }

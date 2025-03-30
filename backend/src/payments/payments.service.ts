@@ -11,9 +11,9 @@ export class PaymentsService {
         private readonly httpService: HttpService
     ) {}
 
-    async createPayment(roleId: string, dto: CreatePaymentDto) {
+    async createPayment(roleId: string, dto: CreatePaymentDto, coworkingId: number) {
         const coworking = await this.prisma.coworking.findUnique({
-            where: { id: dto.coworkingId },
+            where: { id: coworkingId },
         });
 
         if (!coworking) {
@@ -29,7 +29,7 @@ export class PaymentsService {
         }
 
         const pricing = await this.prisma.pricing.findFirst({
-            where: { coworkingId: dto.coworkingId },
+            where: { coworkingId: coworkingId },
         });
 
         if (!pricing) {
@@ -47,9 +47,10 @@ export class PaymentsService {
                         value: amount.toFixed(2),
                         currency: 'RUB',
                     },
+                    capture:true,
                     confirmation: {
                         type: 'redirect',
-                        return_url: 'https://your-redirect-url.com',
+                        return_url: 'https://your-redirect-url.com',//TODO:redirect
                     },
                     description: `Payment for coworking ${coworking.id}`,
                 },
@@ -69,7 +70,7 @@ export class PaymentsService {
         const rentalRecord = await this.prisma.rentalRecord.create({
             data: {
                 clientId: roleId,
-                coworkingId: dto.coworkingId,
+                coworkingId: coworkingId,
                 date_of_rent: dto.dateOfRent,
                 time_start: dto.timeStart,
                 time_end: dto.timeEnd,
@@ -91,6 +92,26 @@ export class PaymentsService {
             paymentStatus: payment.paymentStatus,
             confirmationUrl: paymentData.confirmation.confirmation_url, // URL для переадресации пользователя
         };
+    }
+
+    async updatePaymentStatus(webhookData: any) {
+        const paymentId = webhookData.object.id;
+        const status = webhookData.object.status;
+
+        const payment = await this.prisma.payment.update({
+            where: { paymentId },
+            data: { paymentStatus: status },
+            include: { RentalRecord: true },
+        });
+
+        if (status === 'succeeded') {
+            await this.prisma.rentalRecord.update({
+                where: { id: payment.rentalRecordId },
+                data: { status: 'done' },
+            });
+        }
+
+        return { message: 'Payment status updated successfully' };
     }
 
     async cancelPayment(roleId:string, paymentId: string) {
@@ -150,7 +171,7 @@ export class PaymentsService {
 
     async getClientPayments(roleId: string) {
         const client = await this.prisma.client.findUnique({
-            where: { id:roleId },
+            where: { id: roleId },
         });
 
         if (!client) {
@@ -174,4 +195,5 @@ export class PaymentsService {
             amount: payment.amount,
         }));
     }
+
 }

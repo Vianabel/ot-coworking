@@ -2,28 +2,32 @@ import { Body, Controller, Get, Param, Patch, Post, UseGuards, Req } from '@nest
 import { FeedbackService } from './feedback.service';
 import {IsClientGuard} from "../clients/is-client.guard";
 import {FeedbackDto} from "./feedback.dto";
+import {ApiOperation} from "@nestjs/swagger";
 
 @Controller('feedback')
 export class FeedbackController {
   constructor(private readonly feedbackService: FeedbackService) {}
 
   @Get('/coworking/:id')
+  @ApiOperation({summary:"Get feedbacks by coworking"})
   async getFeedbacksByCoworking(@Param('id') coworkingId: number) {
     return this.feedbackService.getFeedbacksByCoworking(coworkingId);
   }
 
-  @Post('/')
+  @Post('/:id')
   @UseGuards(IsClientGuard)
-  async createFeedback(@Body() dto: FeedbackDto, @Req() req: any) {
+  @ApiOperation({summary:"Add feedback to coworking by id"})
+  async createFeedback(@Body() dto: FeedbackDto, @Req() req: any, @Param('id') coworkingId: number) {
     const roleId = req.user;
-    return this.feedbackService.createFeedback(roleId, dto);
+    return this.feedbackService.createFeedback(roleId, dto, coworkingId);
   }
 
   @Patch('/:id')
   @UseGuards(IsClientGuard)
-  async updateFeedback(@Param('id') id: number, @Body() dto: FeedbackDto, @Req() req: any) {
+  @ApiOperation({summary:"Update feedback by id"})
+  async updateFeedback(@Param('id') feedbackId: number, @Body() dto: FeedbackDto, @Req() req: any) {
     const roleId = req.user;
-    return this.feedbackService.updateFeedback(id, roleId, dto);
+    return this.feedbackService.updateFeedback(feedbackId, roleId, dto);
   }
 
 }

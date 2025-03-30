@@ -6,7 +6,7 @@ import {PrismaService} from "../prisma.service";
 export class FeedbackService {
     constructor(private readonly prisma: PrismaService) {}
 
-    async createFeedback(roleId: string, dto: FeedbackDto) {
+    async createFeedback(roleId: string, dto: FeedbackDto, coworkingId: number) {
         const client = await this.prisma.client.findUnique({
             where: { id:roleId },
         });
@@ -18,7 +18,7 @@ export class FeedbackService {
         const rentalRecord = await this.prisma.rentalRecord.findFirst({
             where: {
                 clientId: roleId,
-                coworkingId: dto.coworkingId,
+                coworkingId: coworkingId,
                 status: 'done',
             },
         });
@@ -30,7 +30,7 @@ export class FeedbackService {
         const feedback = await this.prisma.feedback.create({
             data: {
                 clientId: roleId,
-                coworkingId: dto.coworkingId,
+                coworkingId: coworkingId,
                 feedbackText: dto.feedbackText,
                 rating: dto.rating,
             },
