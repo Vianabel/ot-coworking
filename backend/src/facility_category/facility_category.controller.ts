@@ -14,6 +14,12 @@ export class FacilityCategoryController {
     return this.facilityCategoryService.getAllFacilityCategories();
   }
 
+  @Get('/:id')
+  @ApiOperation({summary:"Get all facility categories"})
+  async getFacilityCategoryById(@Param('id', new ParseIntPipe()) id: number) {
+    return this.facilityCategoryService.getFacilityCategoryById(id);
+  }
+
   @Post('/')
   @UseGuards(IsAdminGuard)
   @ApiOperation({summary:"Add facility category"})

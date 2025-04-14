@@ -10,6 +10,13 @@ export class CategoryService {
         return this.prisma.category.findMany()
     }
 
+    async getCategoryById(id:number){
+        return this.prisma.category.findUnique({
+            where:{id:id}
+            }
+        )
+    }
+
     async addCategory(dto: CreateCategoryDto){
         const existingCategory = await this.prisma.category.findUnique({
             where:{name:dto.name},

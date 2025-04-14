@@ -10,6 +10,12 @@ export class FacilityCategoryService {
         return this.prisma.facilityCategory.findMany();
     }
 
+    async getFacilityCategoryById(id:number) {
+        return this.prisma.facilityCategory.findUnique({
+            where:{id:id}
+        });
+    }
+
     async addFacilityCategory(dto: CreateFacilityCategoryDto) {
         const existingCategory = await this.prisma.facilityCategory.findUnique({
             where: { name: dto.name },

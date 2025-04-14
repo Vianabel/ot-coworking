@@ -8,6 +8,12 @@ import {ApiOperation} from "@nestjs/swagger";
 export class LocationController {
   constructor(private readonly locationService: LocationService) {}
 
+  @Get('/')
+  @ApiOperation({summary:"Get location by id"})
+  async getAllLocations() {
+    return this.locationService.getAllLocations();
+  }
+
   @Get('/:id')
   @ApiOperation({summary:"Get location by id"})
   async getLocationById(@Param('id', new ParseIntPipe()) id: number) {

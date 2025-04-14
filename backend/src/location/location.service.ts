@@ -6,6 +6,10 @@ import { CreateLocationDto, UpdateLocationDto } from './location.dto';
 export class LocationService {
     constructor(private readonly prisma: PrismaService) {}
 
+    async getAllLocations(){
+        return this.prisma.location.findMany();
+    }
+
     async getLocationById(id: number) {
         const location = await this.prisma.location.findUnique({
             where: { id },

@@ -24,7 +24,7 @@ export class CoworkingController {
   @UseGuards(IsAdminGuard)
   @ApiOperation({summary:"Add coworking"})
   async addCoworking(@Req() req: any,@Body() dto: CreateCoworkingDto){
-    const roleId = req.user;
+    const roleId = req.user.roleId;
     return this.coworkingService.addCoworking(roleId, dto)
   }
 

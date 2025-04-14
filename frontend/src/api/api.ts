@@ -43,20 +43,4 @@ api.interceptors.response.use(
     }
 );
 
-
-export const authAPI = {
-    register: (data: RegisterData) => api.post('/users/register', data),
-    login: (data: LoginData) => api.post('/users/login', data),
-    logout: () => api.post('/users/logout'),
-};
-
-export type RegisterData = {
-    login: string;
-    password: string;
-    confirmPassword: string;
-};
-
-export type LoginData = {
-    login: string;
-    password: string;
-};
+export default api;

@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { authAPI } from '../api/api';
-import { LoginData, RegisterData } from "../api/api";
+import { authAPI } from '../api/users';
+import {LoginData, RegisterData} from "../types/auth";
 
 interface AuthContextType {
     isAuthenticated: boolean;

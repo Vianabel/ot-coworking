@@ -7,12 +7,13 @@ export class CoworkingService {
     constructor(private readonly prisma:PrismaService) {}
 
     async getAllCoworking(){
-        return this.prisma.coworking.findMany()
+        return this.prisma.coworking.findMany({include: { Pictures: true }})
     }
 
     async getCoworkingById(id:number){
         const coworking = await this.prisma.coworking.findUnique({
-            where:{id:id}
+            where:{id:id},
+            include: { Pictures: true },
         })
 
         if(!coworking){
@@ -22,14 +23,14 @@ export class CoworkingService {
         return coworking;
     }
 
-    async addCoworking(roleId:string, dto: CreateCoworkingDto){
-        const existingCoworking = await this.prisma.coworking.findUnique({
-            where: { locationId: dto.locationId },
-        });
-
-        if(existingCoworking){
-            throw new BadRequestException('Coworking with this name already exists');
-        }
+    async addCoworking(roleId:string, dto: CreateCoworkingDto){//TODO:доделать проверку существования
+        // const existingCoworking = await this.prisma.coworking.findUnique({
+        //     where: { locationId: dto.locationId },
+        // });
+        //
+        // if(existingCoworking){
+        //     throw new BadRequestException('Coworking with this name already exists');
+        // }
 
         const coworking = await this.prisma.coworking.create({
             data:{

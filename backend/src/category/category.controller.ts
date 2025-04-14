@@ -14,6 +14,12 @@ export class CategoryController {
     return this.categoryService.getAllCategory()
   }
 
+  @Get('/:id')
+  @ApiOperation({summary:'Get all categories'})
+  async getCategoryById(@Param('id', new ParseIntPipe()) id: number){
+    return this.categoryService.getCategoryById(id)
+  }
+
   @Post('/')
   @UseGuards(IsAdminGuard)
   @ApiOperation({summary:'Add category'})

@@ -1,0 +1,33 @@
+export interface Picture {
+    id: number;
+    linkToPicture: string;
+}
+
+export interface Coworking {
+    id: number;
+    name: string;
+    description: string;
+    capacity: number;
+    openingTime: string;
+    closingTime: string;
+    dateWhenOpen: string;
+    status: boolean;
+    locationId: number;
+    categoryId: number;
+    Pictures?: Picture[];
+}
+
+
+export interface CreateCoworkingDto {
+    name: string;
+    capacity: number;
+    openingTime: string;
+    closingTime: string;
+    description: string;
+    dateWhenOpen: string;
+    status: boolean;
+    locationId: number;
+    categoryId: number;
+}
+
+export interface UpdateCoworkingDto extends CreateCoworkingDto {}

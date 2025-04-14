@@ -15,6 +15,16 @@ export class FacilityTypeService {
         });
     }
 
+    async getFacilityTypeById(id:number) {
+        return this.prisma.facilityType.findMany({
+            where:{id:id},
+            include: {
+                FacilityCategory: true,
+                Properties: true,
+            },
+        });
+    }
+
     async addFacilityType(dto: CreateFacilityTypeDto) {
         const facilityCategory = await this.prisma.facilityCategory.findUnique({
             where: { id: dto.facilityCategoryId },

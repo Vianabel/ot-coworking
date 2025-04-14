@@ -14,6 +14,12 @@ export class FacilityTypeController {
     return this.facilityTypeService.getAllFacilityTypes();
   }
 
+  @Get('/:id')
+  @ApiOperation({summary:"Get all facilities types"})
+  async getFacilityTypeById(@Param('id', new ParseIntPipe()) id: number) {
+    return this.facilityTypeService.getFacilityTypeById(id);
+  }
+
   @Post('/')
   @UseGuards(IsAdminGuard)
   @ApiOperation({summary:"Add facility type"})
