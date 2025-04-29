@@ -38,6 +38,12 @@ const AdminCategoryForm: React.FC = () => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!formData.name.trim()) {
+            setError("Category name cannot be empty");
+            return;
+        }
+
         try {
             if (isEdit && id) {
                 const dto: UpdateCategoryDto = { ...formData };
@@ -47,11 +53,20 @@ const AdminCategoryForm: React.FC = () => {
                 await addCategory(dto);
             }
             navigate('/admin/categories');
-        } catch (err) {
+        } catch (err: any) { // Добавляем тип any для доступа к response
             console.error(err);
-            setError("Failed to save category.");
+            if (err.response?.data?.message) {
+                setError(err.response.data.message); // Показываем сообщение с сервера
+            } else {
+                setError("Failed to save category.");
+            }
         }
     };
+
+    const handleCanselUpdate = async (e: React.FormEvent)=> {
+        e.preventDefault();
+        navigate('/admin/categories');
+    }
 
     return (
         <Container maxWidth="sm" sx={{ mt: 4 }}>
@@ -79,6 +94,9 @@ const AdminCategoryForm: React.FC = () => {
                         )}
                         <Button type="submit" variant="contained" fullWidth sx={{ mt: 3 }}>
                             {isEdit ? "Update Category" : "Add Category"}
+                        </Button>
+                        <Button variant="contained" fullWidth sx={{ mt: 3 }} onClick={handleCanselUpdate}>
+                            {isEdit ? "Cansel Update Category" : "Cansel Add Category"}
                         </Button>
                     </form>
                 )}

@@ -7,10 +7,19 @@ import {
     FormControlLabel,
     Checkbox,
     Paper,
+    MenuItem,
+    Select,
+    InputLabel,
+    FormControl,
+    SelectChangeEvent,
 } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { fetchCoworkingById, addCoworking, updateCoworking } from '../../api/coworking';
 import { CreateCoworkingDto, UpdateCoworkingDto } from '../../types/coworking';
+import { fetchCategories } from '../../api/category';
+import { fetchFreeLocations } from '../../api/location';
+import {Category} from "../../types/category";
+import { Location as AppLocation } from '../../types/location';
 
 const AdminCoworkingForm: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -29,6 +38,10 @@ const AdminCoworkingForm: React.FC = () => {
     });
     const [loading, setLoading] = useState(isEdit);
     const [error, setError] = useState('');
+
+    const [categories, setCategories] = useState<Category[]>([]);
+    const [locations, setLocations] = useState<AppLocation[]>([]);
+    const [loadingData, setLoadingData] = useState(true);
 
     useEffect(() => {
         if (isEdit && id) {
@@ -61,6 +74,24 @@ const AdminCoworkingForm: React.FC = () => {
         }
     }, [isEdit, id]);
 
+    useEffect(() => {
+        const loadInitialData = async () => {
+            try {
+                const [cats, locs] = await Promise.all([
+                    fetchCategories(),
+                    fetchFreeLocations()
+                ]);
+                setCategories(cats);
+                setLocations(locs);
+                setLoadingData(false);
+            } catch (err) {
+                console.error(err);
+                setError('Failed to load initial data');
+            }
+        };
+        loadInitialData();
+    }, []);
+
     const handleChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
     ) => {
@@ -69,6 +100,14 @@ const AdminCoworkingForm: React.FC = () => {
         setFormData((prev) => ({
             ...prev,
             [name]: newValue,
+        }));
+    };
+
+    const handleSelectChange = (e: SelectChangeEvent<number>) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: Number(value)
         }));
     };
 
@@ -104,6 +143,11 @@ const AdminCoworkingForm: React.FC = () => {
             setError('Failed to save coworking');
         }
     };
+
+    const handleCanselUpdate = async (e: React.FormEvent)=> {
+        e.preventDefault();
+        navigate('/admin/coworkings');
+    }
 
     return (
         <Container maxWidth="sm" sx={{ mt: 4 }}>
@@ -188,26 +232,39 @@ const AdminCoworkingForm: React.FC = () => {
                             }
                             label="Status (Open)"
                         />
-                        <TextField
-                            label="Location ID"
-                            name="locationId"
-                            type="number"
-                            value={formData.locationId}
-                            onChange={handleChange}
-                            fullWidth
-                            margin="normal"
-                            required
-                        />
-                        <TextField
-                            label="Category ID"
-                            name="categoryId"
-                            type="number"
-                            value={formData.categoryId}
-                            onChange={handleChange}
-                            fullWidth
-                            margin="normal"
-                            required
-                        />
+                        <FormControl fullWidth margin="normal" required>
+                            <InputLabel id="location-label">Location</InputLabel>
+                            <Select
+                                labelId="location-label"
+                                name="locationId"
+                                value={formData.locationId}
+                                onChange={handleSelectChange}
+                                label="Location"
+                            >
+                                {locations.map(location => (
+                                    <MenuItem key={location.id} value={location.id}>
+                                        {location.addres}
+                                    </MenuItem>
+                                ))}
+                            </Select>
+                        </FormControl>
+
+                        <FormControl fullWidth margin="normal" required>
+                            <InputLabel id="category-label">Category</InputLabel>
+                            <Select
+                                labelId="category-label"
+                                name="categoryId"
+                                value={formData.categoryId}
+                                onChange={handleSelectChange}
+                                label="Category"
+                            >
+                                {categories.map(category => (
+                                    <MenuItem key={category.id} value={category.id}>
+                                        {category.name}
+                                    </MenuItem>
+                                ))}
+                            </Select>
+                        </FormControl>
                         {error && (
                             <Typography color="error" sx={{ mt: 2 }}>
                                 {error}
@@ -215,6 +272,9 @@ const AdminCoworkingForm: React.FC = () => {
                         )}
                         <Button type="submit" variant="contained" fullWidth sx={{ mt: 3 }}>
                             {isEdit ? 'Update Coworking' : 'Add Coworking'}
+                        </Button>
+                        <Button variant="contained" fullWidth sx={{ mt: 3 }} onClick={handleCanselUpdate}>
+                            {isEdit ? 'Cansel Update Coworking' : 'Cansel Coworking'}
                         </Button>
                     </form>
                 )}

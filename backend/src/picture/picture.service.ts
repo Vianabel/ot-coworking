@@ -1,6 +1,6 @@
 import {BadRequestException, Injectable} from '@nestjs/common';
 import {PrismaService} from "../prisma.service";
-import {DeletePictureDto, PictureDto, UpdatePictureDto} from "./picture.dto";
+import {CreatePictureDto, DeletePictureDto, UpdatePictureDto} from "./picture.dto";
 
 @Injectable()
 export class PictureService {
@@ -14,23 +14,26 @@ export class PictureService {
         })
     }
 
-    async addPicture(dto: PictureDto){
-        const existingPicture = await this.prisma.picture.findUnique({
-            where:{linkToPicture:dto.linkToPicture}
-        })
-
-        if(existingPicture){
-            throw new BadRequestException('This picture already exists');
+    async addPicture(dto: CreatePictureDto) {
+        // Убедитесь, что coworkingId - число
+        if (typeof dto.coworkingId !== 'number') {
+            throw new BadRequestException('Invalid coworkingId format');
         }
 
-        const picture = await this.prisma.picture.create({
-            data:{
-                linkToPicture:dto.linkToPicture,
-                coworkingId:dto.coworkingId
-            }
-        })
+        const existingCoworking = await this.prisma.coworking.findUnique({
+            where: { id: dto.coworkingId }
+        });
 
-        return picture
+        if (!existingCoworking) {
+            throw new BadRequestException('Coworking not found');
+        }
+
+        return this.prisma.picture.create({
+            data: {
+                linkToPicture: dto.linkToPicture,
+                coworkingId: dto.coworkingId
+            }
+        });
     }
 
     async updatePicture(id:number, dto: UpdatePictureDto) {

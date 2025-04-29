@@ -14,6 +14,12 @@ export class PropertyController {
     return this.propertyService.getPropertiesByFacilityType(facilityTypeId);
   }
 
+  @Get('/item/:id')
+  @ApiOperation({ summary: 'Get property by ID' })
+  async getPropertyById(@Param('id', new ParseIntPipe()) id: number) {
+    return this.propertyService.getPropertyById(id);
+  }
+
   @Post('/')
   @UseGuards(IsAdminGuard)
   @ApiOperation({summary:'Add property for facility type'})

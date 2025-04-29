@@ -14,9 +14,19 @@ export const fetchPicturesByCoworkingId = async (
 };
 
 export const addPicture = async (
-    dto: CreatePictureDto
+    file: File,
+    coworkingId: number
 ): Promise<Picture> => {
-    const response = await api.post('/pictures', dto);
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('coworkingId', coworkingId.toString());
+
+    const response = await api.post('/pictures', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data'
+        }
+    });
+
     return response.data;
 };
 

@@ -11,6 +11,11 @@ export const fetchLocationById = async (id: number): Promise<Location> => {
     return response.data;
 };
 
+export const fetchFreeLocations = async (): Promise<Location[]> => {
+    const response = await api.get('/locations/free');
+    return response.data;
+};
+
 export const addLocation = async (
     dto: CreateLocationDto
 ): Promise<Location> => {

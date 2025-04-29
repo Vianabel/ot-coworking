@@ -45,7 +45,7 @@ function App() {
             <Route path="/admin/facility-types/edit/:id" element={<AdminFacilityTypeForm />} />
             <Route path="/admin/facility-types/:id" element={<AdminFacilityTypeDetailPage />} />
             <Route path="/admin/facility-properties/add/:facilityTypeId" element={<AdminFacilityPropertyForm />} />
-            <Route path="/admin/facility-properties/edit/:id" element={<AdminFacilityPropertyForm />} />
+            <Route path="/admin/facility-properties/edit/:facilityTypeId/:id" element={<AdminFacilityPropertyForm />} />
             <Route path="/admin/coworkings/:coworkingId/pictures/add" element={<AdminCoworkingPictureForm />} />
             <Route path="/admin/coworkings/:coworkingId/pictures/edit/:id" element={<AdminCoworkingPictureForm />} />
             <Route path="/admin/locations" element={<AdminLocationPage />} />

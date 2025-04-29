@@ -6,14 +6,18 @@ import AuthForm from '../../components/AuthForm';
 
 export const LoginPage = () => {
     const [loginData, setLoginData] = useState({ login: '', password: '' });
-    const { login, error, isLoading } = useAuth();
+    const { login, error, isLoading, role } = useAuth();
     const navigate = useNavigate();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
             await login(loginData);
-            navigate('/');
+            if(role === "admin"){
+                navigate('/admin/dashboard');
+            }else{
+                navigate('/coworkings');
+            }
         } catch (err) {
             console.error('Login error:', err);
         }

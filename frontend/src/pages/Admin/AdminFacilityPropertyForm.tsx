@@ -1,24 +1,29 @@
 import React, { useEffect, useState } from 'react';
 import { Container, TextField, Button, Typography, Paper } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
-import { addFacilityProperty, updateFacilityProperty, fetchPropertiesByFacilityType } from '../../api/facilityProperty';
+import {
+    addFacilityProperty,
+    updateFacilityProperty,
+    fetchPropertyById, // Добавьте этот метод в ваш API
+    fetchPropertiesByFacilityType
+} from '../../api/facilityProperty';
 import { CreateFacilityPropertyDto, UpdateFacilityPropertyDto } from '../../types/facilityProperty';
 
-interface RouteParams {
-    facilityTypeId: string;
-    id?: string;
-    [key: string]: string | undefined;
-}
-
 const AdminFacilityPropertyForm: React.FC = () => {
-    const { facilityTypeId, id } = useParams<RouteParams>();
+    const { id } = useParams<{ id?: string }>();
+    const { facilityTypeId } = useParams<{ facilityTypeId?: string }>();
     const isEdit = Boolean(id);
     const navigate = useNavigate();
+
+    // Проверяем, что facilityTypeId - валидное число
+    const parsedFacilityTypeId = facilityTypeId ? Number(facilityTypeId) : NaN;
+
     const [formData, setFormData] = useState<CreateFacilityPropertyDto>({
         name: '',
         value: '',
-        facilityTypeId: Number(facilityTypeId),
+        facilityTypeId: isNaN(parsedFacilityTypeId) ? 0 : parsedFacilityTypeId,
     });
+
     const [loading, setLoading] = useState(isEdit);
     const [error, setError] = useState('');
 
@@ -26,9 +31,7 @@ const AdminFacilityPropertyForm: React.FC = () => {
         if (isEdit && id) {
             const loadProperty = async () => {
                 try {
-                    // Получаем все свойства для данного типа и затем ищем нужное
-                    const props = await fetchPropertiesByFacilityType(Number(facilityTypeId));
-                    const property = props.find(p => p.id === Number(id));
+                    const property = await fetchPropertyById(Number(id));
                     if (property) {
                         setFormData({
                             name: property.name,
@@ -47,7 +50,7 @@ const AdminFacilityPropertyForm: React.FC = () => {
             };
             loadProperty();
         }
-    }, [isEdit, id, facilityTypeId]);
+    }, [isEdit, id]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -57,17 +60,24 @@ const AdminFacilityPropertyForm: React.FC = () => {
         e.preventDefault();
         try {
             if (isEdit && id) {
-                const dto: UpdateFacilityPropertyDto = { name: formData.name, value: formData.value };
+                const dto: UpdateFacilityPropertyDto = {
+                    name: formData.name,
+                    value: formData.value
+                };
                 await updateFacilityProperty(Number(id), dto);
             } else {
                 const dto: CreateFacilityPropertyDto = { ...formData };
                 await addFacilityProperty(dto);
             }
-            navigate(`/admin/facility-types/${facilityTypeId}`);
+            navigate(`/admin/facility-types/${formData.facilityTypeId}`);
         } catch (err) {
             console.error(err);
             setError('Failed to save property.');
         }
+    };
+
+    const handleBack = () => {
+        navigate(`/admin/facility-types/${formData.facilityTypeId}`);
     };
 
     return (
@@ -78,6 +88,8 @@ const AdminFacilityPropertyForm: React.FC = () => {
                 </Typography>
                 {loading ? (
                     <Typography>Loading...</Typography>
+                ) : error ? (
+                    <Typography color="error">{error}</Typography>
                 ) : (
                     <form onSubmit={handleSubmit}>
                         <TextField
@@ -98,13 +110,21 @@ const AdminFacilityPropertyForm: React.FC = () => {
                             margin="normal"
                             required
                         />
-                        {error && (
-                            <Typography color="error" sx={{ mt: 2 }}>
-                                {error}
-                            </Typography>
-                        )}
-                        <Button type="submit" variant="contained" fullWidth sx={{ mt: 3 }}>
+                        <Button
+                            type="submit"
+                            variant="contained"
+                            fullWidth
+                            sx={{ mt: 3 }}
+                        >
                             {isEdit ? 'Update Property' : 'Add Property'}
+                        </Button>
+                        <Button
+                            variant="outlined"
+                            onClick={handleBack}
+                            fullWidth
+                            sx={{ mt: 2 }}
+                        >
+                            Cancel
                         </Button>
                     </form>
                 )}

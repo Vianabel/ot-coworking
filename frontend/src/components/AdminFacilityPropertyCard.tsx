@@ -1,25 +1,23 @@
 import React from 'react';
 import { Card, CardContent, CardActions, Typography, Button } from '@mui/material';
 import { FacilityProperty } from '../types/facilityProperty';
-import { useNavigate } from 'react-router-dom';
+import {useNavigate} from "react-router-dom";
 
 interface AdminFacilityPropertyCardProps {
     property: FacilityProperty;
-    onDelete: (id: number) => void;
+    onDelete: () => void; // Изменено - больше не принимаем id
     facilityTypeId: number;
 }
 
-const AdminFacilityPropertyCard: React.FC<AdminFacilityPropertyCardProps> = ({ property, onDelete }) => {
+const AdminFacilityPropertyCard: React.FC<AdminFacilityPropertyCardProps> = ({
+                                                                                 property,
+                                                                                 onDelete,
+                                                                                 facilityTypeId
+                                                                             }) => {
     const navigate = useNavigate();
 
     const handleEdit = () => {
-        navigate(`/admin/facility-properties/edit/${property.id}`);
-    };
-
-    const handleDelete = () => {
-        if (window.confirm(`Are you sure you want to delete property "${property.name}"?`)) {
-            onDelete(property.id);
-        }
+        navigate(`/admin/facility-properties/edit/${facilityTypeId}/${property.id}`);
     };
 
     return (
@@ -30,7 +28,7 @@ const AdminFacilityPropertyCard: React.FC<AdminFacilityPropertyCardProps> = ({ p
             </CardContent>
             <CardActions>
                 <Button size="small" onClick={handleEdit}>Edit</Button>
-                <Button size="small" color="error" onClick={handleDelete}>Delete</Button>
+                <Button size="small" color="error" onClick={onDelete}>Delete</Button>
             </CardActions>
         </Card>
     );

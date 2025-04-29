@@ -4,12 +4,16 @@ import { useNavigate } from 'react-router-dom';
 import { fetchCategories, deleteCategory } from '../../api/category';
 import { Category } from '../../types/category';
 import AdminCategoryCard from '../../components/AdminCategoryCard';
+import ConfirmDeleteDialog from '../../components/ConfirmDeleteDialog';
 
 const AdminCategoryPage: React.FC = () => {
     const [categories, setCategories] = useState<Category[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const navigate = useNavigate();
+
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [categoryToDelete, setCategoryToDelete] = useState<number | null>(null);
 
     const loadCategories = async () => {
         setLoading(true);
@@ -28,27 +32,37 @@ const AdminCategoryPage: React.FC = () => {
         loadCategories();
     }, []);
 
-    const handleDelete = async (id: number) => {
-        try {
-            await deleteCategory(id);
-            loadCategories();
-        } catch (err) {
-            console.error('Error deleting category', err);
+    const handleDeleteClick = (id: number) => {
+        setCategoryToDelete(id);
+        setDeleteDialogOpen(true);
+    };
+
+    const handleDeleteConfirm = async (confirm: boolean) => {
+        setDeleteDialogOpen(false);
+        if (confirm && categoryToDelete !== null) {
+            try {
+                await deleteCategory(categoryToDelete);
+                await loadCategories();
+            } catch (err) {
+                console.error('Error deleting category', err);
+                setError('Failed to delete category.');
+            }
         }
+        setCategoryToDelete(null);
     };
 
     const handleAdd = () => {
         navigate('/admin/categories/add');
     };
 
-    const navigateToDashboard = () =>{//TODO:украсть от сюда
-        navigate('/admin/dashboard')
-    };
+    const handleBack = () =>{
+        navigate('/admin/dashboard');
+    }
 
     return (
         <Container sx={{ mt: 4 }}>
-            <Button variant="contained" color="primary" onClick={navigateToDashboard}>
-                Go to dashboard
+            <Button variant="contained" color="primary" onClick={handleBack} sx={{ mb: 2 }}>
+                Back to dashboard
             </Button>
             <Typography variant="h4" align="center" gutterBottom>
                 Manage Categories
@@ -56,14 +70,34 @@ const AdminCategoryPage: React.FC = () => {
             <Button variant="contained" color="primary" onClick={handleAdd} sx={{ mb: 2 }}>
                 Add Category
             </Button>
+
             {loading ? (
                 <Typography align="center">Loading categories...</Typography>
             ) : (
                 <>
                     {error && <Typography color="error">{error}</Typography>}
-                    {categories.map((category) => (
-                        <AdminCategoryCard key={category.id} category={category} onDelete={handleDelete} />
-                    ))}
+                    <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
+                        gap: '16px',
+                        width: '100%'
+                    }}>
+                        {categories.map((category) => (
+                            <AdminCategoryCard
+                                key={category.id}
+                                category={category}
+                                onDelete={() => handleDeleteClick(category.id)}
+                            />
+                        ))}
+                    </div>
+
+                    <ConfirmDeleteDialog
+                        open={deleteDialogOpen}
+                        itemName={categoryToDelete ?
+                            categories.find(c => c.id === categoryToDelete)?.name || 'this category'
+                            : 'this category'}
+                        onClose={handleDeleteConfirm}
+                    />
                 </>
             )}
         </Container>

@@ -64,6 +64,11 @@ const AdminLocationForm: React.FC = () => {
         }
     };
 
+    const handleCanselUpdate = async (e: React.FormEvent)=> {
+        e.preventDefault();
+        navigate('/admin/locations');
+    }
+
     return (
         <Container maxWidth="sm" sx={{ mt: 4 }}>
             <Paper sx={{ p: 4 }}>
@@ -110,6 +115,9 @@ const AdminLocationForm: React.FC = () => {
                         )}
                         <Button type="submit" variant="contained" fullWidth sx={{ mt: 3 }}>
                             {isEdit ? 'Update Location' : 'Add Location'}
+                        </Button>
+                        <Button variant="contained" fullWidth sx={{ mt: 3 }} onClick={handleCanselUpdate}>
+                            {isEdit ? 'Cansel Update Location' : 'Cansel Location'}
                         </Button>
                     </form>
                 )}

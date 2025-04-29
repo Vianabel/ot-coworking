@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {BadRequestException, Injectable, NotFoundException} from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { CreatePropertyDto, UpdatePropertyDto } from './property.dto';
 
@@ -16,6 +16,16 @@ export class PropertyService {
         }
 
         return properties;
+    }
+
+    async getPropertyById(id:number){
+        const property = await this.prisma.property.findUnique({
+            where:{id:id}
+        })
+        if (!property) {
+            throw new NotFoundException(`Property with ID ${id} not found`);
+        }
+        return property
     }
 
     async addProperty(dto: CreatePropertyDto) {

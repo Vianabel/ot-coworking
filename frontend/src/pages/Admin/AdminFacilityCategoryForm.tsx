@@ -36,6 +36,11 @@ const AdminFacilityCategoryForm: React.FC = () => {
         });
     };
 
+    const handleCanselUpdate = async (e: React.FormEvent)=> {
+        e.preventDefault();
+        navigate('/admin/facility-categories');
+    }
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
@@ -79,6 +84,9 @@ const AdminFacilityCategoryForm: React.FC = () => {
                         )}
                         <Button type="submit" variant="contained" fullWidth sx={{ mt: 3 }}>
                             {isEdit ? 'Update Facility Category' : 'Add Facility Category'}
+                        </Button>
+                        <Button variant="contained" fullWidth sx={{ mt: 3 }} onClick={handleCanselUpdate}>
+                            {isEdit ? 'Cansel Update Facility Category' : 'Cansel Facility Category'}
                         </Button>
                     </form>
                 )}

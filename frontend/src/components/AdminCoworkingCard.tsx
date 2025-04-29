@@ -10,6 +10,7 @@ import {
 import { Coworking, Picture } from '../types/coworking';
 import { useNavigate } from 'react-router-dom';
 import { deletePicture } from "../api/picture";
+import ConfirmDeleteDialog from './ConfirmDeleteDialog';
 
 interface AdminCoworkingCardProps {
     coworking: Coworking;
@@ -20,12 +21,24 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
     const navigate = useNavigate();
     const [pictures, setPictures] = useState<Picture[]>(coworking.Pictures || []);
 
+    // Состояния для диалога удаления коворкинга
+    const [deleteCoworkingDialogOpen, setDeleteCoworkingDialogOpen] = useState(false);
+
+    // Состояния для диалога удаления картинки
+    const [deletePictureDialogOpen, setDeletePictureDialogOpen] = useState(false);
+    const [pictureToDelete, setPictureToDelete] = useState<number | null>(null);
+
     const handleEdit = () => {
         navigate(`/admin/coworkings/edit/${coworking.id}`);
     };
 
     const handleDelete = () => {
-        if (window.confirm(`Are you sure you want to delete "${coworking.name}"?`)) {
+        setDeleteCoworkingDialogOpen(true);
+    };
+
+    const handleCoworkingDeleteDialogClose = (confirm: boolean) => {
+        setDeleteCoworkingDialogOpen(false);
+        if (confirm) {
             onDelete(coworking.id);
         }
     };
@@ -39,118 +52,141 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
     };
 
     const handleDeletePicture = (pictureId: number) => {
-        if (window.confirm("Are you sure you want to delete this picture?")) {
-            deletePicture(pictureId)
+        setPictureToDelete(pictureId);
+        setDeletePictureDialogOpen(true);
+    };
+
+    const handlePictureDeleteDialogClose = (confirm: boolean) => {
+        setDeletePictureDialogOpen(false);
+        if (confirm && pictureToDelete !== null) {
+            deletePicture(pictureToDelete)
                 .then(() => {
-                    setPictures(prev => prev.filter(pic => pic.id !== pictureId));
+                    setPictures(prev => prev.filter(pic => pic.id !== pictureToDelete));
                 })
                 .catch(err => {
                     console.error("Failed to delete picture", err);
                 });
         }
+        setPictureToDelete(null);
     };
 
     const mainImage =
         pictures && pictures.length > 0
             ? pictures[0].linkToPicture
-            : 'https://via.placeholder.com/400x200?text=Coworking';
+            : '/Image-not-found.png';
 
     return (
-        <Card sx={{ mb: 4 }}>
-            <CardMedia
-                component="img"
-                image={mainImage}
-                alt={coworking.name}
-                style={{
-                    width: '300px',
-                    height: '200px',
-                    objectFit: 'fill',
-                    display: 'block',
-                    margin: '0 auto'
-                }}
-            />
-            <CardContent>
-                <Typography variant="h5">{coworking.name}</Typography>
-                <Typography variant="body2">{coworking.description}</Typography>
-
-                {/* Блок для отображения изображений */}
-                <Typography variant="subtitle1" sx={{ mt: 2 }}>
-                    Images:
-                </Typography>
-                <div
+        <>
+            <Card sx={{ mb: 4 }}>
+                <CardMedia
+                    component="img"
+                    image={mainImage}
+                    alt={coworking.name}
                     style={{
-                        display: 'flex',
-                        gap: '8px',
-                        flexWrap: 'wrap',
-                        marginTop: '8px',
+                        width: '200px',
+                        height: '200px',
+                        objectFit: 'fill',
+                        display: 'block',
+                        margin: '0 auto'
                     }}
-                >
-                    {pictures && pictures.length > 0 ? (
-                        pictures.map((pic) => (
-                            <div
-                                key={pic.id}
-                                style={{
-                                    position: 'relative',
-                                    border: '1px solid #ccc',
-                                    padding: '4px',
-                                }}
-                            >
-                                <img
-                                    src={pic.linkToPicture}
-                                    alt={`Pic ${pic.id}`}
-                                    style={{ width: '80px', height: '80px', objectFit: 'cover' }}
-                                />
+                />
+                <CardContent>
+                    <Typography variant="h5">{coworking.name}</Typography>
+                    <Typography variant="body2">{coworking.description}</Typography>
+
+                    {/* Блок для отображения изображений */}
+                    <Typography variant="subtitle1" sx={{ mt: 2 }}>
+                        Images:
+                    </Typography>
+                    <div
+                        style={{
+                            display: 'flex',
+                            gap: '8px',
+                            flexWrap: 'wrap',
+                            marginTop: '8px',
+                        }}
+                    >
+                        {pictures && pictures.length > 0 ? (
+                            pictures.map((pic) => (
                                 <div
+                                    key={pic.id}
                                     style={{
-                                        position: 'absolute',
-                                        top: 0,
-                                        right: 0,
-                                        display: 'flex',
-                                        flexDirection: 'column',
+                                        position: 'relative',
+                                        border: '1px solid #ccc',
+                                        padding: '4px',
                                     }}
                                 >
-                                    <Button
-                                        size="small"
-                                        variant="outlined"
-                                        onClick={() => handleEditPicture(pic.id)}
-                                        sx={{ minWidth: 'unset', padding: '2px' }}
+                                    <img
+                                        src={pic.linkToPicture}
+                                        alt={`Pic ${pic.id}`}
+                                        style={{ width: '80px', height: '80px', objectFit: 'cover' }}
+                                    />
+                                    <div
+                                        style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            right: 0,
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                        }}
                                     >
-                                        Edit
-                                    </Button>
-                                    <Button
-                                        size="small"
-                                        variant="outlined"
-                                        color="error"
-                                        onClick={() => handleDeletePicture(pic.id)}
-                                        sx={{ minWidth: 'unset', padding: '2px', mt: '2px' }}
-                                    >
-                                        Del
-                                    </Button>
+                                        <Button
+                                            size="small"
+                                            variant="outlined"
+                                            onClick={() => handleEditPicture(pic.id)}
+                                            sx={{ minWidth: 'unset', padding: '2px' }}
+                                        >
+                                            Edit
+                                        </Button>
+                                        <Button
+                                            size="small"
+                                            variant="outlined"
+                                            color="error"
+                                            onClick={() => handleDeletePicture(pic.id)}
+                                            sx={{ minWidth: 'unset', padding: '2px', mt: '2px' }}
+                                        >
+                                            Del
+                                        </Button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))
-                    ) : (
-                        <Typography variant="body2">No images available.</Typography>
-                    )}
-                </div>
-                <Button
-                    size="small"
-                    variant="outlined"
-                    onClick={handleAddPicture}
-                    sx={{ mt: 1 }}
-                >
-                    Add Image
-                </Button>
-            </CardContent>
-            <CardActions>
-                <Button size="small" color="primary" onClick={handleEdit}>
-                    Edit
-                </Button>
-                <Button size="small" color="error" onClick={handleDelete}>
-                    Delete
-                </Button>
-            </CardActions>
-        </Card>
+                            ))
+                        ) : (
+                            <Typography variant="body2">No images available.</Typography>
+                        )}
+                    </div>
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={handleAddPicture}
+                        sx={{ mt: 1 }}
+                    >
+                        Add Image
+                    </Button>
+                </CardContent>
+                <CardActions>
+                    <Button size="small" color="primary" onClick={handleEdit}>
+                        Edit
+                    </Button>
+                    <Button size="small" color="error" onClick={handleDelete}>
+                        Delete
+                    </Button>
+                </CardActions>
+            </Card>
+
+            {/* Диалог подтверждения удаления коворкинга */}
+            <ConfirmDeleteDialog
+                open={deleteCoworkingDialogOpen}
+                itemName={coworking.name}
+                onClose={handleCoworkingDeleteDialogClose}
+            />
+
+            {/* Диалог подтверждения удаления картинки */}
+            <ConfirmDeleteDialog
+                open={deletePictureDialogOpen}
+                itemName="this picture"
+                onClose={handlePictureDeleteDialogClose}
+            />
+        </>
     );
 };
 

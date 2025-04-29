@@ -22,6 +22,15 @@ export class LocationService {
         return location;
     }
 
+    async getFreeLocations() {
+        return this.prisma.location.findMany({
+            where: {
+                Coworking: null
+            }
+        });
+    }
+
+
     async addLocation(dto: CreateLocationDto) {
         const existingLocation = await this.prisma.location.findUnique({
             where: { addres: dto.addres },

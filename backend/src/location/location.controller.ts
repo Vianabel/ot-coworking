@@ -14,6 +14,12 @@ export class LocationController {
     return this.locationService.getAllLocations();
   }
 
+  @Get('/free')
+  @ApiOperation({ summary: 'Get free locations' })
+  async getFreeLocations() {
+    return this.locationService.getFreeLocations();
+  }
+
   @Get('/:id')
   @ApiOperation({summary:"Get location by id"})
   async getLocationById(@Param('id', new ParseIntPipe()) id: number) {

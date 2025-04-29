@@ -16,9 +16,7 @@ const AdminLocationCard: React.FC<AdminLocationCardProps> = ({ location, onDelet
     };
 
     const handleDelete = () => {
-        if (window.confirm(`Are you sure you want to delete location at "${location.addres}"?`)) {
             onDelete(location.id);
-        }
     };
 
     return (

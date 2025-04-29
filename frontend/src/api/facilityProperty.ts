@@ -4,11 +4,23 @@ import {
     CreateFacilityPropertyDto,
     UpdateFacilityPropertyDto,
 } from '../types/facilityProperty';
+import axios from "axios";
 
-export const fetchPropertiesByFacilityType = async (
-    facilityTypeId: number
-): Promise<FacilityProperty[]> => {
-    const response = await api.get(`/properties/${facilityTypeId}`);
+export const fetchPropertiesByFacilityType = async (facilityTypeId: number): Promise<FacilityProperty[]> => {
+    try {
+        const response = await api.get(`/properties/${facilityTypeId}`);
+        return response.data;
+    } catch (error) {
+        // Если получаем 400 и это означает "нет свойств", возвращаем пустой массив
+        if (axios.isAxiosError(error) && error.response?.status === 400) {
+            return [];
+        }
+        throw error;
+    }
+};
+
+export const fetchPropertyById = async (propertyId: number): Promise<FacilityProperty> => {
+    const response = await api.get(`/properties/item/${propertyId}`);
     return response.data;
 };
 

@@ -40,8 +40,15 @@ const AdminCoworkingPage: React.FC = () => {
         navigate('/admin/coworkings/add');
     };
 
+    const handleBack = () =>{
+        navigate('/admin/dashboard');
+    }
+
     return (
         <Container sx={{ mt: 4 }}>
+            <Button variant="contained" color="primary" onClick={handleBack} sx={{ mb: 2 }}>
+                Back to dashboard
+            </Button>
             <Typography variant="h4" align="center" gutterBottom>
                 Manage Coworkings
             </Typography>

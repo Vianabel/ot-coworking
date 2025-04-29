@@ -16,9 +16,7 @@ const AdminCategoryCard: React.FC<AdminCategoryCardProps> = ({ category, onDelet
     };
 
     const handleDelete = () => {
-        if (window.confirm(`Are you sure you want to delete category "${category.name}"?`)) {
-            onDelete(category.id);
-        }
+        onDelete(category.id);
     };
 
     return (
