@@ -15,11 +15,11 @@ export class PictureService {
     }
 
     async addPicture(dto: CreatePictureDto) {
-        // Убедитесь, что coworkingId - число
         if (typeof dto.coworkingId !== 'number') {
             throw new BadRequestException('Invalid coworkingId format');
         }
-
+        console.log('SERVICE', dto.coworkingId);
+        console.log('SERVICE', dto.linkToPicture)
         const existingCoworking = await this.prisma.coworking.findUnique({
             where: { id: dto.coworkingId }
         });

@@ -127,20 +127,12 @@ const AdminCoworkingPictureForm: React.FC = () => {
             return;
         }
 
-        // Проверяем, что coworkingId определён
         if (!coworkingId) {
             setError('Coworking id is missing');
             return;
         }
 
         try {
-            const formData = new FormData();
-            formData.append('image', file);
-            formData.append('coworkingId', String(Number(coworkingId)));
-
-            // Используем Array.from вместо оператора spread
-            console.log(Array.from(formData.entries()));
-
             await addPicture(file, Number(coworkingId));
             navigate('/admin/coworkings');
         } catch (err) {

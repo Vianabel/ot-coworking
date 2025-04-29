@@ -43,24 +43,19 @@ export class PictureController {
     })
   }))
   async addPicture(
-      @UploadedFile(
-          new ParseFilePipe({
-            validators: [
-              new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 }), // 5MB
-              new FileTypeValidator({ fileType: 'image/*' }),
-            ],
-          })
-      ) file: Express.Multer.File,
+      @UploadedFile() file: Express.Multer.File,
       @Body() dto: UploadPictureDto
   ) {
-    // Преобразуем coworkingId из строки в число
-    const coworkingIdNum = dto.coworkingId;
+    console.log("Parsed coworkingId:", dto.coworkingId);
+    console.log('File received:', file?.filename);
+    console.log('DTO received:', dto?.coworkingId);
+    console.log("File received:", file?.filename);
+    console.log("DTO received:", dto);
+
+    const coworkingIdNum = Number(dto.coworkingId);
     if (isNaN(coworkingIdNum)) {
       throw new BadRequestException('Invalid coworkingId');
     }
-    console.log('File received:', file);
-    console.log('DTO received:', dto);
-    console.log('Converted coworkingIdNum:', coworkingIdNum);
 
     return this.pictureService.addPicture({
       coworkingId: coworkingIdNum,
