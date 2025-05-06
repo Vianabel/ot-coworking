@@ -12,13 +12,12 @@ import { PricingModule } from './pricing/pricing.module';
 import { FacilityTypeModule } from './facility-type/facility-type.module';
 import { FacilityCategoryModule } from './facility_category/facility_category.module';
 import { PropertyModule } from './property/property.module';
-import { FacilitiesModule } from './facilities/facilities.module';
 import { LocationModule } from './location/location.module';
 import { PaymentsModule } from './payments/payments.module';
 import { FeedbackModule } from './feedback/feedback.module';
 
 @Module({
-  imports: [UsersModule, ClientsModule, AdminModule, CoworkingModule, PictureModule, CategoryModule, PricingModule, FacilityTypeModule, FacilityCategoryModule, PropertyModule, FacilitiesModule, LocationModule, PaymentsModule, FeedbackModule],
+  imports: [UsersModule, ClientsModule, AdminModule, CoworkingModule, PictureModule, CategoryModule, PricingModule, FacilityTypeModule, FacilityCategoryModule, PropertyModule, LocationModule, PaymentsModule, FeedbackModule],
   controllers: [AppController],
   providers: [AppService],
 })
@@ -46,9 +45,9 @@ export class AppModule implements NestModule {
                { path: 'properties/', method: RequestMethod.POST },
                { path: 'properties/:id', method: RequestMethod.PUT },
                { path: 'properties/:id', method: RequestMethod.DELETE },
-               { path: 'facilities/', method: RequestMethod.POST },
-               { path: 'facilities/:id', method: RequestMethod.PUT },
-               { path: 'facilities/:id', method: RequestMethod.DELETE },
+               { path: 'facility-types/coworking', method: RequestMethod.POST },
+               { path: 'facility-types/coworking/quantity', method: RequestMethod.PUT },
+               { path: 'facility-types/coworking/:coworkingId/:facilityTypeId', method: RequestMethod.DELETE },
                { path: 'locations/', method: RequestMethod.POST },
                { path: 'locations/:id', method: RequestMethod.PUT },
                { path: 'locations/:id', method: RequestMethod.DELETE },

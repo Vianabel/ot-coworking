@@ -168,6 +168,11 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                     <Button size="small" color="primary" onClick={handleEdit}>
                         Edit
                     </Button>
+
+                    <Button size="small" onClick={() => navigate(`/admin/coworkings/${coworking.id}/facilities`)}>
+                        Manage Facilities
+                    </Button>
+
                     <Button size="small" color="error" onClick={handleDelete}>
                         Delete
                     </Button>

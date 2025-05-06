@@ -20,6 +20,7 @@ import AdminCoworkingPictureForm from "./pages/Admin/AdminCoworkingPictureForm";
 import AdminLocationPage from "./pages/Admin/AdminLocationPage";
 import AdminLocationForm from "./pages/Admin/AdminLocationForm";
 import AdminDashboard from "./pages/Admin/AdminDashboard";
+import AdminCoworkingFacilityPage from "./pages/Admin/AdminCoworkingFacilityPage";
 
 function App() {
   return (
@@ -47,11 +48,12 @@ function App() {
             <Route path="/admin/facility-properties/add/:facilityTypeId" element={<AdminFacilityPropertyForm />} />
             <Route path="/admin/facility-properties/edit/:facilityTypeId/:id" element={<AdminFacilityPropertyForm />} />
             <Route path="/admin/coworkings/:coworkingId/pictures/add" element={<AdminCoworkingPictureForm />} />
-            <Route path="/admin/coworkings/:coworkingId/pictures/edit/:id" element={<AdminCoworkingPictureForm />} />
+            <Route path="/admin/coworkings/:coworkingId/pictures/edit/:pictureId" element={<AdminCoworkingPictureForm />} />
             <Route path="/admin/locations" element={<AdminLocationPage />} />
             <Route path="/admin/locations/add" element={<AdminLocationForm />} />
             <Route path="/admin/locations/edit/:id" element={<AdminLocationForm />} />
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route path="/admin/coworkings/:coworkingId/facilities" element={<AdminCoworkingFacilityPage />}/>
 
             {/* Защищенные маршруты */}
             <Route path="/" element={

@@ -14,6 +14,14 @@ export class PictureService {
         })
     }
 
+    async getPictureById(pictureId:number){
+        return this.prisma.picture.findUnique({
+            where:{
+                id:pictureId
+            }
+        })
+    }
+
     async addPicture(dto: CreatePictureDto) {
         if (typeof dto.coworkingId !== 'number') {
             throw new BadRequestException('Invalid coworkingId format');
@@ -28,6 +36,16 @@ export class PictureService {
             throw new BadRequestException('Coworking not found');
         }
 
+        const imageCount = await this.prisma.picture.count({
+            where: {
+                coworkingId: dto.coworkingId
+            }
+        });
+
+        if(imageCount >= 10){
+            throw new BadRequestException('Coworking have 10 or above pictures');
+        }
+
         return this.prisma.picture.create({
             data: {
                 linkToPicture: dto.linkToPicture,
@@ -36,45 +54,22 @@ export class PictureService {
         });
     }
 
-    async updatePicture(id:number, dto: UpdatePictureDto) {
+    async updatePicture(id: number, dto: UpdatePictureDto) {
         const existingPicture = await this.prisma.picture.findUnique({
             where: { id: id },
         });
-
-        const existingCoworking = await this.prisma.coworking.findUnique({
-            where:{id:dto.coworkingId}
-        })
 
         if (!existingPicture) {
             throw new BadRequestException('Picture not found');
         }
 
-        if(!existingCoworking){
-            throw new BadRequestException('Coworking not found');
-        }
-
-
-        const duplicatePicture = await this.prisma.picture.findFirst({
-            where: {
-                linkToPicture: dto.linkToPicture,
-                NOT: { id: id },
-            },
-        });
-
-
-        if (duplicatePicture) {
-            throw new BadRequestException('Duplicate picture');
-        }
-
-        const updatedPicture = await this.prisma.picture.update({
+        return this.prisma.picture.update({
             where: { id: id },
             data: {
                 linkToPicture: dto.linkToPicture,
                 coworkingId: dto.coworkingId,
             },
         });
-
-        return updatedPicture;
     }
 
     async deletePicture(id:number, dto: DeletePictureDto){

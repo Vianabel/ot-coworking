@@ -16,17 +16,20 @@ const AdminLocationCard: React.FC<AdminLocationCardProps> = ({ location, onDelet
     };
 
     const handleDelete = () => {
-            onDelete(location.id);
+        onDelete(location.id);
     };
 
     return (
         <Card sx={{ mb: 2 }}>
             <CardContent>
                 <Typography variant="h6">
-                    {location.addres}
+                    {location.country}, {location.city}, {location.street}
                 </Typography>
                 <Typography variant="body2">
-                    Latitude: {location.latitude}, Longitude: {location.longitude}
+                    {location.addres}
+                </Typography>
+                <Typography variant="caption" color="textSecondary">
+                    Coordinates: {location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}
                 </Typography>
             </CardContent>
             <CardActions>

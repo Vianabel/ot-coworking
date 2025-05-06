@@ -36,7 +36,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const token = localStorage.getItem('accessToken');
             if (token) {
                 try {
-                    const payload = JSON.parse(atob(token.split('.')[1]));
+                    const payload = JSON.parse(atob(token.split('.')[1]))
+                    console.log(token)
+                    console.log(payload)
+
                     setIsAuthenticated(true);
                     setRole(payload.role);
                     setRoleId(payload.roleId);

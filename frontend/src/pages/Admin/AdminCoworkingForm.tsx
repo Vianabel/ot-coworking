@@ -17,7 +17,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { fetchCoworkingById, addCoworking, updateCoworking } from '../../api/coworking';
 import { CreateCoworkingDto, UpdateCoworkingDto } from '../../types/coworking';
 import { fetchCategories } from '../../api/category';
-import { fetchFreeLocations } from '../../api/location';
+import {fetchFreeLocations, fetchFreeLocationsForNew} from '../../api/location';
 import {Category} from "../../types/category";
 import { Location as AppLocation } from '../../types/location';
 
@@ -48,9 +48,21 @@ const AdminCoworkingForm: React.FC = () => {
             const loadCoworking = async () => {
                 try {
                     const data = await fetchCoworkingById(Number(id));
-                    // Приводим даты к формату, подходящему для input type="datetime-local" и type="date"
-                    const openingTime = data.openingTime ? data.openingTime.substring(0, 16) : '';
-                    const closingTime = data.closingTime ? data.closingTime.substring(0, 16) : '';
+                    // Преобразуем time: извлекаем время из строки ISO
+                    const openingTime = data.openingTime
+                        ? new Date(data.openingTime).toLocaleTimeString("en-GB", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: false,
+                        })
+                        : "";
+                    const closingTime = data.closingTime
+                        ? new Date(data.closingTime).toLocaleTimeString("en-GB", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: false,
+                        })
+                        : "";
                     const dateWhenOpen = data.dateWhenOpen ? data.dateWhenOpen.substring(0, 10) : '';
                     setFormData({
                         name: data.name,
@@ -77,20 +89,35 @@ const AdminCoworkingForm: React.FC = () => {
     useEffect(() => {
         const loadInitialData = async () => {
             try {
+                const locationsPromise = isEdit && id
+                    ? fetchFreeLocations(Number(id))
+                    : fetchFreeLocationsForNew();
+
                 const [cats, locs] = await Promise.all([
                     fetchCategories(),
-                    fetchFreeLocations()
+                    locationsPromise,
                 ]);
+
                 setCategories(cats);
                 setLocations(locs);
+
+                if (!isEdit) {
+                    setFormData(prev => ({
+                        ...prev,
+                        locationId: locs.length > 0 ? locs[0].id : prev.locationId,
+                        categoryId: cats.length > 0 ? cats[0].id : prev.categoryId,
+                    }));
+                }
+
                 setLoadingData(false);
             } catch (err) {
                 console.error(err);
                 setError('Failed to load initial data');
             }
         };
+
         loadInitialData();
-    }, []);
+    }, [isEdit, id]);
 
     const handleChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -120,8 +147,8 @@ const AdminCoworkingForm: React.FC = () => {
                     capacity: Number(formData.capacity),
                     locationId: Number(formData.locationId),
                     categoryId: Number(formData.categoryId),
-                    openingTime: new Date(formData.openingTime).toISOString(),
-                    closingTime: new Date(formData.closingTime).toISOString(),
+                    openingTime: new Date(`1970-01-01T${formData.openingTime}:00`).toISOString(),
+                    closingTime: new Date(`1970-01-01T${formData.closingTime}:00`).toISOString(),
                     dateWhenOpen: new Date(formData.dateWhenOpen).toISOString(),
                 };
                 await updateCoworking(Number(id), dto);
@@ -131,8 +158,8 @@ const AdminCoworkingForm: React.FC = () => {
                     capacity: Number(formData.capacity),
                     locationId: Number(formData.locationId),
                     categoryId: Number(formData.categoryId),
-                    openingTime: new Date(formData.openingTime).toISOString(),
-                    closingTime: new Date(formData.closingTime).toISOString(),
+                    openingTime: new Date(`1970-01-01T${formData.openingTime}:00`).toISOString(),
+                    closingTime: new Date(`1970-01-01T${formData.closingTime}:00`).toISOString(),
                     dateWhenOpen: new Date(formData.dateWhenOpen).toISOString(),
                 };
                 await addCoworking(dto);
@@ -181,8 +208,8 @@ const AdminCoworkingForm: React.FC = () => {
                         <TextField
                             label="Opening Time"
                             name="openingTime"
-                            type="datetime-local"
-                            value={formData.openingTime}
+                            type="time"
+                            value={formData.openingTime || "00:00"}
                             onChange={handleChange}
                             fullWidth
                             margin="normal"
@@ -192,8 +219,8 @@ const AdminCoworkingForm: React.FC = () => {
                         <TextField
                             label="Closing Time"
                             name="closingTime"
-                            type="datetime-local"
-                            value={formData.closingTime}
+                            type="time"
+                            value={formData.closingTime || "00:00"}
                             onChange={handleChange}
                             fullWidth
                             margin="normal"

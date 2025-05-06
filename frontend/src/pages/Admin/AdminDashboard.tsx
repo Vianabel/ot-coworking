@@ -1,6 +1,7 @@
 import React from 'react';
 import { Container, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import {useAuth} from "../../auth/AuthContext";
 
 interface PanelItem {
     title: string;
@@ -34,11 +35,16 @@ const managementPanels: PanelItem[] = [
         description: "Manage locations",
         path: "/admin/locations",
     },
+    {
+        title: "Logout",
+        description: "Logout from account",
+        path: "/",
+    },
 ];
 
 const AdminDashboard: React.FC = () => {
     const navigate = useNavigate();
-
+    const { logout } = useAuth();
     const handleClick = (path: string) => {
         navigate(path);
     };
@@ -56,40 +62,45 @@ const AdminDashboard: React.FC = () => {
                     justifyContent: 'flex-start',
                 }}
             >
-                {managementPanels.map(panel => (
-                    <div
-                        key={panel.path}
-                        onClick={() => handleClick(panel.path)}
-                        style={{
-                            flex: '0 0 calc(33.33% - 16px)',
-                            cursor: 'pointer',
-                            backgroundColor: '#fff',
-                            border: '1px solid #ccc',
-                            borderRadius: '4px',
-                            boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
-                            padding: '16px',
-                            boxSizing: 'border-box',
-                        }}
-                    >
+                {managementPanels.map(panel => {
+                    const isLogout = panel.title === 'Logout';
+                    const panelStyle = {
+                        flex: '0 0 calc(33.33% - 16px)',
+                        cursor: 'pointer',
+                        backgroundColor: isLogout ? '#ec6f6f' : '#ffffff',
+                        border: '1px solid #ccc',
+                        borderRadius: '4px',
+                        boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
+                        padding: '16px',
+                        boxSizing: 'border-box' as const,
+                    };
+
+                    return (
                         <div
-                            style={{
-                                fontSize: '1.25rem',
-                                fontWeight: 'bold',
-                                marginBottom: '8px',
-                            }}
+                            key={panel.path}
+                            onClick={() => isLogout ? logout() : handleClick(panel.path)}
+                            style={panelStyle}
                         >
-                            {panel.title}
+                            <div
+                                style={{
+                                    fontSize: '1.25rem',
+                                    fontWeight: 'bold',
+                                    marginBottom: '8px',
+                                }}
+                            >
+                                {panel.title}
+                            </div>
+                            <div
+                                style={{
+                                    fontSize: '0.875rem',
+                                    color: '#666666',
+                                }}
+                            >
+                                {panel.description}
+                            </div>
                         </div>
-                        <div
-                            style={{
-                                fontSize: '0.875rem',
-                                color: '#666666',
-                            }}
-                        >
-                            {panel.description}
-                        </div>
-                    </div>
-                ))}
+                    );
+                })}
             </div>
         </Container>
     );

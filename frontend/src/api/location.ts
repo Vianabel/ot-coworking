@@ -1,8 +1,20 @@
 import api from './api';
 import { Location, CreateLocationDto, UpdateLocationDto } from '../types/location';
 
-export const fetchLocations = async (): Promise<Location[]> => {
-    const response = await api.get('/locations');
+export const fetchLocations = async (page: number = 1, limit: number = 8): Promise<{
+    data: Location[];
+    total: number;
+    page: number;
+    totalPages: number;
+}> => {
+    const response = await api.get('/locations', {
+        params: { page, limit }
+    });
+    return response.data;
+};
+
+export const fetchAllLocations = async (): Promise<Location[]> => {
+    const response = await api.get('/locations/all');
     return response.data;
 };
 
@@ -11,8 +23,13 @@ export const fetchLocationById = async (id: number): Promise<Location> => {
     return response.data;
 };
 
-export const fetchFreeLocations = async (): Promise<Location[]> => {
-    const response = await api.get('/locations/free');
+export const fetchFreeLocations = async (coworkingId: number): Promise<Location[]> => {
+    const response = await api.get(`/locations/free/${coworkingId}`);
+    return response.data;
+};
+
+export const fetchFreeLocationsForNew = async (): Promise<Location[]> => {
+    const response = await api.get(`/locations/free-new`);
     return response.data;
 };
 

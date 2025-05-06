@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, UseGuards } from '@nestjs/common';
+import {Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query, UseGuards} from '@nestjs/common';
 import { LocationService } from './location.service';
 import { IsAdminGuard } from '../admin/is-admin.guard';
 import { CreateLocationDto, UpdateLocationDto } from './location.dto';
@@ -9,15 +9,30 @@ export class LocationController {
   constructor(private readonly locationService: LocationService) {}
 
   @Get('/')
-  @ApiOperation({summary:"Get location by id"})
-  async getAllLocations() {
-    return this.locationService.getAllLocations();
+  @ApiOperation({summary:"Get locations with pagination"})
+  async getAllLocations(
+      @Query('page') page: number = 1,
+      @Query('limit') limit: number = 8
+  ) {
+    return this.locationService.getAllLocations(page, limit);
   }
 
-  @Get('/free')
+  @Get('/all')
+  @ApiOperation({summary:"Get all locations (for search)"})
+  async getAllLocationsWithoutPagination() {
+    return this.locationService.getAllLocationsWithoutPagination();
+  }
+
+  @Get('/free/:coworkingId')
+  @ApiOperation({ summary: 'Get free locations + current coworking location' })
+  async getFreeLocations(@Param('coworkingId', new ParseIntPipe()) coworkingId: number) {
+    return this.locationService.getFreeLocations(coworkingId);
+  }
+
+  @Get('/free-new')
   @ApiOperation({ summary: 'Get free locations' })
-  async getFreeLocations() {
-    return this.locationService.getFreeLocations();
+  async getFreeLocationsForNew() {
+    return this.locationService.getFreeLocationsForNew();
   }
 
   @Get('/:id')

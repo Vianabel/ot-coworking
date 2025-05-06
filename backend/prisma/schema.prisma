@@ -55,9 +55,12 @@ model Category{
 
 model Location {
   id        Int        @id @default(autoincrement())
+  country   String     @default("")
+  city      String     @default("")
+  street    String     @default("")
   latitude  Float
   longitude Float
-  addres    String     @unique
+  addres    String
   Coworking Coworking?
 }
 
@@ -69,7 +72,7 @@ model Picture{
 }
 
 model Coworking {
-  id             Int            @id @default(autoincrement())
+  id             Int                   @id @default(autoincrement())
   name           String
   capacity       Int
   openingTime    DateTime
@@ -77,33 +80,36 @@ model Coworking {
   description    String
   dateWhenOpen   DateTime
   status         Boolean
-  locationId     Int            @unique
-  Location       Location       @relation(fields: [locationId], references: [id])
+  locationId     Int                   @unique
+  Location       Location              @relation(fields: [locationId], references: [id])
   categoryId     Int
-  Categiry       Category       @relation(fields: [categoryId], references: [id])
+  Category       Category              @relation(fields: [categoryId], references: [id])
   adminId        String
-  Admin          Admin          @relation(fields: [adminId], references: [id])
+  Admin          Admin                 @relation(fields: [adminId], references: [id])
   Pictures       Picture[]
-  Facilities     Facilities[]
+  Facilities     FacilityToCoworking[]
   Pricing        Pricing[]
   RentalRecords  RentalRecord[]
   Feedback       Feedback[]
 }
 
-model Facilities{
-  id             Int          @id @default(autoincrement())
-  coworkingId    Int
-  Coworking      Coworking    @relation(fields: [coworkingId], references: [id])
-  facilityTypeId Int
-  FacilityType   FacilityType @relation(fields: [facilityTypeId], references: [id])
+model FacilityType {
+  id                 Int                   @id @default(autoincrement())
+  facilityCategoryId Int
+  FacilityCategory   FacilityCategory      @relation(fields: [facilityCategoryId], references: [id])
+  Properties         Property[]
+  Coworkings         FacilityToCoworking[]
 }
 
-model FacilityType{
-  id                 Int              @id @default(autoincrement())
-  facilityCategoryId Int
-  FacilityCategory   FacilityCategory @relation(fields: [facilityCategoryId], references: [id])
-  Facilities         Facilities[]
-  Properties         Property[]
+model FacilityToCoworking {
+  id             Int           @id @default(autoincrement())
+  quantity       Int           @default(1)
+  coworkingId    Int
+  facilityTypeId Int
+  Coworking      Coworking     @relation(fields: [coworkingId], references: [id])
+  FacilityType   FacilityType  @relation(fields: [facilityTypeId], references: [id])
+
+  @@unique([coworkingId, facilityTypeId])
 }
 
 model FacilityCategory {

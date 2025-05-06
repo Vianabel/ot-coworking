@@ -13,6 +13,7 @@ export const LoginPage = () => {
         e.preventDefault();
         try {
             await login(loginData);
+            console.log(role)
             if(role === "admin"){
                 navigate('/admin/dashboard');
             }else{

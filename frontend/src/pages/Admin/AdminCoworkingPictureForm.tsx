@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
     Container,
     Button,
@@ -8,7 +8,7 @@ import {
     IconButton
 } from '@mui/material';
 import { useParams, useNavigate } from 'react-router-dom';
-import { addPicture } from '../../api/picture';
+import { addPicture, updatePicture, fetchPictureById } from '../../api/picture';
 import { CreatePictureDto } from '../../types/picture';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -16,6 +16,7 @@ import { styled } from '@mui/material/styles';
 
 interface RouteParams {
     coworkingId: string;
+    pictureId?: string;
     [key: string]: string | undefined;
 }
 
@@ -52,12 +53,29 @@ const PreviewImage = styled('img')({
 });
 
 const AdminCoworkingPictureForm: React.FC = () => {
-    const { coworkingId } = useParams<RouteParams>();
+    const { coworkingId, pictureId } = useParams<RouteParams>();
+    const isEdit = Boolean(pictureId);
     const navigate = useNavigate();
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
     const [isDragging, setIsDragging] = useState(false);
     const [error, setError] = useState('');
+    const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
+
+    useEffect(() => {
+        if (isEdit && pictureId) {
+            const loadExistingPicture = async () => {
+                try {
+                    const picture = await fetchPictureById(Number(pictureId));
+                    setPreview(`${API_URL}${picture.linkToPicture}`);
+                } catch (err) {
+                    console.error('Failed to load picture:', err);
+                    setError('Failed to load existing picture');
+                }
+            };
+            loadExistingPicture();
+        }
+    }, [isEdit, pictureId, API_URL]);
 
     const handleDragEnter = useCallback((e: React.DragEvent) => {
         e.preventDefault();
@@ -122,7 +140,7 @@ const AdminCoworkingPictureForm: React.FC = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!file) {
+        if (!file && !isEdit) {
             setError('Please select an image to upload');
             return;
         }
@@ -133,21 +151,28 @@ const AdminCoworkingPictureForm: React.FC = () => {
         }
 
         try {
-            await addPicture(file, Number(coworkingId));
-            navigate('/admin/coworkings');
-        } catch (err) {
+            if (isEdit && pictureId) {
+                await updatePicture(Number(pictureId), file!, Number(coworkingId));
+            } else {
+                await addPicture(file!, Number(coworkingId));
+            }
+            navigate(`/admin/coworkings`);
+        } catch (err: any) {
             console.error('Upload error:', err);
-            setError('Failed to upload image.');
+
+            if (err.response?.data?.message === 'Coworking have 10 or above pictures') {
+                setError('Coworking have 10 or above pictures');
+            } else {
+                setError('Failed to process image. Please try again.');
+            }
         }
     };
-
-
 
     return (
         <Container maxWidth="sm" sx={{ mt: 4 }}>
             <Paper sx={{ p: 4 }}>
                 <Typography variant="h5" gutterBottom>
-                    Add Coworking Picture
+                    {isEdit ? 'Edit Coworking Picture' : 'Add Coworking Picture'}
                 </Typography>
                 <form onSubmit={handleSubmit}>
                     <DropZone
@@ -217,7 +242,7 @@ const AdminCoworkingPictureForm: React.FC = () => {
                             variant="contained"
                             disabled={!file}
                         >
-                            Upload Image
+                            {isEdit ? 'Update Image' : 'Upload Image'}
                         </Button>
                     </Box>
                 </form>

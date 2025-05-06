@@ -20,11 +20,24 @@ import {DeletePictureDto, PictureDto, UpdatePictureDto, UploadPictureDto} from "
 import { ApiOperation, ApiConsumes } from "@nestjs/swagger";
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
-import { extname } from 'path';
+import path, { extname } from 'path';
+import fs from "fs";
 
 @Controller('pictures')
 export class PictureController {
   constructor(private readonly pictureService: PictureService) {}
+
+  @Get('/:id')
+  @ApiOperation({summary:'Get pictures by coworkingId'})
+  async getPictures(@Param('id', ParseIntPipe) coworkingId: number) {
+    return this.pictureService.getPictures(coworkingId);
+  }
+
+  @Get('/by-id/:id')
+  @ApiOperation({summary:'Get pictures by coworkingId'})
+  async getPictureByPictureId(@Param('id', ParseIntPipe) coworkingId: number) {
+    return this.pictureService.getPictures(coworkingId);
+  }
 
   @Post()
   @UseGuards(IsAdminGuard)
@@ -63,20 +76,44 @@ export class PictureController {
     });
   }
 
-  @Get('/:id')
-  @ApiOperation({summary:'Get pictures by coworkingId'})
-  async getPictures(@Param('id', ParseIntPipe) coworkingId: number) {
-    return this.pictureService.getPictures(coworkingId);
-  }
-
   @Put('/:id')
   @UseGuards(IsAdminGuard)
-  @ApiOperation({summary:'Update picture for coworking'})
+  @ApiOperation({ summary: 'Update picture for coworking' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('image', {
+    storage: diskStorage({
+      destination: './uploads',
+      filename: (req, file, cb) => {
+        const randomName = Array(32)
+            .fill(null)
+            .map(() => Math.round(Math.random() * 16).toString(16))
+            .join('');
+        return cb(null, `${randomName}${extname(file.originalname)}`);
+      }
+    })
+  }))
   async updatePicture(
       @Param('id', ParseIntPipe) id: number,
+      @UploadedFile() file: Express.Multer.File,
       @Body() dto: UpdatePictureDto
   ) {
-    return this.pictureService.updatePicture(id, dto);
+    const existingPicture = await this.pictureService.getPictureById(id);
+
+    if(existingPicture !== null){
+      if (existingPicture.linkToPicture) {
+        const fs = require('fs');
+        const path = require('path');
+        const oldFilePath = path.join(process.cwd(), existingPicture.linkToPicture);
+        if (fs.existsSync(oldFilePath)) {
+          fs.unlinkSync(oldFilePath);
+        }
+      }
+    }
+
+    return this.pictureService.updatePicture(id, {
+      ...dto,
+      linkToPicture: `/uploads/${file.filename}`
+    });
   }
 
   @Delete('/:id')

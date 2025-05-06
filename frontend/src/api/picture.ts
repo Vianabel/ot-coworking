@@ -26,11 +26,25 @@ export const addPicture = async (file: File, coworkingId: number) => {
     });
 };
 
+export const fetchPictureById = async (id: number): Promise<Picture> => {
+    const response = await api.get(`/pictures/by-id/${id}`);
+    return response.data;
+};
+
 export const updatePicture = async (
     id: number,
-    dto: UpdatePictureDto
+    file: File,
+    coworkingId: number
 ): Promise<Picture> => {
-    const response = await api.put(`/pictures/${id}`, dto);
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('coworkingId', String(coworkingId));
+
+    const response = await api.put(`/pictures/${id}`, formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
+    });
     return response.data;
 };
 

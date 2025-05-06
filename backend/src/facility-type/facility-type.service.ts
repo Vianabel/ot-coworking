@@ -1,6 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {BadRequestException, Injectable, NotFoundException} from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import { CreateFacilityTypeDto, UpdateFacilityTypeDto } from './facility-type.dto';
+import {
+    AddCoworkingFacilityTypesDto, AddFacilityToCoworkingDto,
+    CreateFacilityTypeDto,
+    UpdateCoworkingFacilityTypesDto, UpdateFacilityQuantityDto,
+    UpdateFacilityTypeDto
+} from './facility-type.dto';
 
 @Injectable()
 export class FacilityTypeService {
@@ -76,5 +81,80 @@ export class FacilityTypeService {
         });
 
         return { message: 'Facility type successfully deleted' };
+    }
+
+
+    async addFacilityToCoworking(dto: AddFacilityToCoworkingDto) {
+        return this.prisma.facilityToCoworking.upsert({
+            where: {
+                coworkingId_facilityTypeId: {
+                    coworkingId: dto.coworkingId,
+                    facilityTypeId: dto.facilityTypeId
+                }
+            },
+            update: {
+                quantity: { increment: dto.quantity }
+            },
+            create: {
+                coworkingId: dto.coworkingId,
+                facilityTypeId: dto.facilityTypeId,
+                quantity: dto.quantity
+            }
+        });
+    }
+
+    async updateFacilityQuantity(dto: UpdateFacilityQuantityDto) {
+        if (dto.newQuantity === 0) {
+            return this.prisma.facilityToCoworking.delete({
+                where: {
+                    coworkingId_facilityTypeId: {
+                        coworkingId: dto.coworkingId,
+                        facilityTypeId: dto.facilityTypeId
+                    }
+                }
+            });
+        }
+
+        return this.prisma.facilityToCoworking.update({
+            where: {
+                coworkingId_facilityTypeId: {
+                    coworkingId: dto.coworkingId,
+                    facilityTypeId: dto.facilityTypeId
+                }
+            },
+            data: { quantity: dto.newQuantity }
+        });
+    }
+
+    async getFacilityTypesByCoworkingId(coworkingId: number) {
+        return this.prisma.facilityToCoworking.findMany({
+            where: { coworkingId },
+            include: {
+                FacilityType: {
+                    include: {
+                        FacilityCategory: true,
+                        Properties: true
+                    }
+                }
+            }
+        });
+    }
+
+    async deleteFacilityFromCoworking(coworkingId: number, facilityTypeId: number) {
+        const relation = await this.prisma.facilityToCoworking.findUnique({
+            where: {
+                coworkingId_facilityTypeId: { coworkingId, facilityTypeId }
+            }
+        });
+
+        if (!relation) {
+            throw new NotFoundException('Facility not found in coworking');
+        }
+
+        await this.prisma.facilityToCoworking.delete({
+            where: { id: relation.id }
+        });
+
+        return { message: 'Facility removed successfully' };
     }
 }
