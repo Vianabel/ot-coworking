@@ -101,7 +101,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         try {
             setError(null);
             await authAPI.register(data);
-            // После успешной регистрации автоматически логиним пользователя
             await login({ login: data.login, password: data.password });
         } catch (err) {
             const error = err as ApiError;

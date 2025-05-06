@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import {BrowserRouter, Routes, Route, Navigate, Outlet} from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import {LoginPage} from './pages/Auth/LoginPage';
@@ -21,46 +21,59 @@ import AdminLocationPage from "./pages/Admin/AdminLocationPage";
 import AdminLocationForm from "./pages/Admin/AdminLocationForm";
 import AdminDashboard from "./pages/Admin/AdminDashboard";
 import AdminCoworkingFacilityPage from "./pages/Admin/AdminCoworkingFacilityPage";
+import React from "react";
 
 function App() {
   return (
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            {/* Публичные маршруты */}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/coworkings" element={<CoworkingPage />} />
             <Route path="/coworkings/:id" element={<CoworkingDetailPage />} />
-            <Route path="/admin/coworkings" element={<AdminCoworkingPage />} />
-            <Route path="/admin/coworkings/add" element={<AdminCoworkingForm />} />
-            <Route path="/admin/coworkings/edit/:id" element={<AdminCoworkingForm />} />
-            <Route path="/admin/categories" element={<AdminCategoryPage />} />
-            <Route path="/admin/categories/add" element={<AdminCategoryForm />} />
-            <Route path="/admin/categories/edit/:id" element={<AdminCategoryForm />} />
-            <Route path="/admin/facility-categories" element={<AdminFacilityCategoryPage />} />
-            <Route path="/admin/facility-categories/add" element={<AdminFacilityCategoryForm />} />
-            <Route path="/admin/facility-categories/edit/:id" element={<AdminFacilityCategoryForm />} />
-            <Route path="/admin/facility-types" element={<AdminFacilityTypePage />} />
-            <Route path="/admin/facility-types/add" element={<AdminFacilityTypeForm />} />
-            <Route path="/admin/facility-types/edit/:id" element={<AdminFacilityTypeForm />} />
-            <Route path="/admin/facility-types/:id" element={<AdminFacilityTypeDetailPage />} />
-            <Route path="/admin/facility-properties/add/:facilityTypeId" element={<AdminFacilityPropertyForm />} />
-            <Route path="/admin/facility-properties/edit/:facilityTypeId/:id" element={<AdminFacilityPropertyForm />} />
-            <Route path="/admin/coworkings/:coworkingId/pictures/add" element={<AdminCoworkingPictureForm />} />
-            <Route path="/admin/coworkings/:coworkingId/pictures/edit/:pictureId" element={<AdminCoworkingPictureForm />} />
-            <Route path="/admin/locations" element={<AdminLocationPage />} />
-            <Route path="/admin/locations/add" element={<AdminLocationForm />} />
-            <Route path="/admin/locations/edit/:id" element={<AdminLocationForm />} />
-            <Route path="/admin/dashboard" element={<AdminDashboard />} />
-            <Route path="/admin/coworkings/:coworkingId/facilities" element={<AdminCoworkingFacilityPage />}/>
 
-            {/* Защищенные маршруты */}
+            <Route
+                path=""
+                element={
+                  <ProtectedRoute requiredRole="admin">
+                    <Outlet />
+                  </ProtectedRoute>
+                }
+            >
+              <Route index element={<AdminDashboard />} />
+              <Route path="/admin/coworkings" element={<AdminCoworkingPage />} />
+              <Route path="/admin/coworkings/add" element={<AdminCoworkingForm />} />
+              <Route path="/admin/coworkings/edit/:id" element={<AdminCoworkingForm />} />
+              <Route path="/admin/categories" element={<AdminCategoryPage />} />
+              <Route path="/admin/categories/add" element={<AdminCategoryForm />} />
+              <Route path="/admin/categories/edit/:id" element={<AdminCategoryForm />} />
+              <Route path="/admin/facility-categories" element={<AdminFacilityCategoryPage />} />
+              <Route path="/admin/facility-categories/add" element={<AdminFacilityCategoryForm />} />
+              <Route path="/admin/facility-categories/edit/:id" element={<AdminFacilityCategoryForm />} />
+              <Route path="/admin/facility-types" element={<AdminFacilityTypePage />} />
+              <Route path="/admin/facility-types/add" element={<AdminFacilityTypeForm />} />
+              <Route path="/admin/facility-types/edit/:id" element={<AdminFacilityTypeForm />} />
+              <Route path="/admin/facility-types/:id" element={<AdminFacilityTypeDetailPage />} />
+              <Route path="/admin/facility-properties/add/:facilityTypeId" element={<AdminFacilityPropertyForm />} />
+              <Route path="/admin/facility-properties/edit/:facilityTypeId/:id" element={<AdminFacilityPropertyForm />} />
+              <Route path="/admin/coworkings/:coworkingId/pictures/add" element={<AdminCoworkingPictureForm />} />
+              <Route path="/admin/coworkings/:coworkingId/pictures/edit/:pictureId" element={<AdminCoworkingPictureForm />} />
+              <Route path="/admin/locations" element={<AdminLocationPage />} />
+              <Route path="/admin/locations/add" element={<AdminLocationForm />} />
+              <Route path="/admin/locations/edit/:id" element={<AdminLocationForm />} />
+              <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route path="/admin/coworkings/:coworkingId/facilities" element={<AdminCoworkingFacilityPage />}/>
+            </Route>
+
             <Route path="/" element={
               <ProtectedRoute>
                 <HomePage />
               </ProtectedRoute>
             } />
+
+            <Route path="*" element={<Navigate to="/dashboard" />} />
+
           </Routes>
         </BrowserRouter>
       </AuthProvider>

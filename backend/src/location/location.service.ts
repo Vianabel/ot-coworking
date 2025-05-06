@@ -78,27 +78,6 @@ export class LocationService {
         return freeLocations;
     }
 
-    private async geocodeAddress(address: string): Promise<{ lat: number; lon: number }> {
-        try {
-            const response = await axios.get('https://nominatim.openstreetmap.org/search', {
-                params: {
-                    q: address,
-                    format: 'json',
-                    limit: 1
-                }
-            });
-
-            if (response.data.length === 0) throw new Error('Address not found');
-
-            return {
-                lat: parseFloat(response.data[0].lat),
-                lon: parseFloat(response.data[0].lon)
-            };
-        } catch (error) {
-            throw new Error('Geocoding failed');
-        }
-    }
-
     async addLocation(dto: CreateLocationDto) {
         try{
             const existingLocation = await this.prisma.location.findFirst({

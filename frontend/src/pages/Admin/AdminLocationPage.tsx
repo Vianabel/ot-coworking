@@ -32,7 +32,6 @@ const AdminLocationPage: React.FC = () => {
         totalPages: 1
     });
 
-    // Load paginated locations
     const loadPaginatedLocations = async (page: number = 1) => {
         setLoading(true);
         try {
@@ -51,7 +50,6 @@ const AdminLocationPage: React.FC = () => {
         }
     };
 
-    // Handle search with fetchAllLocations
     const handleSearch = useCallback(async () => {
         if (!searchQuery.trim()) {
             loadPaginatedLocations(1);
@@ -86,14 +84,12 @@ const AdminLocationPage: React.FC = () => {
         }
     }, [searchQuery, pagination.limit]);
 
-    // Initial load and page change
     useEffect(() => {
         if (!searchQuery) {
             loadPaginatedLocations(pagination.page);
         }
     }, [pagination.page]);
 
-    // Debounce search
     useEffect(() => {
         const timer = setTimeout(() => {
             if (searchQuery) {
@@ -106,7 +102,6 @@ const AdminLocationPage: React.FC = () => {
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
-    // Delete location handler
     const handleDeleteConfirm = async (confirm: boolean) => {
         setDeleteDialogOpen(false);
         if (confirm && locationToDelete !== null) {

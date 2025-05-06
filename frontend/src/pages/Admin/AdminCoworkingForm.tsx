@@ -48,7 +48,6 @@ const AdminCoworkingForm: React.FC = () => {
             const loadCoworking = async () => {
                 try {
                     const data = await fetchCoworkingById(Number(id));
-                    // Преобразуем time: извлекаем время из строки ISO
                     const openingTime = data.openingTime
                         ? new Date(data.openingTime).toLocaleTimeString("en-GB", {
                             hour: "2-digit",
@@ -270,7 +269,7 @@ const AdminCoworkingForm: React.FC = () => {
                             >
                                 {locations.map(location => (
                                     <MenuItem key={location.id} value={location.id}>
-                                        {location.addres}
+                                        {`${location.country}, ${location.city}, ${location.street}, ${location.addres}`}
                                     </MenuItem>
                                 ))}
                             </Select>

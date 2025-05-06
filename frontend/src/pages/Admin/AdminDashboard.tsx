@@ -78,7 +78,14 @@ const AdminDashboard: React.FC = () => {
                     return (
                         <div
                             key={panel.path}
-                            onClick={() => isLogout ? logout() : handleClick(panel.path)}
+                            onClick={() => {
+                                if (isLogout) {
+                                    logout();
+                                    handleClick(panel.path);
+                                } else {
+                                    handleClick(panel.path)
+                                }
+                            }}
                             style={panelStyle}
                         >
                             <div

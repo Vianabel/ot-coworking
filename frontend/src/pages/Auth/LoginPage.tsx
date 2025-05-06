@@ -3,6 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { TextField } from '@mui/material';
 import { useAuth } from '../../auth/AuthContext';
 import AuthForm from '../../components/AuthForm';
+import {jwtDecode} from 'jwt-decode'
+
+interface DecodedToken {
+    role?: string;
+    roleId?: string;
+    iat?: number;
+    exp?: number;
+}
 
 export const LoginPage = () => {
     const [loginData, setLoginData] = useState({ login: '', password: '' });
@@ -13,10 +21,21 @@ export const LoginPage = () => {
         e.preventDefault();
         try {
             await login(loginData);
-            console.log(role)
-            if(role === "admin"){
+
+            const token = localStorage.getItem('accessToken');
+
+            if (!token) {
+                throw new Error('No access token found');
+            }
+
+            const decoded = jwtDecode<DecodedToken>(token);
+            const userRole = decoded.role?.toLowerCase();
+
+            console.log(userRole)
+            console.log(decoded)
+            if (userRole === 'admin') {
                 navigate('/admin/dashboard');
-            }else{
+            } else {
                 navigate('/coworkings');
             }
         } catch (err) {
