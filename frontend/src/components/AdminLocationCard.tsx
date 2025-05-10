@@ -29,12 +29,12 @@ const AdminLocationCard: React.FC<AdminLocationCardProps> = ({ location, onDelet
                     {location.addres}
                 </Typography>
                 <Typography variant="caption" color="textSecondary">
-                    Coordinates: {location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}
+                    Координаты: {location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}
                 </Typography>
             </CardContent>
             <CardActions>
-                <Button size="small" onClick={handleEdit} color="primary">Edit</Button>
-                <Button size="small" onClick={handleDelete} color="error">Delete</Button>
+                <Button size="small" onClick={handleEdit} color="primary">Изменить</Button>
+                <Button size="small" onClick={handleDelete} color="error">Удалить</Button>
             </CardActions>
         </Card>
     );

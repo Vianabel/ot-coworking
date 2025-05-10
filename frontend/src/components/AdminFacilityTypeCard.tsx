@@ -41,24 +41,24 @@ const AdminFacilityTypeCard: React.FC<AdminFacilityTypeCardProps> = ({ facilityT
     return (
         <Card sx={{ mb: 2, height: '100%' }}>
             <CardContent>
-                <Typography variant="subtitle1">Facility Type ID: {facilityType.id}</Typography>
+                <Typography variant="subtitle1">ID Типа оборудования: {facilityType.id}</Typography>
                 {loading ? (
-                    <Typography variant="body2">Loading category...</Typography>
+                    <Typography variant="body2">Загрузка типов оборудования...</Typography>
                 ) : (
                     <Typography variant="body2">
-                        Category: {category?.name || 'Unknown category'}
+                        Категория: {category?.name || 'Неизвестная категория'}
                     </Typography>
                 )}
             </CardContent>
             <CardActions>
-                <Button size="small" onClick={handleEdit}>Edit</Button>
-                <Button size="small" onClick={handleManageProperties}>Manage Properties</Button>
+                <Button size="small" onClick={handleEdit}>Изменить</Button>
+                <Button size="small" onClick={handleManageProperties}>Управление свойствами</Button>
                 <Button
                     size="small"
                     color="error"
                     onClick={onDelete}
                 >
-                    Delete
+                    Удалить
                 </Button>
             </CardActions>
         </Card>

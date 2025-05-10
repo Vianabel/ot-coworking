@@ -2,101 +2,253 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { fetchCoworkingById } from '../../api/coworking';
 import { Coworking } from '../../types/coworking';
-import { Container, Typography, Box, Grid, CardMedia } from '@mui/material';
+import {Container, Typography, Box, Grid, Chip, Stack, styled, Button} from '@mui/material';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Navigation, Pagination, Autoplay } from 'swiper/modules';
+import 'swiper/css';
+import 'swiper/css/navigation';
+import 'swiper/css/pagination';
+import { fetchCategoryById } from '../../api/category';
+import { fetchLocationById } from '../../api/location';
+import { Category } from '../../types/category';
+import { Location as AppLocation } from '../../types/location';
+import { useNavigate } from "react-router-dom";
+
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
+
+const DetailItem = styled(Box)(({ theme }) => ({
+    display: 'flex',
+    gap: theme.spacing(2),
+    alignItems: 'center',
+    padding: theme.spacing(1.5),
+    borderRadius: theme.shape.borderRadius,
+    backgroundColor: theme.palette.background.paper,
+    boxShadow: theme.shadows[1],
+}));
 
 const CoworkingDetailPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const [coworking, setCoworking] = useState<Coworking | null>(null);
     const [loading, setLoading] = useState(true);
+    const [category, setCategory] = useState<Category | null>(null);
+    const [location, setLocation] = useState<AppLocation | null>(null);
+    const navigate = useNavigate();
 
     useEffect(() => {
-        const loadCoworking = async () => {
+        const loadData = async () => {
             setLoading(true);
             try {
                 if (id) {
                     const data = await fetchCoworkingById(Number(id));
                     setCoworking(data);
+
+                    if (data.categoryId) {
+                        const catData = await fetchCategoryById(data.categoryId);
+                        setCategory(catData);
+                    }
+                    if (data.locationId) {
+                        const locData = await fetchLocationById(data.locationId);
+                        setLocation(locData);
+                    }
                 }
             } catch (error) {
-                console.error('Error fetching coworking:', error);
+                console.error('Error fetching data:', error);
             } finally {
                 setLoading(false);
             }
         };
 
-        loadCoworking();
+        loadData();
     }, [id]);
 
     if (loading) {
         return (
-            <Container maxWidth="lg" sx={{ mt: 4 }}>
-                <Typography align="center">Loading coworking details...</Typography>
+            <Container maxWidth="lg" sx={{ mt: 4, textAlign: 'center' }}>
+                <Typography variant="h6">Загрузка данных о коворкинге...</Typography>
             </Container>
         );
     }
 
     if (!coworking) {
         return (
-            <Container maxWidth="lg" sx={{ mt: 4 }}>
-                <Typography align="center">Coworking not found.</Typography>
+            <Container maxWidth="lg" sx={{ mt: 4, textAlign: 'center' }}>
+                <Typography variant="h6">Коворкинг не найден</Typography>
             </Container>
         );
     }
 
+    const handleBack = () => {
+        navigate(`/coworkings`);
+    };
+
     return (
-        <Container maxWidth="lg" sx={{ mt: 4 }}>
-            <Typography variant="h4" gutterBottom align="center">
+        <Container maxWidth="lg" sx={{ py: 4 }}>
+            <Typography
+                variant="h3"
+                gutterBottom
+                sx={{
+                    fontWeight: 700,
+                    color: 'primary.main',
+                    textAlign: 'center',
+                    mb: 4
+                }}
+            >
                 {coworking.name}
             </Typography>
-            <Box my={2}>
-                {coworking.Pictures && coworking.Pictures.length > 0 && (
-                    <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-                        gap: '16px',
-                        width: '100%'
-                    }}>
+
+            <Button onClick={handleBack}>
+                Назад
+            </Button>
+
+            {coworking.Pictures && coworking.Pictures.length > 0 ? (
+                <Box sx={{
+                    borderRadius: 2,
+                    overflow: 'hidden',
+                    mb: 4,
+                    boxShadow: 3
+                }}>
+                    <Swiper
+                        modules={[Navigation, Pagination, Autoplay]}
+                        spaceBetween={30}
+                        slidesPerView={1}
+                        navigation
+                        pagination={{ clickable: true }}
+                        autoplay={{ delay: 5000 }}
+                        style={{
+                            '--swiper-pagination-color': '#1976d2',
+                            '--swiper-navigation-color': '#1976d2',
+                        }}
+                    >
                         {coworking.Pictures.map((image, index) => (
-                            <div key={index}>
-                                <CardMedia
-                                    component="img"
-                                    height="200"
-                                    image={typeof image === 'string' ? image : image.linkToPicture}
-                                    alt={`${coworking.name} image ${index + 1}`}
+                            <SwiperSlide key={index}>
+                                <img
+                                    src={`${API_URL}${typeof image === 'string' ? image : image.linkToPicture}`}
+                                    alt={`${coworking.name} - фото ${index + 1}`}
                                     style={{
                                         width: '100%',
-                                        objectFit: 'cover'
+                                        height: '500px',
+                                        objectFit: 'cover',
+                                        display: 'block'
                                     }}
                                 />
-                            </div>
+                            </SwiperSlide>
                         ))}
-                    </div>
-                )}
+                    </Swiper>
+                </Box>
+            ) : (
+                <Box sx={{
+                    height: 300,
+                    bgcolor: 'grey.100',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: 2,
+                    mb: 4
+                }}>
+                    <Typography variant="h6" color="text.secondary">
+                        Нет изображений
+                    </Typography>
+                </Box>
+            )}
+
+            <Box sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', md: 'row' },
+                gap: 4,
+                mt: 4
+            }}>
+                {/* Description Block */}
+                <Box sx={{
+                    width: { md: '65%' },
+                    flexShrink: 0
+                }}>
+                    <Typography
+                        variant="h5"
+                        gutterBottom
+                        sx={{ fontWeight: 600, mb: 2 }}
+                    >
+                        Описание
+                    </Typography>
+                    <Typography
+                        variant="body1"
+                        paragraph
+                        sx={{ lineHeight: 1.7, whiteSpace: 'pre-line' }}
+                    >
+                        {coworking.description}
+                    </Typography>
+                </Box>
+
+                <Box sx={{
+                    width: { md: '35%' },
+                    flexShrink: 0
+                }}>
+                    <Stack spacing={2}>
+                        <DetailItem>
+                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
+                                Категория:
+                            </Typography>
+                            <Chip
+                                label={category?.name || 'Не указано'}
+                                color="primary"
+                                variant="outlined"
+                            />
+                        </DetailItem>
+
+                        <DetailItem>
+                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
+                                Локация:
+                            </Typography>
+                            <Typography>
+                                {location ?
+                                    `${location.city}, ${location.street}, ${location.addres}` :
+                                    'Не указано'
+                                }
+                            </Typography>
+                        </DetailItem>
+
+                        <DetailItem>
+                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
+                                Вместимость:
+                            </Typography>
+                            <Typography>{coworking.capacity} человек</Typography>
+                        </DetailItem>
+
+                        <DetailItem>
+                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
+                                Часы работы:
+                            </Typography>
+                            <Typography>
+                                {new Date(coworking.openingTime).toLocaleTimeString()} - {' '}
+                                {new Date(coworking.closingTime).toLocaleTimeString()}
+                            </Typography>
+                        </DetailItem>
+
+                        <DetailItem>
+                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
+                                Статус:
+                            </Typography>
+                            <Chip
+                                label={coworking.status ? 'Открыто' : 'Закрыто'}
+                                color={coworking.status ? 'success' : 'error'}
+                                sx={{ fontWeight: 500 }}
+                            />
+                        </DetailItem>
+
+                        <DetailItem>
+                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
+                                Дата открытия:
+                            </Typography>
+                            <Typography>
+                                {new Date(coworking.dateWhenOpen).toLocaleDateString('ru-RU', {
+                                    year: 'numeric',
+                                    month: 'long',
+                                    day: 'numeric'
+                                })}
+                            </Typography>
+                        </DetailItem>
+                    </Stack>
+                </Box>
             </Box>
-            <Typography variant="body1" gutterBottom>
-                <strong>Description:</strong> {coworking.description}
-            </Typography>
-            <Typography variant="body1" gutterBottom>
-                <strong>Capacity:</strong> {coworking.capacity}
-            </Typography>
-            <Typography variant="body1" gutterBottom>
-                <strong>Opening Time:</strong> {new Date(coworking.openingTime).toLocaleTimeString()}
-            </Typography>
-            <Typography variant="body1" gutterBottom>
-                <strong>Closing Time:</strong> {new Date(coworking.closingTime).toLocaleTimeString()}
-            </Typography>
-            <Typography variant="body1" gutterBottom>
-                <strong>Date Open:</strong> {new Date(coworking.dateWhenOpen).toLocaleDateString()}
-            </Typography>
-            <Typography variant="body1" gutterBottom>
-                <strong>Status:</strong> {coworking.status ? 'Open' : 'Closed'}
-            </Typography>
-            <Typography variant="body1" gutterBottom>
-                <strong>Location ID:</strong> {coworking.locationId}
-            </Typography>
-            <Typography variant="body1" gutterBottom>
-                <strong>Category ID:</strong> {coworking.categoryId}
-            </Typography>
         </Container>
     );
 };

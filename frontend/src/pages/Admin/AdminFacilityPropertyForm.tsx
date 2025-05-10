@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
     addFacilityProperty,
     updateFacilityProperty,
-    fetchPropertyById, // Добавьте этот метод в ваш API
+    fetchPropertyById,
     fetchPropertiesByFacilityType
 } from '../../api/facilityProperty';
 import { CreateFacilityPropertyDto, UpdateFacilityPropertyDto } from '../../types/facilityProperty';
@@ -84,16 +84,16 @@ const AdminFacilityPropertyForm: React.FC = () => {
         <Container maxWidth="sm" sx={{ mt: 4 }}>
             <Paper sx={{ p: 4 }}>
                 <Typography variant="h5" gutterBottom>
-                    {isEdit ? 'Edit Facility Property' : 'Add Facility Property'}
+                    {isEdit ? 'Изменить свойство оборудования' : 'Добавить свойство оборудования'}
                 </Typography>
                 {loading ? (
-                    <Typography>Loading...</Typography>
+                    <Typography>Загрузка...</Typography>
                 ) : error ? (
                     <Typography color="error">{error}</Typography>
                 ) : (
                     <form onSubmit={handleSubmit}>
                         <TextField
-                            label="Name"
+                            label="Свойство"
                             name="name"
                             value={formData.name}
                             onChange={handleChange}
@@ -102,7 +102,7 @@ const AdminFacilityPropertyForm: React.FC = () => {
                             required
                         />
                         <TextField
-                            label="Value"
+                            label="Значение"
                             name="value"
                             value={formData.value}
                             onChange={handleChange}
@@ -116,7 +116,7 @@ const AdminFacilityPropertyForm: React.FC = () => {
                             fullWidth
                             sx={{ mt: 3 }}
                         >
-                            {isEdit ? 'Update Property' : 'Add Property'}
+                            {isEdit ? 'Обновить свойство' : 'Добавить свойство'}
                         </Button>
                         <Button
                             variant="outlined"
@@ -124,7 +124,7 @@ const AdminFacilityPropertyForm: React.FC = () => {
                             fullWidth
                             sx={{ mt: 2 }}
                         >
-                            Cancel
+                            Отмена
                         </Button>
                     </form>
                 )}

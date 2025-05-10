@@ -35,17 +35,17 @@ export const RegisterPage = () => {
 
     return (
         <AuthForm
-            title="Register"
+            title="Регистрация"
             onSubmit={handleSubmit}
-            submitButtonLabel="Register"
+            submitButtonLabel="Зарегистрироваться"
             isLoading={isLoading}
             error={error}
-            footerText="Already have an account? "
+            footerText="Уже есть аккаунт? "
             footerLink="/login"
-            footerLinkText="Login"
+            footerLinkText="Войти в аккаунт"
         >
             <TextField
-                label="Login"
+                label="Логин"
                 variant="outlined"
                 fullWidth
                 margin="normal"
@@ -56,7 +56,7 @@ export const RegisterPage = () => {
                 required
             />
             <TextField
-                label="Password"
+                label="Пароль"
                 type="password"
                 variant="outlined"
                 fullWidth
@@ -68,7 +68,7 @@ export const RegisterPage = () => {
                 required
             />
             <TextField
-                label="Confirm Password"
+                label="Подтвердите пароль"
                 type="password"
                 variant="outlined"
                 fullWidth

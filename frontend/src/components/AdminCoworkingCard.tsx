@@ -23,10 +23,8 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
     const navigate = useNavigate();
     const [pictures, setPictures] = useState<Picture[]>(coworking.Pictures || []);
 
-    // Состояния для диалога удаления коворкинга
     const [deleteCoworkingDialogOpen, setDeleteCoworkingDialogOpen] = useState(false);
 
-    // Состояния для диалога удаления картинки
     const [deletePictureDialogOpen, setDeletePictureDialogOpen] = useState(false);
     const [pictureToDelete, setPictureToDelete] = useState<number | null>(null);
 
@@ -95,9 +93,8 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                     <Typography variant="h5">{coworking.name}</Typography>
                     <Typography variant="body2">{coworking.description}</Typography>
 
-                    {/* Блок для отображения изображений */}
                     <Typography variant="subtitle1" sx={{ mt: 2 }}>
-                        Images:
+                        Изображения:
                     </Typography>
                     <div
                         style={{
@@ -137,7 +134,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                                             onClick={() => handleEditPicture(pic.id)}
                                             sx={{ minWidth: 'unset', padding: '2px' }}
                                         >
-                                            Edit
+                                            Изменить
                                         </Button>
                                         <Button
                                             size="small"
@@ -146,13 +143,13 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                                             onClick={() => handleDeletePicture(pic.id)}
                                             sx={{ minWidth: 'unset', padding: '2px', mt: '2px' }}
                                         >
-                                            Del
+                                            Удалить
                                         </Button>
                                     </div>
                                 </div>
                             ))
                         ) : (
-                            <Typography variant="body2">No images available.</Typography>
+                            <Typography variant="body2">Изображения не найдены.</Typography>
                         )}
                     </div>
                     <Button
@@ -161,32 +158,30 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                         onClick={handleAddPicture}
                         sx={{ mt: 1 }}
                     >
-                        Add Image
+                        Добавить изображение
                     </Button>
                 </CardContent>
                 <CardActions>
                     <Button size="small" color="primary" onClick={handleEdit}>
-                        Edit
+                        Изменить
                     </Button>
 
                     <Button size="small" onClick={() => navigate(`/admin/coworkings/${coworking.id}/facilities`)}>
-                        Manage Facilities
+                        Управление оборудованием
                     </Button>
 
                     <Button size="small" color="error" onClick={handleDelete}>
-                        Delete
+                        Удалить
                     </Button>
                 </CardActions>
             </Card>
 
-            {/* Диалог подтверждения удаления коворкинга */}
             <ConfirmDeleteDialog
                 open={deleteCoworkingDialogOpen}
                 itemName={coworking.name}
                 onClose={handleCoworkingDeleteDialogClose}
             />
 
-            {/* Диалог подтверждения удаления картинки */}
             <ConfirmDeleteDialog
                 open={deletePictureDialogOpen}
                 itemName="this picture"

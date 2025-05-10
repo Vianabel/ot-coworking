@@ -122,23 +122,23 @@ const AdminLocationPage: React.FC = () => {
     return (
         <Container sx={{ mt: 4 }}>
             <Button variant="contained" color="primary" onClick={() => navigate('/admin/dashboard')} sx={{ mb: 2 }}>
-                Back to dashboard
+                Вернуться назад
             </Button>
 
             <Typography variant="h4" align="center" gutterBottom>
-                Manage Locations
+                Управление локациями
             </Typography>
 
             <Box textAlign="center" mb={2}>
                 <Button variant="contained" color="primary" onClick={() => navigate('/admin/locations/add')}>
-                    Add Location
+                    Добавить локацию
                 </Button>
             </Box>
 
             <Box sx={{ mb: 3 }}>
                 <TextField
                     fullWidth
-                    label="Search by city, street or address"
+                    label="Поиск по городу улице или описанию"
                     variant="outlined"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -162,7 +162,7 @@ const AdminLocationPage: React.FC = () => {
                     }}>
                         {locations.length === 0 ? (
                             <Typography align="center" gridColumn="1/-1">
-                                {searchQuery ? 'No matching locations found' : 'No locations available'}
+                                {searchQuery ? 'Подходящих локаций не найдено' : 'Локации недоступны'}
                             </Typography>
                         ) : (
                             locations.map((location) => (
@@ -190,7 +190,7 @@ const AdminLocationPage: React.FC = () => {
                                     showLastButton
                                 />
                                 <Typography align="center">
-                                    Page {pagination.page} of {pagination.totalPages}
+                                    Страница {pagination.page} из {pagination.totalPages}
                                 </Typography>
                             </Stack>
                         </Box>
@@ -198,7 +198,7 @@ const AdminLocationPage: React.FC = () => {
 
                     <ConfirmDeleteDialog
                         open={deleteDialogOpen}
-                        itemName={locations.find(l => l.id === locationToDelete)?.addres || 'this location'}
+                        itemName={locations.find(l => l.id === locationToDelete)?.addres || 'эту локацию'}
                         onClose={handleDeleteConfirm}
                     />
                 </>

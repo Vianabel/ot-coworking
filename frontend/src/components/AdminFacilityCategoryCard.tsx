@@ -26,10 +26,10 @@ const AdminFacilityCategoryCard: React.FC<AdminFacilityCategoryCardProps> = ({ f
             </CardContent>
             <CardActions>
                 <Button size="small" onClick={handleEdit}>
-                    Edit
+                    Изменить
                 </Button>
                 <Button size="small" color="error" onClick={handleDelete}>
-                    Delete
+                    Удалить
                 </Button>
             </CardActions>
         </Card>

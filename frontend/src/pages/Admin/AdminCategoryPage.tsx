@@ -62,17 +62,17 @@ const AdminCategoryPage: React.FC = () => {
     return (
         <Container sx={{ mt: 4 }}>
             <Button variant="contained" color="primary" onClick={handleBack} sx={{ mb: 2 }}>
-                Back to dashboard
+                Вернуться назад
             </Button>
             <Typography variant="h4" align="center" gutterBottom>
-                Manage Categories
+                Управление категориями
             </Typography>
             <Button variant="contained" color="primary" onClick={handleAdd} sx={{ mb: 2 }}>
-                Add Category
+                Добавить категорию
             </Button>
 
             {loading ? (
-                <Typography align="center">Loading categories...</Typography>
+                <Typography align="center">Загрузка категорий...</Typography>
             ) : (
                 <>
                     {error && <Typography color="error">{error}</Typography>}
@@ -94,8 +94,8 @@ const AdminCategoryPage: React.FC = () => {
                     <ConfirmDeleteDialog
                         open={deleteDialogOpen}
                         itemName={categoryToDelete ?
-                            categories.find(c => c.id === categoryToDelete)?.name || 'this category'
-                            : 'this category'}
+                            categories.find(c => c.id === categoryToDelete)?.name || 'эту категорию'
+                            : 'эту категорию'}
                         onClose={handleDeleteConfirm}
                     />
                 </>

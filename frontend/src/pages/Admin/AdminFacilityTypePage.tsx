@@ -29,7 +29,6 @@ const AdminFacilityTypePage: React.FC = () => {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [facilityTypeToDelete, setFacilityTypeToDelete] = useState<FacilityType | null>(null);
 
-    // Загрузка данных
     useEffect(() => {
         const loadData = async () => {
             try {
@@ -50,12 +49,10 @@ const AdminFacilityTypePage: React.FC = () => {
         loadData();
     }, []);
 
-    // Фильтрация типов
     const filteredTypes = selectedCategory === 'all'
         ? facilityTypes
         : facilityTypes.filter(ft => ft.facilityCategoryId.toString() === selectedCategory);
 
-    // Обработчики
     const handleCategoryChange = (event: any) => {
         setSelectedCategory(event.target.value as string);
     };
@@ -85,24 +82,24 @@ const AdminFacilityTypePage: React.FC = () => {
     return (
         <Container sx={{ mt: 4 }}>
             <Button variant="contained" onClick={handleBack} sx={{ mb: 2 }}>
-                Back to dashboard
+                Вернуться назад
             </Button>
 
             <Typography variant="h4" align="center" gutterBottom>
-                Manage Facility Types
+                Управление типами оборудования
             </Typography>
 
             <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
                 <Button variant="contained" onClick={handleAdd}>
-                    Add Facility Type
+                    Добавить тип оборудования
                 </Button>
 
                 <FormControl sx={{ minWidth: 200 }}>
-                    <InputLabel>Category</InputLabel>
+                    <InputLabel>Категория</InputLabel>
                     <Select
                         value={selectedCategory}
                         onChange={handleCategoryChange}
-                        label="Category"
+                        label="Категория"
                         disabled={categoriesLoading}
                     >
                         <MenuItem value="all">All Categories</MenuItem>
@@ -147,7 +144,7 @@ const AdminFacilityTypePage: React.FC = () => {
 
             <ConfirmDeleteDialog
                 open={deleteDialogOpen}
-                itemName={facilityTypeToDelete?.id ? `facility type #${facilityTypeToDelete.id}` : 'facility type'}
+                itemName={facilityTypeToDelete?.id ? `facility type #${facilityTypeToDelete.id}` : 'тип оборудования'}
                 onClose={handleDeleteConfirm}
             />
         </Container>

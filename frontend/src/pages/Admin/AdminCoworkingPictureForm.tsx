@@ -172,7 +172,7 @@ const AdminCoworkingPictureForm: React.FC = () => {
         <Container maxWidth="sm" sx={{ mt: 4 }}>
             <Paper sx={{ p: 4 }}>
                 <Typography variant="h5" gutterBottom>
-                    {isEdit ? 'Edit Coworking Picture' : 'Add Coworking Picture'}
+                    {isEdit ? 'Изменить изображение коворкинга' : 'Добавить изображение коворкинга'}
                 </Typography>
                 <form onSubmit={handleSubmit}>
                     <DropZone
@@ -193,7 +193,7 @@ const AdminCoworkingPictureForm: React.FC = () => {
                             variant="contained"
                             startIcon={<CloudUploadIcon />}
                         >
-                            Select Image
+                            Выбрать изображение
                             <VisuallyHiddenInput
                                 type="file"
                                 accept="image/*"
@@ -235,14 +235,14 @@ const AdminCoworkingPictureForm: React.FC = () => {
                             onClick={() => navigate(`/admin/coworkings`)}
                             sx={{ mr: 2 }}
                         >
-                            Cancel
+                            Отмена
                         </Button>
                         <Button
                             type="submit"
                             variant="contained"
                             disabled={!file}
                         >
-                            {isEdit ? 'Update Image' : 'Upload Image'}
+                            {isEdit ? 'Обновить изображение' : 'Загрузить изображение'}
                         </Button>
                     </Box>
                 </form>

@@ -179,14 +179,14 @@ const AdminCoworkingForm: React.FC = () => {
         <Container maxWidth="sm" sx={{ mt: 4 }}>
             <Paper sx={{ p: 4 }}>
                 <Typography variant="h5" gutterBottom>
-                    {isEdit ? 'Edit Coworking' : 'Add Coworking'}
+                    {isEdit ? 'Изменить коворкинг' : 'Добавить коворкинг'}
                 </Typography>
                 {loading ? (
-                    <Typography>Loading...</Typography>
+                    <Typography>Загрузка...</Typography>
                 ) : (
                     <form onSubmit={handleSubmit}>
                         <TextField
-                            label="Name"
+                            label="Название"
                             name="name"
                             value={formData.name}
                             onChange={handleChange}
@@ -195,7 +195,7 @@ const AdminCoworkingForm: React.FC = () => {
                             required
                         />
                         <TextField
-                            label="Capacity"
+                            label="Вместимость"
                             name="capacity"
                             type="number"
                             value={formData.capacity}
@@ -205,7 +205,7 @@ const AdminCoworkingForm: React.FC = () => {
                             required
                         />
                         <TextField
-                            label="Opening Time"
+                            label="Время открытия"
                             name="openingTime"
                             type="time"
                             value={formData.openingTime || "00:00"}
@@ -216,7 +216,7 @@ const AdminCoworkingForm: React.FC = () => {
                             required
                         />
                         <TextField
-                            label="Closing Time"
+                            label="Время закрытия"
                             name="closingTime"
                             type="time"
                             value={formData.closingTime || "00:00"}
@@ -227,7 +227,7 @@ const AdminCoworkingForm: React.FC = () => {
                             required
                         />
                         <TextField
-                            label="Description"
+                            label="Описание"
                             name="description"
                             value={formData.description}
                             onChange={handleChange}
@@ -238,7 +238,7 @@ const AdminCoworkingForm: React.FC = () => {
                             required
                         />
                         <TextField
-                            label="Date When Open"
+                            label="Дата открытия"
                             name="dateWhenOpen"
                             type="date"
                             value={formData.dateWhenOpen}
@@ -256,16 +256,16 @@ const AdminCoworkingForm: React.FC = () => {
                                     name="status"
                                 />
                             }
-                            label="Status (Open)"
+                            label="Статус(открыт)"
                         />
                         <FormControl fullWidth margin="normal" required>
-                            <InputLabel id="location-label">Location</InputLabel>
+                            <InputLabel id="location-label">Локация</InputLabel>
                             <Select
                                 labelId="location-label"
                                 name="locationId"
                                 value={formData.locationId}
                                 onChange={handleSelectChange}
-                                label="Location"
+                                label="Локация"
                             >
                                 {locations.map(location => (
                                     <MenuItem key={location.id} value={location.id}>
@@ -276,13 +276,13 @@ const AdminCoworkingForm: React.FC = () => {
                         </FormControl>
 
                         <FormControl fullWidth margin="normal" required>
-                            <InputLabel id="category-label">Category</InputLabel>
+                            <InputLabel id="category-label">Категория</InputLabel>
                             <Select
                                 labelId="category-label"
                                 name="categoryId"
                                 value={formData.categoryId}
                                 onChange={handleSelectChange}
-                                label="Category"
+                                label="Категория"
                             >
                                 {categories.map(category => (
                                     <MenuItem key={category.id} value={category.id}>
@@ -297,10 +297,10 @@ const AdminCoworkingForm: React.FC = () => {
                             </Typography>
                         )}
                         <Button type="submit" variant="contained" fullWidth sx={{ mt: 3 }}>
-                            {isEdit ? 'Update Coworking' : 'Add Coworking'}
+                            {isEdit ? 'Обновить коворкинг' : 'Добавить коворкинг'}
                         </Button>
                         <Button variant="contained" fullWidth sx={{ mt: 3 }} onClick={handleCanselUpdate}>
-                            {isEdit ? 'Cansel Update Coworking' : 'Cansel Coworking'}
+                            {isEdit ? 'Не обновлять коворкинг' : 'Не добавлять коворкинг'}
                         </Button>
                     </form>
                 )}

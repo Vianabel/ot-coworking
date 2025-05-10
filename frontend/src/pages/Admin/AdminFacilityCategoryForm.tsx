@@ -65,11 +65,11 @@ const AdminFacilityCategoryForm: React.FC = () => {
                     {isEdit ? 'Edit Facility Category' : 'Add Facility Category'}
                 </Typography>
                 {loading ? (
-                    <Typography>Loading...</Typography>
+                    <Typography>Загрузка...</Typography>
                 ) : (
                     <form onSubmit={handleSubmit}>
                         <TextField
-                            label="Name"
+                            label="Название"
                             name="name"
                             value={formData.name}
                             onChange={handleChange}
@@ -83,10 +83,10 @@ const AdminFacilityCategoryForm: React.FC = () => {
                             </Typography>
                         )}
                         <Button type="submit" variant="contained" fullWidth sx={{ mt: 3 }}>
-                            {isEdit ? 'Update Facility Category' : 'Add Facility Category'}
+                            {isEdit ? 'Обновить категорию оборудования' : 'Добавить категорию оборудования'}
                         </Button>
                         <Button variant="contained" fullWidth sx={{ mt: 3 }} onClick={handleCanselUpdate}>
-                            {isEdit ? 'Cansel Update Facility Category' : 'Cansel Facility Category'}
+                            {isEdit ? 'Не обновлять категорию оборудования' : 'Не добавлять категорию оборудования'}
                         </Button>
                     </form>
                 )}

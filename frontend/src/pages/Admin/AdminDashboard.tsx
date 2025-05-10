@@ -11,33 +11,33 @@ interface PanelItem {
 
 const managementPanels: PanelItem[] = [
     {
-        title: "Coworkings",
-        description: "Manage coworkings",
+        title: "Коворкинги",
+        description: "Управление коворкингами",
         path: "/admin/coworkings",
     },
     {
-        title: "Categories",
-        description: "Manage categories",
+        title: "Категории коворкингов",
+        description: "Управление категориями коворкингов",
         path: "/admin/categories",
     },
     {
-        title: "Facility Categories",
-        description: "Manage facility categories",
+        title: "Категории оборудования",
+        description: "Управление категориями оборудования",
         path: "/admin/facility-categories",
     },
     {
-        title: "Facility Types",
-        description: "Manage facility types",
+        title: "Типы оборудования",
+        description: "Управление типами оборудования",
         path: "/admin/facility-types",
     },
     {
-        title: "Locations",
-        description: "Manage locations",
+        title: "Локации",
+        description: "Управление локациями",
         path: "/admin/locations",
     },
     {
-        title: "Logout",
-        description: "Logout from account",
+        title: "Выйти",
+        description: "Выйти с аккаунта",
         path: "/",
     },
 ];
@@ -52,7 +52,7 @@ const AdminDashboard: React.FC = () => {
     return (
         <Container style={{ marginTop: '32px' }}>
             <Typography variant="h4" align="center" gutterBottom>
-                Admin Dashboard
+                Панель Администратора
             </Typography>
             <div
                 style={{
@@ -63,7 +63,7 @@ const AdminDashboard: React.FC = () => {
                 }}
             >
                 {managementPanels.map(panel => {
-                    const isLogout = panel.title === 'Logout';
+                    const isLogout = panel.title === 'Выйти';
                     const panelStyle = {
                         flex: '0 0 calc(33.33% - 16px)',
                         cursor: 'pointer',

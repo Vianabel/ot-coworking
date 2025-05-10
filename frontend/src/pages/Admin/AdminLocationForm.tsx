@@ -7,7 +7,6 @@ import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaf
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
-// Фикс для иконок маркера
 const DefaultIcon = L.icon({
     iconUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png',
     iconRetinaUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon-2x.png',
@@ -127,10 +126,10 @@ const AdminLocationForm: React.FC = () => {
         <Container maxWidth="md" sx={{ mt: 4 }}>
             <Paper sx={{ p: 4 }}>
                 <Typography variant="h5" gutterBottom>
-                    {isEdit ? 'Edit Location' : 'Add Location'}
+                    {isEdit ? 'Изменить локацию' : 'Добавить локацию'}
                 </Typography>
                 {loading ? (
-                    <Typography>Loading...</Typography>
+                    <Typography>Загрузка...</Typography>
                 ) : (
                     <form onSubmit={handleSubmit}>
                         <div style={{ height: '400px', marginBottom: '20px', position: 'relative' }}>
@@ -160,14 +159,14 @@ const AdminLocationForm: React.FC = () => {
                                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                                 />
                                 <Marker position={[formData.latitude, formData.longitude]}>
-                                    <Popup>Selected location</Popup>
+                                    <Popup>Выбрать Локацию</Popup>
                                 </Marker>
                                 <LocationMarker setCoords={handleMapClick} />
                             </MapContainer>
                         </div>
 
                         <TextField
-                            label="Country"
+                            label="Страна"
                             name="country"
                             value={formData.country}
                             onChange={handleChange}
@@ -180,7 +179,7 @@ const AdminLocationForm: React.FC = () => {
                         />
 
                         <TextField
-                            label="City"
+                            label="Город"
                             name="city"
                             value={formData.city}
                             onChange={handleChange}
@@ -193,7 +192,7 @@ const AdminLocationForm: React.FC = () => {
                         />
 
                         <TextField
-                            label="Street"
+                            label="Улица"
                             name="street"
                             value={formData.street}
                             onChange={handleChange}
@@ -206,7 +205,7 @@ const AdminLocationForm: React.FC = () => {
                         />
 
                         <TextField
-                            label="Additional Info"
+                            label="Дополнительная информация"
                             name="addres"
                             value={formData.addres}
                             onChange={handleChange}
@@ -228,7 +227,7 @@ const AdminLocationForm: React.FC = () => {
                             sx={{ mt: 3 }}
                             disabled={geocoding}
                         >
-                            {isEdit ? 'Update Location' : 'Add Location'}
+                            {isEdit ? 'Обновить локацию' : 'Добавить локацию'}
                         </Button>
                         <Button
                             variant="outlined"
@@ -237,7 +236,7 @@ const AdminLocationForm: React.FC = () => {
                             onClick={handleCancel}
                             disabled={geocoding}
                         >
-                            Cancel
+                            Отмена
                         </Button>
                     </form>
                 )}
@@ -246,7 +245,6 @@ const AdminLocationForm: React.FC = () => {
     );
 };
 
-// LocationMarker остается без изменений
 const LocationMarker = ({ setCoords }: { setCoords: (lat: number, lng: number) => void }) => {
     useMapEvents({
         click(e) {

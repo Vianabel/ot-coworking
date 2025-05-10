@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { fetchCoworkings } from '../../api/coworking';
+import { fetchCoworkings, fetchAllCoworkings } from '../../api/coworking';
 import CoworkingCard from '../../components/CoworkingCard';
 import CoworkingSearchBar from '../../components/CoworkingSearchBar';
 import CoworkingFilters from '../../components/CoworkingFilters';
@@ -18,10 +18,11 @@ const CoworkingPage: React.FC = () => {
         const loadCoworkings = async () => {
             setLoading(true);
             try {
-                const data = await fetchCoworkings();
-                setCoworkings(data);
+                const response = await fetchAllCoworkings();
+                setCoworkings(Array.isArray(response) ? response : []);
             } catch (error) {
                 console.error('Error fetching coworkings:', error);
+                setCoworkings([]);
             } finally {
                 setLoading(false);
             }
@@ -41,6 +42,7 @@ const CoworkingPage: React.FC = () => {
             <Typography variant="h4" gutterBottom align="center">
                 Coworkings
             </Typography>
+
             <CoworkingSearchBar searchTerm={searchTerm} onSearchTermChange={setSearchTerm} />
             <CoworkingFilters minCapacity={minCapacity} onMinCapacityChange={setMinCapacity} />
             {loading ? (

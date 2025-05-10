@@ -67,7 +67,6 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 Filters
             </Typography>
 
-            {/* Capacity */}
             <Box sx={{ mb: 3 }}>
                 <Typography gutterBottom>Minimum Capacity</Typography>
                 <Slider
@@ -79,7 +78,6 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 />
             </Box>
 
-            {/* Price Range */}
             <Box sx={{ mb: 3 }}>
                 <Typography gutterBottom>Price Range</Typography>
                 <Slider
@@ -91,7 +89,6 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 />
             </Box>
 
-            {/* City Selector */}
             <FormControl fullWidth sx={{ mb: 3 }}>
                 <InputLabel>City</InputLabel>
                 <Select
@@ -105,7 +102,6 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 </Select>
             </FormControl>
 
-            {/* Category Selector */}
             <FormControl fullWidth sx={{ mb: 3 }}>
                 <InputLabel>Category</InputLabel>
                 <Select
@@ -119,7 +115,6 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 </Select>
             </FormControl>
 
-            {/* Facility Types */}
             <FormControl component="fieldset" fullWidth sx={{ mb: 3 }}>
                 <Typography component="legend">Facilities</Typography>
                 <FormGroup>

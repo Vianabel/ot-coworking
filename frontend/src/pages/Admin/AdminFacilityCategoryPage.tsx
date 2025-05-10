@@ -12,7 +12,6 @@ const AdminFacilityCategoryPage: React.FC = () => {
     const [error, setError] = useState("");
     const navigate = useNavigate();
 
-    // Состояния для диалога подтверждения удаления
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [facilityCategoryToDelete, setFacilityCategoryToDelete] = useState<number | null>(null);
 
@@ -63,17 +62,17 @@ const AdminFacilityCategoryPage: React.FC = () => {
     return (
         <Container sx={{ mt: 4 }}>
             <Button variant="contained" color="primary" onClick={handleBack} sx={{ mb: 2 }}>
-                Back to dashboard
+                Вернуться назад
             </Button>
             <Typography variant="h4" align="center" gutterBottom>
-                Manage Facility Categories
+                Управление категориями оборудования
             </Typography>
             <Button variant="contained" color="primary" onClick={handleAdd} sx={{ mb: 2 }}>
-                Add Facility Category
+                Добавить категорию оборудования
             </Button>
 
             {loading ? (
-                <Typography align="center">Loading facility categories...</Typography>
+                <Typography align="center">Загрузка категорий оборудования...</Typography>
             ) : (
                 <>
                     {error && <Typography color="error" align="center">{error}</Typography>}
@@ -85,7 +84,7 @@ const AdminFacilityCategoryPage: React.FC = () => {
                     }}>
                         {facilityCategories.length === 0 ? (
                             <Typography align="center" gridColumn="1/-1">
-                                No facility categories available.
+                                Не найдено категорий оборудования.
                             </Typography>
                         ) : (
                             facilityCategories.map((fc) => (
@@ -101,8 +100,8 @@ const AdminFacilityCategoryPage: React.FC = () => {
                     <ConfirmDeleteDialog
                         open={deleteDialogOpen}
                         itemName={facilityCategoryToDelete ?
-                            facilityCategories.find(fc => fc.id === facilityCategoryToDelete)?.name || 'this facility category'
-                            : 'this facility category'}
+                            facilityCategories.find(fc => fc.id === facilityCategoryToDelete)?.name || 'эту категорию оборудования'
+                            : 'эту категорию оборудования'}
                         onClose={handleDeleteConfirm}
                     />
                 </>

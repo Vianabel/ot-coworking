@@ -53,10 +53,10 @@ const AdminCategoryForm: React.FC = () => {
                 await addCategory(dto);
             }
             navigate('/admin/categories');
-        } catch (err: any) { // Добавляем тип any для доступа к response
+        } catch (err: any) {
             console.error(err);
             if (err.response?.data?.message) {
-                setError(err.response.data.message); // Показываем сообщение с сервера
+                setError(err.response.data.message);
             } else {
                 setError("Failed to save category.");
             }
@@ -72,14 +72,14 @@ const AdminCategoryForm: React.FC = () => {
         <Container maxWidth="sm" sx={{ mt: 4 }}>
             <Paper sx={{ p: 4 }}>
                 <Typography variant="h5" gutterBottom>
-                    {isEdit ? "Edit Category" : "Add Category"}
+                    {isEdit ? "Изменить категорию" : "Добавить категорию"}
                 </Typography>
                 {loading ? (
-                    <Typography>Loading...</Typography>
+                    <Typography>Загрузка...</Typography>
                 ) : (
                     <form onSubmit={handleSubmit}>
                         <TextField
-                            label="Name"
+                            label="Название"
                             name="name"
                             value={formData.name}
                             onChange={handleChange}
@@ -93,10 +93,10 @@ const AdminCategoryForm: React.FC = () => {
                             </Typography>
                         )}
                         <Button type="submit" variant="contained" fullWidth sx={{ mt: 3 }}>
-                            {isEdit ? "Update Category" : "Add Category"}
+                            {isEdit ? "Обновит категорию" : "Добавить категорию"}
                         </Button>
                         <Button variant="contained" fullWidth sx={{ mt: 3 }} onClick={handleCanselUpdate}>
-                            {isEdit ? "Cansel Update Category" : "Cansel Add Category"}
+                            {isEdit ? "Не обновлять категорию" : "Не добавлять категорию"}
                         </Button>
                     </form>
                 )}

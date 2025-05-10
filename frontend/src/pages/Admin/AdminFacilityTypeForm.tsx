@@ -42,7 +42,6 @@ const AdminFacilityTypeForm: React.FC = () => {
         const loadFacilityType = async () => {
             try {
                 const response = await fetchFacilityTypeById(Number(id));
-                // Обрабатываем случай, когда API возвращает массив
                 const data = Array.isArray(response) ? response[0] : response;
 
                 if (!data) {
@@ -105,17 +104,17 @@ const AdminFacilityTypeForm: React.FC = () => {
                     {isEdit ? 'Edit Facility Type' : 'Add Facility Type'}
                 </Typography>
                 {loading || categoriesLoading ? (
-                    <Typography>Loading...</Typography>
+                    <Typography>Загрузка...</Typography>
                 ) : (
                     <form onSubmit={handleSubmit}>
                         <FormControl fullWidth margin="normal" required>
-                            <InputLabel id="category-label">Facility Category</InputLabel>
+                            <InputLabel id="category-label">Категория оборудования</InputLabel>
                             <Select
                                 labelId="category-label"
                                 name="facilityCategoryId"
                                 value={formData.facilityCategoryId || ''}
                                 onChange={handleCategoryChange}
-                                label="Facility Category"
+                                label="Категория оборудования"
                             >
                                 {categories.map((category) => (
                                     <MenuItem key={category.id} value={category.id}>
@@ -137,7 +136,7 @@ const AdminFacilityTypeForm: React.FC = () => {
                             fullWidth
                             sx={{ mt: 3 }}
                         >
-                            {isEdit ? 'Update Facility Type' : 'Add Facility Type'}
+                            {isEdit ? 'Обновить тип оборудования' : 'Добавить тип оборудования'}
                         </Button>
 
                         <Button
@@ -146,7 +145,7 @@ const AdminFacilityTypeForm: React.FC = () => {
                             sx={{ mt: 2 }}
                             onClick={handleCancel}
                         >
-                            Cancel
+                            Отмена
                         </Button>
                     </form>
                 )}

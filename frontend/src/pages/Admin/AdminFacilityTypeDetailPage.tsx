@@ -22,7 +22,6 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
     const [error, setError] = useState('');
     const [propertiesError, setPropertiesError] = useState('');
 
-    // Состояния для диалога подтверждения удаления
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [propertyToDelete, setPropertyToDelete] = useState<FacilityProperty | null>(null);
 
@@ -108,10 +107,10 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
     return (
         <Container sx={{ mt: 4 }}>
             <Button variant="contained" color="primary" onClick={handleBack} sx={{ mb: 2 }}>
-                Back to Facility Types
+                Вернуться к типам оборудования
             </Button>
             <Typography variant="h4" align="center" gutterBottom>
-                Facility Type Details
+                Детали типа оборудования
             </Typography>
 
             {error && <Typography color="error" sx={{ mb: 2 }}>{error}</Typography>}
@@ -121,13 +120,13 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
             ) : facilityType ? (
                 <>
                     <Paper sx={{ p: 4, mb: 4 }}>
-                        <Typography variant="h6">Facility Type ID: {facilityType.id}</Typography>
+                        <Typography variant="h6">ID Типа оборудования: {facilityType.id}</Typography>
                         {facilityType.facilityCategoryId !== undefined ? (
                             categoryLoading ? (
-                                <Typography variant="body1">Loading category...</Typography>
+                                <Typography variant="body1">Загрузка категорий...</Typography>
                             ) : (
                                 <Typography variant="body1">
-                                    Category: {category?.name || 'Unknown category'}
+                                    Категория: {category?.name || 'Unknown category'}
                                 </Typography>
                             )
                         ) : (
@@ -136,10 +135,10 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
                     </Paper>
 
                     <Typography variant="h5" gutterBottom>
-                        Properties
+                        Свойства
                     </Typography>
                     <Button variant="contained" onClick={handleAddProperty} sx={{ mb: 2 }}>
-                        Add Property
+                        Добавить свойство
                     </Button>
 
                     {propertiesError && (
@@ -159,18 +158,18 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
                         ))
                     ) : (
                         <Typography variant="body1" sx={{ mb: 2 }}>
-                            No properties found for this facility type.
+                            Не найдено свойств для этого типа оборудования.
                         </Typography>
                     )}
 
                     <ConfirmDeleteDialog
                         open={deleteDialogOpen}
-                        itemName={propertyToDelete?.name || 'this property'}
+                        itemName={propertyToDelete?.name || 'это свойство'}
                         onClose={handleDeleteConfirm}
                     />
                 </>
             ) : (
-                <Typography align="center">Facility Type not found.</Typography>
+                <Typography align="center">Типов оборудования не найдено.</Typography>
             )}
         </Container>
     );

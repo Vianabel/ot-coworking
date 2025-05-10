@@ -68,7 +68,6 @@ const AddFacilityDialog: React.FC<AddFacilityDialogProps> = ({ open, onClose, on
                     </Select>
                 </FormControl>
 
-                {/* Блок с отображением свойств */}
                 {selectedFacilityType?.Properties && (
                     <Box sx={{ mt: 2, p: 1, border: '1px solid #eee', borderRadius: 1 }}>
                         <Typography variant="subtitle2" gutterBottom>

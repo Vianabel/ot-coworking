@@ -146,15 +146,14 @@ const AdminCoworkingPage: React.FC = () => {
                 onClick={() => navigate('/admin/dashboard')}
                 sx={{ mb: 2 }}
             >
-                Back to dashboard
+                Вернуться назад
             </Button>
 
             <Typography variant="h4" align="center" gutterBottom>
-                Manage Coworkings
+                Управление коворкингами
             </Typography>
 
             <div style={{ display: 'grid', gridTemplateColumns: '25% 75%', gap: '24px' }}>
-                {/* Фильтры слева */}
                 <div>
                     <FilterSidebar
                         categories={categories}
@@ -173,12 +172,12 @@ const AdminCoworkingPage: React.FC = () => {
                             onClick={() => navigate('/admin/coworkings/add')}
                             sx={{ mb: 2 }}
                         >
-                            Add Coworking
+                            Добавить коворкинг
                         </Button>
                     </Box>
 
                     {loading ? (
-                        <Typography align="center">Loading coworkings...</Typography>
+                        <Typography align="center">Загрузка коворкингов...</Typography>
                     ) : (
                         <>
                             {error && (
@@ -217,7 +216,7 @@ const AdminCoworkingPage: React.FC = () => {
                                             showLastButton
                                         />
                                         <Typography align="center">
-                                            Page {pagination.page} of {pagination.totalPages}
+                                            Страница {pagination.page} of {pagination.totalPages}
                                         </Typography>
                                     </Stack>
                                 </Box>
@@ -229,7 +228,7 @@ const AdminCoworkingPage: React.FC = () => {
 
             <ConfirmDeleteDialog
                 open={deleteDialogOpen}
-                itemName={coworkings.find(cw => cw.id === coworkingToDelete)?.name || 'this coworking'}
+                itemName={coworkings.find(cw => cw.id === coworkingToDelete)?.name || 'этот коворкинг'}
                 onClose={handleDeleteConfirm}
             />
         </Container>
