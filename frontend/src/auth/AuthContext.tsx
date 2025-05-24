@@ -52,16 +52,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         };
 
         checkAuth().catch(error => {
-            console.error('Auth check error:', error);
+            console.error('Ошибка авторизации:', error);
         });
     }, []);
 
     const login = async (data: LoginData) => {
         try {
             setError(null);
-            console.log('Attempting login with:', data); // Логирование
+            console.log('Попытка авторизации с данными:', data); // Логирование
             const response = await authAPI.login(data);
-            console.log('Login response:', response.data); // Логирование
+            console.log('Логин:', response.data); // Логирование
 
             localStorage.setItem('accessToken', response.data.accessToken);
             localStorage.setItem('refreshToken', response.data.refreshToken);
@@ -73,7 +73,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
             return response.data;
         } catch (err) {
-            console.error('Login error details:', {
+            console.error('Ошибка авторизации:', {
                 error: err,
                 isAxiosError: (err as any).isAxiosError,
                 response: (err as any).response,
@@ -85,11 +85,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             if (axiosError.response) {
                 errorMessage = axiosError.response.data?.message ||
                     axiosError.response.statusText ||
-                    `Server error: ${axiosError.response.status}`;
+                    `Ошибка на сервере: ${axiosError.response.status}`;
             } else if (axiosError.request) {
-                errorMessage = 'No response from server - is backend running?';
+                errorMessage = 'Нет ответа от сервера';
             } else {
-                errorMessage = axiosError.message || 'Login error';
+                errorMessage = axiosError.message || 'Ошибка авторизации';
             }
 
             setError(errorMessage);
@@ -104,7 +104,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             await login({ login: data.login, password: data.password });
         } catch (err) {
             const error = err as ApiError;
-            setError(error.response?.data?.message || error.message || 'Registration failed');
+            setError(error.response?.data?.message || error.message || 'Ошибка регистрации');
             throw err;
         }
     };
@@ -113,7 +113,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         try {
             await authAPI.logout();
         } catch (err) {
-            console.error('Logout error:', err);
+            console.error('Ошибка выхода с аккаунта:', err);
         } finally {
             localStorage.removeItem('accessToken');
             localStorage.removeItem('refreshToken');
@@ -135,7 +135,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 export const useAuth = () => {
     const context = useContext(AuthContext);
     if (context === undefined) {
-        throw new Error('useAuth must be used within an AuthProvider');
+        throw new Error('ошибка в AuthProvider');
     }
     return context;
 };

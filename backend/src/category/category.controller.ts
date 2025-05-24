@@ -1,4 +1,16 @@
-import {Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Req, UseGuards} from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  Req,
+  UseGuards, UsePipes,
+  ValidationPipe
+} from '@nestjs/common';
 import { CategoryService } from './category.service';
 import {IsAdminGuard} from "../admin/is-admin.guard";
 import {CreateCategoryDto, UpdateCategoryDto} from "./category.dto";
@@ -22,6 +34,7 @@ export class CategoryController {
 
   @Post('/')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:'Add category'})
   async addCategory(@Body() dto: CreateCategoryDto){
     return this.categoryService.addCategory(dto)
@@ -29,6 +42,7 @@ export class CategoryController {
 
   @Put('/:id')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:'Update category'})
   async updateCategory(@Param('id', new ParseIntPipe()) id: number, @Body() dto: UpdateCategoryDto){
     return this.categoryService.updateCategory(id, dto)

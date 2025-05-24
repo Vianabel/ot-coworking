@@ -136,16 +136,17 @@ const AdminFacilityTypeForm: React.FC = () => {
                             fullWidth
                             sx={{ mt: 3 }}
                         >
-                            {isEdit ? 'Обновить тип оборудования' : 'Добавить тип оборудования'}
+                            {isEdit ? 'Изменить тип оборудования' : 'Добавить тип оборудования'}
                         </Button>
 
                         <Button
-                            variant="outlined"
+                            variant="contained"
                             fullWidth
                             sx={{ mt: 2 }}
                             onClick={handleCancel}
+                            color="inherit"
                         >
-                            Отмена
+                            {isEdit ? 'Не изменять тип оборудования' : 'Не добавлять тип оборудования'}
                         </Button>
                     </form>
                 )}

@@ -1,4 +1,14 @@
-import {Body, Controller, ForbiddenException, Patch, Post, Req, UseGuards} from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+  UsePipes,
+  ValidationPipe
+} from '@nestjs/common';
 import { ClientsService } from './clients.service';
 import {ClientInfoDto} from "./clients.dto";
 import {IsClientGuard} from "./is-client.guard";
@@ -10,6 +20,7 @@ export class ClientsController {
 
   @Patch('/edit')
   @UseGuards(IsClientGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:"Edit Profile"})
   async editProfile(@Body() dto: ClientInfoDto, @Req() req: any) {
     const roleId= req.user;

@@ -83,10 +83,10 @@ const AdminFacilityCategoryForm: React.FC = () => {
                             </Typography>
                         )}
                         <Button type="submit" variant="contained" fullWidth sx={{ mt: 3 }}>
-                            {isEdit ? 'Обновить категорию оборудования' : 'Добавить категорию оборудования'}
+                            {isEdit ? 'Изменить категорию оборудования' : 'Добавить категорию оборудования'}
                         </Button>
-                        <Button variant="contained" fullWidth sx={{ mt: 3 }} onClick={handleCanselUpdate}>
-                            {isEdit ? 'Не обновлять категорию оборудования' : 'Не добавлять категорию оборудования'}
+                        <Button variant="contained" fullWidth sx={{ mt: 3 }} color="inherit" onClick={handleCanselUpdate}>
+                            {isEdit ? 'Не изменять категорию оборудования' : 'Не добавлять категорию оборудования'}
                         </Button>
                     </form>
                 )}

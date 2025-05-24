@@ -83,22 +83,22 @@ const CoworkingDetailPage: React.FC = () => {
 
     return (
         <Container maxWidth="lg" sx={{ py: 4 }}>
+            <Button onClick={handleBack} color='inherit' variant="contained">
+                Назад
+            </Button>
+
             <Typography
                 variant="h3"
                 gutterBottom
                 sx={{
                     fontWeight: 700,
-                    color: 'primary.main',
+                    color: 'black',
                     textAlign: 'center',
                     mb: 4
                 }}
             >
                 {coworking.name}
             </Typography>
-
-            <Button onClick={handleBack}>
-                Назад
-            </Button>
 
             {coworking.Pictures && coworking.Pictures.length > 0 ? (
                 <Box sx={{
@@ -196,13 +196,22 @@ const CoworkingDetailPage: React.FC = () => {
 
                         <DetailItem>
                             <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
-                                Локация:
+                                Адрес:
                             </Typography>
                             <Typography>
                                 {location ?
                                     `${location.city}, ${location.street}, ${location.addres}` :
                                     'Не указано'
                                 }
+                            </Typography>
+                        </DetailItem>
+
+                        <DetailItem>
+                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
+                                Цена:
+                            </Typography>
+                            <Typography>
+                                {coworking.price} рублей / час
                             </Typography>
                         </DetailItem>
 
@@ -218,8 +227,15 @@ const CoworkingDetailPage: React.FC = () => {
                                 Часы работы:
                             </Typography>
                             <Typography>
-                                {new Date(coworking.openingTime).toLocaleTimeString()} - {' '}
-                                {new Date(coworking.closingTime).toLocaleTimeString()}
+                                {new Date(coworking.openingTime).toLocaleTimeString('ru-RU', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                })}
+                                {' — '}
+                                {new Date(coworking.closingTime).toLocaleTimeString('ru-RU', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                })}
                             </Typography>
                         </DetailItem>
 

@@ -12,7 +12,7 @@ const CoworkingFilters: React.FC<CoworkingFiltersProps> = ({ minCapacity, onMinC
             <TextField
                 type="number"
                 fullWidth
-                label="Minimum Capacity"
+                label="Минимальная вместимость"
                 variant="outlined"
                 value={minCapacity}
                 onChange={(e) => {

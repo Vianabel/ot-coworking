@@ -1,4 +1,16 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  UseGuards,
+  UsePipes,
+  ValidationPipe
+} from '@nestjs/common';
 import { FacilityCategoryService } from './facility_category.service';
 import { IsAdminGuard } from '../admin/is-admin.guard';
 import { CreateFacilityCategoryDto, UpdateFacilityCategoryDto } from './facility_category.dto';
@@ -22,6 +34,7 @@ export class FacilityCategoryController {
 
   @Post('/')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:"Add facility category"})
   async addFacilityCategory(@Body() dto: CreateFacilityCategoryDto) {
     return this.facilityCategoryService.addFacilityCategory(dto);
@@ -29,6 +42,7 @@ export class FacilityCategoryController {
 
   @Put('/:id')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:"Update facility category"})
   async updateFacilityCategory(@Param('id', new ParseIntPipe()) id: number, @Body() dto: UpdateFacilityCategoryDto) {
     return this.facilityCategoryService.updateFacilityCategory(id, dto);

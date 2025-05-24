@@ -15,18 +15,18 @@ const ConfirmDeleteDialog: React.FC<ConfirmDeleteProps> = ({ open, itemName, onC
             aria-labelledby="confirm-dialog-title"
             aria-describedby="confirm-dialog-description"
         >
-            <DialogTitle id="confirm-dialog-title">Confirm Deletion</DialogTitle>
+            <DialogTitle id="confirm-dialog-title">Подтвердите удаление</DialogTitle>
             <DialogContent>
                 <DialogContentText id="confirm-dialog-description">
-                    Are you sure you want to delete &quot;{itemName}&quot;?
+                    Вы уверены что хотите удалить {itemName}?
                 </DialogContentText>
             </DialogContent>
             <DialogActions>
-                <Button onClick={() => onClose(false)} color="primary">
-                    Cancel
+                <Button onClick={() => onClose(false)} color="inherit">
+                    Отмена
                 </Button>
-                <Button onClick={() => onClose(true)} color="primary" autoFocus>
-                    Delete
+                <Button onClick={() => onClose(true)} color="error" autoFocus>
+                    Удалить
                 </Button>
             </DialogActions>
         </Dialog>

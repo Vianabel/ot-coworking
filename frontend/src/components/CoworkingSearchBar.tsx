@@ -11,7 +11,7 @@ const CoworkingSearchBar: React.FC<CoworkingSearchBarProps> = ({ searchTerm, onS
         <Box my={2}>
             <TextField
                 fullWidth
-                label="Search coworkings..."
+                label="Найти коворкинг"
                 variant="outlined"
                 value={searchTerm}
                 onChange={(e) => onSearchTermChange(e.target.value)}

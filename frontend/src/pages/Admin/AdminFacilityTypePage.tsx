@@ -81,7 +81,15 @@ const AdminFacilityTypePage: React.FC = () => {
 
     return (
         <Container sx={{ mt: 4 }}>
-            <Button variant="contained" onClick={handleBack} sx={{ mb: 2 }}>
+            <Button
+                variant="contained"
+                onClick={handleBack}
+                sx={{
+                    mb: 2,
+                    backgroundColor: '#6c757d',
+                    '&:hover': { backgroundColor: '#5a6268' }
+                }}
+            >
                 Вернуться назад
             </Button>
 
@@ -90,7 +98,7 @@ const AdminFacilityTypePage: React.FC = () => {
             </Typography>
 
             <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
-                <Button variant="contained" onClick={handleAdd}>
+                <Button variant="contained" color="success" onClick={handleAdd}>
                     Добавить тип оборудования
                 </Button>
 
@@ -102,7 +110,7 @@ const AdminFacilityTypePage: React.FC = () => {
                         label="Категория"
                         disabled={categoriesLoading}
                     >
-                        <MenuItem value="all">All Categories</MenuItem>
+                        <MenuItem value="all">Все категории</MenuItem>
                         {categories.map(category => (
                             <MenuItem
                                 key={category.id}

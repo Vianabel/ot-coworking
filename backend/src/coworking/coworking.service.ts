@@ -65,7 +65,8 @@ export class CoworkingService {
                 status:dto.status,
                 locationId:dto.locationId,
                 categoryId:dto.categoryId,
-                adminId:roleId
+                adminId:roleId,
+                price: dto.price,
             },
         })
 
@@ -78,25 +79,32 @@ export class CoworkingService {
         });
 
         if(!existingCoworking){
-            throw new BadRequestException('Coworking not found');
+            throw new BadRequestException('Коворкинг не найден');
         }
 
-        const updatedCoworking = await this.prisma.coworking.update({
-            where: { id : id },
-            data:{
-                name:dto.name,
-                capacity:dto.capacity,
-                openingTime:new Date(dto.openingTime),
-                closingTime:new Date(dto.closingTime),
-                description:dto.description,
-                dateWhenOpen:new Date(dto.dateWhenOpen),
-                status:dto.status,
-                locationId:dto.locationId,
-                categoryId:dto.categoryId,
-            },
-        })
+        console.log('DTO получен для обновления:', dto);
 
-        return updatedCoworking
+        try {
+            const updatedCoworking = await this.prisma.coworking.update({
+                where: { id },
+                data: {
+                    name: dto.name,
+                    capacity: dto.capacity,
+                    openingTime: new Date(dto.openingTime),
+                    closingTime: new Date(dto.closingTime),
+                    description: dto.description,
+                    dateWhenOpen: new Date(dto.dateWhenOpen),
+                    status: dto.status,
+                    locationId: dto.locationId,
+                    categoryId: dto.categoryId,
+                    price: dto.price,
+                },
+            });
+            return updatedCoworking;
+        } catch (e) {
+            console.error('Ошибка при обновлении коворкинга:', e);
+            throw new BadRequestException('Ошибка при обновлении коворкинга');
+        }
     }
 
     async deleteCoworking(id:number){
@@ -123,9 +131,11 @@ export class CoworkingService {
             city?: string;
             categoryId?: number;
             facilityTypeIds?: number[];
+            status?: boolean;
+            sort?: string;
         },
-        page: number = 1,
-        limit: number = 12
+        page = 1,
+        limit = 12,
     ) {
         if (isNaN(page) || page < 1) page = 1;
         if (isNaN(limit) || limit < 1) limit = 12;
@@ -143,8 +153,8 @@ export class CoworkingService {
             where.Location = {
                 city: {
                     equals: filters.city,
-                    mode: 'insensitive'
-                }
+                    mode: 'insensitive',
+                },
             };
         }
 
@@ -152,55 +162,72 @@ export class CoworkingService {
             where.categoryId = filters.categoryId;
         }
 
-        if (filters.minPrice || filters.maxPrice) {
-            where.Pricing = {
-                some: {
-                    price: {
-                        ...(filters.minPrice && { gte: filters.minPrice }),
-                        ...(filters.maxPrice && { lte: filters.maxPrice })
-                    }
-                }
+        if (filters.minPrice != null || filters.maxPrice != null) {
+            where.price = {
+                ...(filters.minPrice != null && { gte: filters.minPrice }),
+                ...(filters.maxPrice != null && { lte: filters.maxPrice }),
             };
         }
 
         if (filters.facilityTypeIds?.length) {
-            where.Facilities = {
-                some: {
-                    facilityTypeId: { in: filters.facilityTypeIds }
-                }
-            };
+            where.AND = filters.facilityTypeIds.map((ftId) => ({
+                Facilities: { some: { facilityTypeId: ftId } },
+            }));
+        }
+
+        if (filters.status !== undefined) {
+            where.status = filters.status;
+        }
+
+        let orderBy: any = {};
+        switch (filters.sort) {
+            case 'rating_desc':
+                orderBy = {
+                    Feedback: { _avg: { rating: 'desc' } }
+                };
+                break;
+            case 'capacity_desc':
+                orderBy = { capacity: 'desc' };
+                break;
+            case 'price_asc':
+                orderBy = { price: 'asc' };
+                break;
+            case 'price_desc':
+                orderBy = { price: 'desc' };
+                break;
+            default:
+                orderBy = {};
         }
 
         try {
-            const [coworkings, totalCount] = await Promise.all([
+            const [data, total] = await Promise.all([
                 this.prisma.coworking.findMany({
+                    where,
                     skip,
                     take,
-                    where,
                     include: {
+                        Pictures: true,
                         Location: true,
                         Category: true,
-                        Pricing: true,
                         Facilities: {
                             include: {
                                 FacilityType: {
-                                    include: {
-                                        FacilityCategory: true,
-                                        Properties: true
-                                    }
-                                }
-                            }
-                        }
-                    }
+                                    include: { FacilityCategory: true, Properties: true },
+                                },
+                            },
+                        },
+                        Feedback: filters.sort === 'rating_desc' ? true : false,
+                    },
+                    orderBy: orderBy,
                 }),
-                this.prisma.coworking.count({ where })
+                this.prisma.coworking.count({ where }),
             ]);
 
             return {
-                data: coworkings,
-                total: totalCount,
+                data,
+                total,
                 page,
-                totalPages: Math.ceil(totalCount / limit),
+                totalPages: Math.ceil(total / limit),
             };
         } catch (error) {
             console.error('Database error:', error);

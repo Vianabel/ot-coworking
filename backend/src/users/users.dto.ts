@@ -4,9 +4,12 @@ import {
     Validate,
     ValidationArguments,
     ValidatorConstraint,
-    ValidatorConstraintInterface
+    ValidatorConstraintInterface,
+    Matches,
+    MaxLength,
+    MinLength
 } from 'class-validator';
-import {ApiProperty} from "@nestjs/swagger";
+import { ApiProperty } from '@nestjs/swagger';
 
 @ValidatorConstraint({ name: 'PasswordMatch', async: false })
 export class PasswordMatchValidator implements ValidatorConstraintInterface {
@@ -16,31 +19,50 @@ export class PasswordMatchValidator implements ValidatorConstraintInterface {
     }
 
     defaultMessage(args: ValidationArguments) {
-        return 'Passwords do not match';
+        return 'пароли не совпадают';
     }
 }
 
 export class CreateUserDto {
-    @IsString()
-    @ApiProperty({example:'testUser123'})
+    @IsString({ message: 'логин должен быть строкой' })
+    @Matches(/\S/, { message: 'логин не должен быть пустым или состоять только из пробелов' })
+    @MinLength(4, { message: 'логин должен содержать минимум 4 символа' })
+    @MaxLength(20, { message: 'логин не должен превышать 20 символов' })
+    @ApiProperty({ example: 'testUser123' })
     login: string;
 
-    @IsStrongPassword()
-    @ApiProperty({example:'StrongPassword1234@'})
+    @IsStrongPassword(
+        {
+            minLength: 8,
+            minLowercase: 1,
+            minUppercase: 1,
+            minNumbers: 1,
+            minSymbols: 1,
+        },
+        {
+            message:
+                'пароль должен содержать минимум 8 символов, включая заглавную букву, строчную букву, цифру и специальный символ',
+        },
+    )
+    @ApiProperty({ example: 'StrongPassword1234@' })
     password: string;
 
-    @IsString()
-    @Validate(PasswordMatchValidator) //TODO:убрать это на фронт
-    @ApiProperty({example:'StrongPassword1234@'})
+    @IsString({ message: 'повтор пароля должен быть строкой' })
+    @Validate(PasswordMatchValidator, {
+        message: 'пароли не совпадают',
+    })
+    @ApiProperty({ example: 'StrongPassword1234@' })
     confirmPassword: string;
 }
 
-export class LoginUserDto{
-    @IsString()
-    @ApiProperty({example:'testUser123'})
+export class LoginUserDto {
+    @IsString({ message: 'логин должен быть строкой' })
+    @Matches(/\S/, { message: 'логин не должен быть пустым или состоять только из пробелов' })
+    @ApiProperty({ example: 'testUser123' })
     login: string;
 
-    @IsString()
-    @ApiProperty({example:'StrongPassword1234@'})
+    @IsString({ message: 'пароль должен быть строкой' })
+    @Matches(/\S/, { message: 'пароль не должен быть пустым или состоять только из пробелов' })
+    @ApiProperty({ example: 'StrongPassword1234@' })
     password: string;
 }

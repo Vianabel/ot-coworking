@@ -1,4 +1,16 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  UseGuards,
+  UsePipes,
+  ValidationPipe
+} from '@nestjs/common';
 import { FacilityTypeService } from './facility-type.service';
 import { IsAdminGuard } from '../admin/is-admin.guard';
 import {
@@ -27,6 +39,7 @@ export class FacilityTypeController {
 
   @Post('/')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:"Add facility type"})
   async addFacilityType(@Body() dto: CreateFacilityTypeDto) {
     return this.facilityTypeService.addFacilityType(dto);
@@ -34,6 +47,7 @@ export class FacilityTypeController {
 
   @Put('/:id')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:"Update facility type by id"})
   async updateFacilityType(@Param('id', new ParseIntPipe()) id: number, @Body() dto: UpdateFacilityTypeDto) {
     return this.facilityTypeService.updateFacilityType(id, dto);
@@ -53,18 +67,21 @@ export class FacilityTypeController {
 
   @Post('/coworking')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   addToCoworking(@Body() dto: AddFacilityToCoworkingDto) {
     return this.facilityTypeService.addFacilityToCoworking(dto);
   }
 
   @Put('/coworking/quantity')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   updateQuantity(@Body() dto: UpdateFacilityQuantityDto) {
     return this.facilityTypeService.updateFacilityQuantity(dto);
   }
 
   @Delete('/coworking/:coworkingId/:facilityTypeId')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: "Remove facility type from coworking" })
   async deleteFacilityFromCoworking(
       @Param('coworkingId', ParseIntPipe) coworkingId: number,

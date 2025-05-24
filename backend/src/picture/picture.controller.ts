@@ -12,7 +12,7 @@ import {
   UploadedFile,
   ParseFilePipe,
   MaxFileSizeValidator,
-  FileTypeValidator, BadRequestException
+  FileTypeValidator, BadRequestException, ValidationPipe, UsePipes
 } from '@nestjs/common';
 import { PictureService } from './picture.service';
 import { IsAdminGuard } from "../admin/is-admin.guard";
@@ -41,6 +41,7 @@ export class PictureController {
 
   @Post()
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Add picture for coworking' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('image', {
@@ -78,6 +79,7 @@ export class PictureController {
 
   @Put('/:id')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Update picture for coworking' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('image', {

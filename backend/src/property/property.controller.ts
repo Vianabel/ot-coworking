@@ -1,4 +1,16 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  UseGuards,
+  UsePipes,
+  ValidationPipe
+} from '@nestjs/common';
 import { PropertyService } from './property.service';
 import { IsAdminGuard } from '../admin/is-admin.guard';
 import {CreatePropertyDto, UpdatePropertyDto} from "./property.dto";
@@ -22,6 +34,7 @@ export class PropertyController {
 
   @Post('/')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:'Add property for facility type'})
   async addProperty(@Body() dto: CreatePropertyDto) {
     return this.propertyService.addProperty(dto);
@@ -29,6 +42,7 @@ export class PropertyController {
 
   @Put('/:id')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:'Update property for facility type'})
   async updateProperty(@Param('id', new ParseIntPipe()) id: number, @Body() dto: UpdatePropertyDto) {
     return this.propertyService.updateProperty(id, dto);
@@ -36,6 +50,7 @@ export class PropertyController {
 
   @Delete('/:id')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:'Delete property from facility type'})
   async deleteProperty(@Param('id', new ParseIntPipe()) id: number) {
     return this.propertyService.deleteProperty(id);

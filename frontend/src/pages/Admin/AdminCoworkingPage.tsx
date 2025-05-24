@@ -56,7 +56,7 @@ const AdminCoworkingPage: React.FC = () => {
                 setLocations(locs);
                 setFacilityTypes(facs);
             } catch (err) {
-                console.error('Error loading filter data:', err);
+                console.error('Ошибка загрузки данных из фильтра:', err);
             }
         };
         loadFilterData();
@@ -75,44 +75,21 @@ const AdminCoworkingPage: React.FC = () => {
             }));
         } catch (err) {
             if (axios.isAxiosError(err)) {
-                setError(err.response?.data?.message || 'Failed to load coworkings');
+                setError(err.response?.data?.message || 'Ошибка загрузки коворкингов');
             } else {
-                setError('Unknown error occurred');
+                setError('Неизвестная ошибка');
             }
         } finally {
             setLoading(false);
         }
     };
 
-
-    const loadPaginatedCoworkings = async (page: number = 1) => {
-        setLoading(true);
-        try {
-            const { data, total, totalPages } = await fetchCoworkings(page, pagination.limit);
-            setCoworkings(data);
-            setPagination(prev => ({
-                ...prev,
-                page,
-                total,
-                totalPages
-            }));
-        } catch (err) {
-            setError('Failed to load coworkings');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        loadPaginatedCoworkings(pagination.page);
-    }, [pagination.page]);
-
     const handleDelete = async (id: number) => {
         try {
             await deleteCoworking(id);
-            loadPaginatedCoworkings(pagination.page);
+            loadData(pagination.page);
         } catch (err) {
-            console.error('Error deleting coworking', err);
+            console.error('Ошибка удаления коворкинга', err);
         }
     };
 
@@ -131,12 +108,12 @@ const AdminCoworkingPage: React.FC = () => {
 
     const handleResetFilters = () => {
         setActiveFilters({});
-        loadData(1);
+        loadData(1, {});
     };
 
     useEffect(() => {
         loadData(pagination.page, activeFilters);
-    }, [pagination.page]);
+    }, [pagination.page, activeFilters]);
 
     return (
         <Container sx={{ mt: 4 }}>
@@ -144,7 +121,11 @@ const AdminCoworkingPage: React.FC = () => {
                 variant="contained"
                 color="primary"
                 onClick={() => navigate('/admin/dashboard')}
-                sx={{ mb: 2 }}
+                sx={{
+                    mb: 2,
+                    backgroundColor: '#6c757d',
+                    '&:hover': { backgroundColor: '#5a6268' }
+                }}
             >
                 Вернуться назад
             </Button>
@@ -153,7 +134,7 @@ const AdminCoworkingPage: React.FC = () => {
                 Управление коворкингами
             </Typography>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '25% 75%', gap: '24px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '25% 75%', gap: '50px' }}>
                 <div>
                     <FilterSidebar
                         categories={categories}
@@ -165,10 +146,10 @@ const AdminCoworkingPage: React.FC = () => {
                 </div>
 
                 <div>
-                    <Box textAlign="center" mb={2}>
+                    <Box textAlign="left" mb={2}>
                         <Button
                             variant="contained"
-                            color="primary"
+                            color="success"
                             onClick={() => navigate('/admin/coworkings/add')}
                             sx={{ mb: 2 }}
                         >
@@ -216,7 +197,7 @@ const AdminCoworkingPage: React.FC = () => {
                                             showLastButton
                                         />
                                         <Typography align="center">
-                                            Страница {pagination.page} of {pagination.totalPages}
+                                            Страница {pagination.page} из {pagination.totalPages}
                                         </Typography>
                                     </Stack>
                                 </Box>

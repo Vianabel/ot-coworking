@@ -161,9 +161,9 @@ const AdminCoworkingPictureForm: React.FC = () => {
             console.error('Upload error:', err);
 
             if (err.response?.data?.message === 'Coworking have 10 or above pictures') {
-                setError('Coworking have 10 or above pictures');
+                setError('У коворкинга не может быть больше 10 изображений');
             } else {
-                setError('Failed to process image. Please try again.');
+                setError('Ошибка загрузки изображения, попробуйте ещё раз');
             }
         }
     };
@@ -186,7 +186,7 @@ const AdminCoworkingPictureForm: React.FC = () => {
                     >
                         <CloudUploadIcon fontSize="large" color="primary" />
                         <Typography variant="body1" gutterBottom>
-                            Drag & drop an image here, or click to select
+                            Переместите в эту область изображение или выберите из директории
                         </Typography>
                         <Button
                             component="label"
@@ -235,14 +235,14 @@ const AdminCoworkingPictureForm: React.FC = () => {
                             onClick={() => navigate(`/admin/coworkings`)}
                             sx={{ mr: 2 }}
                         >
-                            Отмена
+                            {isEdit ? 'Обновить изображение' : 'Не добавлять изображение'}
                         </Button>
                         <Button
                             type="submit"
                             variant="contained"
                             disabled={!file}
                         >
-                            {isEdit ? 'Обновить изображение' : 'Загрузить изображение'}
+                            {isEdit ? 'Не обновлять изображение' : 'Добавить изображение изображение'}
                         </Button>
                     </Box>
                 </form>

@@ -8,7 +8,7 @@ import {
   Get,
   Param,
   ParseIntPipe,
-  ForbiddenException
+  ForbiddenException, ValidationPipe, UsePipes
 } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import { IsClientGuard } from "../clients/is-client.guard";
@@ -29,6 +29,7 @@ export class PaymentsController {
 
   @Post('/:id')
   @UseGuards(IsClientGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:'Rent coworking'})
   async createPayment(@Body() dto: CreatePaymentDto, @Req() req: any, @Param('id', new ParseIntPipe()) coworkingId: number) {
     const { roleId } = req.user;
@@ -42,6 +43,7 @@ export class PaymentsController {
 
   @Patch('/')
   @UseGuards(IsClientGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:'Cancel rent coworking'})
   async cancelPayment(@Req() req: any,  @Param('id', new ParseIntPipe()) paymentId: string) {
     const roleId = req.user;

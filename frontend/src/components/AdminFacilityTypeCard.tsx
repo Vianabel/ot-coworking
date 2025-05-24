@@ -21,7 +21,7 @@ const AdminFacilityTypeCard: React.FC<AdminFacilityTypeCardProps> = ({ facilityT
                 const data = await fetchFacilityCategoryById(facilityType.facilityCategoryId);
                 setCategory(data);
             } catch (err) {
-                console.error('Failed to load category', err);
+                console.error('Ошибка загрузка категорий оборудования', err);
             } finally {
                 setLoading(false);
             }
@@ -41,7 +41,7 @@ const AdminFacilityTypeCard: React.FC<AdminFacilityTypeCardProps> = ({ facilityT
     return (
         <Card sx={{ mb: 2, height: '100%' }}>
             <CardContent>
-                <Typography variant="subtitle1">ID Типа оборудования: {facilityType.id}</Typography>
+                <Typography variant="subtitle1">Номер типа оборудования: {facilityType.id}</Typography>
                 {loading ? (
                     <Typography variant="body2">Загрузка типов оборудования...</Typography>
                 ) : (
@@ -51,8 +51,8 @@ const AdminFacilityTypeCard: React.FC<AdminFacilityTypeCardProps> = ({ facilityT
                 )}
             </CardContent>
             <CardActions>
-                <Button size="small" onClick={handleEdit}>Изменить</Button>
-                <Button size="small" onClick={handleManageProperties}>Управление свойствами</Button>
+                <Button size="small" onClick={handleEdit} color="primary">Изменить</Button>
+                <Button size="small" onClick={handleManageProperties} color="inherit" >Свойства</Button>
                 <Button
                     size="small"
                     color="error"

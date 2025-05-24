@@ -37,18 +37,25 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
     const [selectedCity, setSelectedCity] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<number>(0);
     const [selectedFacilities, setSelectedFacilities] = useState<number[]>([]);
-
-    // Загрузка уникальных городов
+    const [showOpen, setShowOpen] = useState<boolean>(false);
+    const [showClosed, setShowClosed] = useState<boolean>(false);
     const cities = Array.from(new Set(locations.map(l => l.city))).filter(Boolean);
 
     const handleApplyFilters = () => {
+        let status: boolean | undefined = undefined;
+        if (showOpen && !showClosed)
+            status = true;
+        else if (!showOpen && showClosed)
+            status = false;
+
         onFilterChange({
             capacity,
             minPrice: priceRange[0],
             maxPrice: priceRange[1],
             city: selectedCity,
             categoryId: selectedCategory,
-            facilityTypeIds: selectedFacilities
+            facilityTypeIds: selectedFacilities,
+            status,
         });
     };
 
@@ -58,17 +65,19 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
         setSelectedCity('');
         setSelectedCategory(0);
         setSelectedFacilities([]);
+        setShowOpen(false);
+        setShowClosed(false);
         onReset();
     };
 
     return (
         <Box sx={{ width: 300, p: 2, borderRight: '1px solid #ddd' }}>
             <Typography variant="h6" gutterBottom>
-                Filters
+                Фильтры
             </Typography>
 
             <Box sx={{ mb: 3 }}>
-                <Typography gutterBottom>Minimum Capacity</Typography>
+                <Typography gutterBottom>Минимальная вместимость</Typography>
                 <Slider
                     value={capacity}
                     onChange={(e, value) => setCapacity(value as number)}
@@ -79,22 +88,22 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
             </Box>
 
             <Box sx={{ mb: 3 }}>
-                <Typography gutterBottom>Price Range</Typography>
+                <Typography gutterBottom>Цена за час аренды</Typography>
                 <Slider
                     value={priceRange}
                     onChange={(e, value) => setPriceRange(value as [number, number])}
                     valueLabelDisplay="auto"
                     min={0}
-                    max={10000}
+                    max={100}
                 />
             </Box>
 
             <FormControl fullWidth sx={{ mb: 3 }}>
-                <InputLabel>City</InputLabel>
+                <InputLabel>Город</InputLabel>
                 <Select
                     value={selectedCity}
                     onChange={(e) => setSelectedCity(e.target.value as string)}
-                    label="City"
+                    label="Город"
                 >
                     {cities.map(city => (
                         <MenuItem key={city} value={city}>{city}</MenuItem>
@@ -103,11 +112,11 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
             </FormControl>
 
             <FormControl fullWidth sx={{ mb: 3 }}>
-                <InputLabel>Category</InputLabel>
+                <InputLabel>Категория</InputLabel>
                 <Select
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value as number)}
-                    label="Category"
+                    label="Категория"
                 >
                     {categories.map(category => (
                         <MenuItem key={category.id} value={category.id}>{category.name}</MenuItem>
@@ -116,7 +125,7 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
             </FormControl>
 
             <FormControl component="fieldset" fullWidth sx={{ mb: 3 }}>
-                <Typography component="legend">Facilities</Typography>
+                <Typography component="legend">Оборудование</Typography>
                 <FormGroup>
                     {facilityTypes.map(facility => (
                         <FormControlLabel
@@ -138,6 +147,30 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 </FormGroup>
             </FormControl>
 
+            <FormControl component="fieldset" fullWidth sx={{ mb: 3 }}>
+                <Typography component="legend">Статус</Typography>
+                <FormGroup row>
+                    <FormControlLabel
+                        control={
+                            <Checkbox
+                                checked={showOpen}
+                                onChange={e => setShowOpen(e.target.checked)}
+                            />
+                        }
+                        label="Открыто"
+                    />
+                    <FormControlLabel
+                        control={
+                            <Checkbox
+                                checked={showClosed}
+                                onChange={e => setShowClosed(e.target.checked)}
+                            />
+                        }
+                        label="Закрыто"
+                    />
+                </FormGroup>
+            </FormControl>
+
             <Button
                 variant="contained"
                 color="primary"
@@ -145,7 +178,7 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 onClick={handleApplyFilters}
                 sx={{ mb: 2 }}
             >
-                Apply Filters
+                Применить фильтры
             </Button>
 
             <Button
@@ -154,7 +187,7 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 fullWidth
                 onClick={handleReset}
             >
-                Reset Filters
+                Сбросить фильтры
             </Button>
         </Box>
     );

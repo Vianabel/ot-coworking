@@ -69,20 +69,25 @@ const AdminCoworkingFacilityPage: React.FC = () => {
 
     return (
         <Container sx={{ mt: 4 }}>
-            <Button variant="contained" onClick={() => navigate(-1)} sx={{ mb: 2 }}>
-                Back
+            <Button variant="contained" onClick={() => navigate(-1)} sx={{
+                mb: 2,
+                backgroundColor: '#6c757d',
+                '&:hover': { backgroundColor: '#5a6268' }
+            }} >
+                Вернуться назад
             </Button>
 
-            <Typography variant="h4" gutterBottom>
-                Manage Facilities
+            <Typography variant="h4" align="center" gutterBottom>
+                Управление оборудованием коворкинга
             </Typography>
 
             <Button
                 variant="contained"
                 onClick={() => setAddDialogOpen(true)}
                 sx={{ mb: 3 }}
+                color="success"
             >
-                Add Facility
+                Добавить оборудование
             </Button>
 
             {loading ? (

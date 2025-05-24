@@ -40,7 +40,7 @@ const AdminCategoryForm: React.FC = () => {
         e.preventDefault();
 
         if (!formData.name.trim()) {
-            setError("Category name cannot be empty");
+            setError("Название категории не может быть пустым");
             return;
         }
 
@@ -93,10 +93,10 @@ const AdminCategoryForm: React.FC = () => {
                             </Typography>
                         )}
                         <Button type="submit" variant="contained" fullWidth sx={{ mt: 3 }}>
-                            {isEdit ? "Обновит категорию" : "Добавить категорию"}
+                            {isEdit ? "Изменить категорию" : "Добавить категорию"}
                         </Button>
-                        <Button variant="contained" fullWidth sx={{ mt: 3 }} onClick={handleCanselUpdate}>
-                            {isEdit ? "Не обновлять категорию" : "Не добавлять категорию"}
+                        <Button variant="contained" fullWidth sx={{ mt: 3 }} color="inherit" onClick={handleCanselUpdate}>
+                            {isEdit ? "Не изменять категорию" : "Не добавлять категорию"}
                         </Button>
                     </form>
                 )}

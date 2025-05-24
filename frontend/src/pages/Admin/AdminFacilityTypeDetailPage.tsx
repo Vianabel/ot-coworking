@@ -106,7 +106,15 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
 
     return (
         <Container sx={{ mt: 4 }}>
-            <Button variant="contained" color="primary" onClick={handleBack} sx={{ mb: 2 }}>
+            <Button
+                variant="contained"
+                onClick={handleBack}
+                sx={{
+                    mb: 2,
+                    backgroundColor: '#6c757d',
+                    '&:hover': { backgroundColor: '#5a6268' }
+                }}
+            >
                 Вернуться к типам оборудования
             </Button>
             <Typography variant="h4" align="center" gutterBottom>
@@ -120,7 +128,7 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
             ) : facilityType ? (
                 <>
                     <Paper sx={{ p: 4, mb: 4 }}>
-                        <Typography variant="h6">ID Типа оборудования: {facilityType.id}</Typography>
+                        <Typography variant="h6">Номер типа оборудования: {facilityType.id}</Typography>
                         {facilityType.facilityCategoryId !== undefined ? (
                             categoryLoading ? (
                                 <Typography variant="body1">Загрузка категорий...</Typography>
@@ -137,7 +145,7 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
                     <Typography variant="h5" gutterBottom>
                         Свойства
                     </Typography>
-                    <Button variant="contained" onClick={handleAddProperty} sx={{ mb: 2 }}>
+                    <Button variant="contained" color="success" onClick={handleAddProperty} sx={{ mb: 2 }}>
                         Добавить свойство
                     </Button>
 

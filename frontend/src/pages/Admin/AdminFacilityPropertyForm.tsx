@@ -116,15 +116,16 @@ const AdminFacilityPropertyForm: React.FC = () => {
                             fullWidth
                             sx={{ mt: 3 }}
                         >
-                            {isEdit ? 'Обновить свойство' : 'Добавить свойство'}
+                            {isEdit ? 'Изменить свойство' : 'Добавить свойство'}
                         </Button>
                         <Button
-                            variant="outlined"
+                            variant="contained"
                             onClick={handleBack}
                             fullWidth
                             sx={{ mt: 2 }}
+                            color="inherit"
                         >
-                            Отмена
+                            {isEdit ? 'Не изменять свойство' : 'Не добавлять свойство'}
                         </Button>
                     </form>
                 )}

@@ -33,6 +33,7 @@ const AdminCoworkingForm: React.FC = () => {
         description: '',
         dateWhenOpen: '',
         status: false,
+        price: 0,
         locationId: 0,
         categoryId: 0,
     });
@@ -71,12 +72,13 @@ const AdminCoworkingForm: React.FC = () => {
                         description: data.description,
                         dateWhenOpen,
                         status: data.status,
+                        price: data.price,
                         locationId: data.locationId,
                         categoryId: data.categoryId,
                     });
                 } catch (err) {
                     console.error(err);
-                    setError('Failed to load coworking details');
+                    setError('Ошибка загрузки коворкингов');
                 } finally {
                     setLoading(false);
                 }
@@ -111,7 +113,7 @@ const AdminCoworkingForm: React.FC = () => {
                 setLoadingData(false);
             } catch (err) {
                 console.error(err);
-                setError('Failed to load initial data');
+                setError('Ошибка загрузки данных');
             }
         };
 
@@ -146,6 +148,7 @@ const AdminCoworkingForm: React.FC = () => {
                     capacity: Number(formData.capacity),
                     locationId: Number(formData.locationId),
                     categoryId: Number(formData.categoryId),
+                    price: Number(formData.price),
                     openingTime: new Date(`1970-01-01T${formData.openingTime}:00`).toISOString(),
                     closingTime: new Date(`1970-01-01T${formData.closingTime}:00`).toISOString(),
                     dateWhenOpen: new Date(formData.dateWhenOpen).toISOString(),
@@ -157,6 +160,7 @@ const AdminCoworkingForm: React.FC = () => {
                     capacity: Number(formData.capacity),
                     locationId: Number(formData.locationId),
                     categoryId: Number(formData.categoryId),
+                    price: Number(formData.price),
                     openingTime: new Date(`1970-01-01T${formData.openingTime}:00`).toISOString(),
                     closingTime: new Date(`1970-01-01T${formData.closingTime}:00`).toISOString(),
                     dateWhenOpen: new Date(formData.dateWhenOpen).toISOString(),
@@ -164,9 +168,17 @@ const AdminCoworkingForm: React.FC = () => {
                 await addCoworking(dto);
             }
             navigate('/admin/coworkings');
-        } catch (err) {
+        } catch (err: any) {
             console.error(err);
-            setError('Failed to save coworking');
+
+            const serverMessage = err.response?.data?.message;
+            if (Array.isArray(serverMessage)) {
+                setError(serverMessage.join(', '));
+            } else if (typeof serverMessage === 'string') {
+                setError(serverMessage);
+            } else {
+                setError('Ошибка сохранения коворкинга');
+            }
         }
     };
 
@@ -199,6 +211,17 @@ const AdminCoworkingForm: React.FC = () => {
                             name="capacity"
                             type="number"
                             value={formData.capacity}
+                            onChange={handleChange}
+                            fullWidth
+                            margin="normal"
+                            required
+                        />
+                        <TextField
+                            label="Цена"
+                            name="price"
+                            type="number"
+                            inputProps={{ step: 0.01, min: 0 }}
+                            value={formData.price}
                             onChange={handleChange}
                             fullWidth
                             margin="normal"
@@ -259,13 +282,13 @@ const AdminCoworkingForm: React.FC = () => {
                             label="Статус(открыт)"
                         />
                         <FormControl fullWidth margin="normal" required>
-                            <InputLabel id="location-label">Локация</InputLabel>
+                            <InputLabel id="location-label">Адрес</InputLabel>
                             <Select
                                 labelId="location-label"
                                 name="locationId"
                                 value={formData.locationId}
                                 onChange={handleSelectChange}
-                                label="Локация"
+                                label="Адрес"
                             >
                                 {locations.map(location => (
                                     <MenuItem key={location.id} value={location.id}>
@@ -299,7 +322,7 @@ const AdminCoworkingForm: React.FC = () => {
                         <Button type="submit" variant="contained" fullWidth sx={{ mt: 3 }}>
                             {isEdit ? 'Обновить коворкинг' : 'Добавить коворкинг'}
                         </Button>
-                        <Button variant="contained" fullWidth sx={{ mt: 3 }} onClick={handleCanselUpdate}>
+                        <Button variant="contained" fullWidth sx={{ mt: 3 }} color="inherit" onClick={handleCanselUpdate}>
                             {isEdit ? 'Не обновлять коворкинг' : 'Не добавлять коворкинг'}
                         </Button>
                     </form>

@@ -56,13 +56,13 @@ export class UsersService {
         });
 
         if (!existingUser) {
-            throw new BadRequestException('Invalid login or password');
+            throw new BadRequestException('Неверный логин или пароль');
         }
 
         const isPasswordValid = await bcrypt.compare(dto.password, existingUser.password);
 
         if (!isPasswordValid) {
-            throw new BadRequestException('Invalid login or password');
+            throw new BadRequestException('Неверный логин или пароль');
         }
 
         if (!process.env.JWT_SECRET || !process.env.JWT_REFRESH_SECRET) {

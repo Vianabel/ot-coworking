@@ -61,13 +61,21 @@ const AdminFacilityCategoryPage: React.FC = () => {
 
     return (
         <Container sx={{ mt: 4 }}>
-            <Button variant="contained" color="primary" onClick={handleBack} sx={{ mb: 2 }}>
+            <Button
+                variant="contained"
+                onClick={handleBack}
+                sx={{
+                    mb: 2,
+                    backgroundColor: '#6c757d',
+                    '&:hover': { backgroundColor: '#5a6268' }
+                }}
+            >
                 Вернуться назад
             </Button>
             <Typography variant="h4" align="center" gutterBottom>
                 Управление категориями оборудования
             </Typography>
-            <Button variant="contained" color="primary" onClick={handleAdd} sx={{ mb: 2 }}>
+            <Button variant="contained" color="success" onClick={handleAdd} sx={{ mb: 2 }}>
                 Добавить категорию оборудования
             </Button>
 

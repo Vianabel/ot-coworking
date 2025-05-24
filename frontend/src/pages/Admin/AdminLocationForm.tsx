@@ -126,7 +126,7 @@ const AdminLocationForm: React.FC = () => {
         <Container maxWidth="md" sx={{ mt: 4 }}>
             <Paper sx={{ p: 4 }}>
                 <Typography variant="h5" gutterBottom>
-                    {isEdit ? 'Изменить локацию' : 'Добавить локацию'}
+                    {isEdit ? 'Изменить адрес' : 'Добавить адрес'}
                 </Typography>
                 {loading ? (
                     <Typography>Загрузка...</Typography>
@@ -227,16 +227,17 @@ const AdminLocationForm: React.FC = () => {
                             sx={{ mt: 3 }}
                             disabled={geocoding}
                         >
-                            {isEdit ? 'Обновить локацию' : 'Добавить локацию'}
+                            {isEdit ? 'Обновить адрес' : 'Добавить адрес'}
                         </Button>
                         <Button
-                            variant="outlined"
+                            variant="contained"
                             fullWidth
                             sx={{ mt: 2 }}
                             onClick={handleCancel}
                             disabled={geocoding}
+                            color="inherit"
                         >
-                            Отмена
+                            {isEdit ? 'Не обновлять адрес' : 'Не добавлять адрес'}
                         </Button>
                     </form>
                 )}

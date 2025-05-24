@@ -12,6 +12,7 @@ export interface Coworking {
     closingTime: string;
     dateWhenOpen: string;
     status: boolean;
+    price: number;
     locationId: number;
     categoryId: number;
     Pictures?: Picture[];
@@ -26,6 +27,7 @@ export interface CreateCoworkingDto {
     description: string;
     dateWhenOpen: string;
     status: boolean;
+    price: number;
     locationId: number;
     categoryId: number;
 }

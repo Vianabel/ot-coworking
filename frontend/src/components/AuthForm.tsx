@@ -1,6 +1,6 @@
 import React from 'react';
-import { Container, Paper, Typography, Box, Button } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import {Container, Paper, Typography, Box, Button} from '@mui/material';
+import {Link as RouterLink} from 'react-router-dom';
 
 interface AuthFormProps {
     title: string;
@@ -27,14 +27,14 @@ const AuthForm: React.FC<AuthFormProps> = ({
                                            }) => {
     return (
         <Container maxWidth="sm">
-            <Paper elevation={3} sx={{ p: 4, mt: 4 }}>
+            <Paper elevation={3} sx={{p: 4, mt: 4}}>
                 <Typography variant="h4" component="h1" gutterBottom align="center">
                     {title}
                 </Typography>
-                <Box component="form" onSubmit={onSubmit} sx={{ mt: 2 }}>
+                <Box component="form" onSubmit={onSubmit} sx={{mt: 2}}>
                     {children}
                     {error && (
-                        <Typography color="error" sx={{ mt: 2 }}>
+                        <Typography color="error" sx={{mt: 2}}>
                             {error}
                         </Typography>
                     )}
@@ -42,18 +42,18 @@ const AuthForm: React.FC<AuthFormProps> = ({
                         type="submit"
                         variant="contained"
                         fullWidth
-                        sx={{ mt: 3 }}
+                        sx={{mt: 3}}
                         disabled={isLoading}
                     >
                         {isLoading ? `${submitButtonLabel}...` : submitButtonLabel}
                     </Button>
-                    <Typography sx={{ mt: 2 }} align="center">
+                    <Typography sx={{mt: 2}} align="center">
                         {footerText}
-                        <RouterLink to={footerLink} style={{ textDecoration: 'none' }}>
+                        <RouterLink to={footerLink} style={{textDecoration: 'none'}}>
                             <Typography
                                 component="span"
                                 color="primary"
-                                sx={{ textDecoration: 'underline', cursor: 'pointer' }}
+                                sx={{textDecoration: 'underline', cursor: 'pointer'}}
                             >
                                 {footerLinkText}
                             </Typography>

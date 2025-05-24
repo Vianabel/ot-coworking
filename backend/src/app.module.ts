@@ -8,7 +8,6 @@ import { AdminModule } from './admin/admin.module';
 import { CoworkingModule } from './coworking/coworking.module';
 import { PictureModule } from './picture/picture.module';
 import { CategoryModule } from './category/category.module';
-import { PricingModule } from './pricing/pricing.module';
 import { FacilityTypeModule } from './facility-type/facility-type.module';
 import { FacilityCategoryModule } from './facility_category/facility_category.module';
 import { PropertyModule } from './property/property.module';
@@ -17,7 +16,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { FeedbackModule } from './feedback/feedback.module';
 
 @Module({
-  imports: [UsersModule, ClientsModule, AdminModule, CoworkingModule, PictureModule, CategoryModule, PricingModule, FacilityTypeModule, FacilityCategoryModule, PropertyModule, LocationModule, PaymentsModule, FeedbackModule],
+  imports: [UsersModule, ClientsModule, AdminModule, CoworkingModule, PictureModule, CategoryModule, FacilityTypeModule, FacilityCategoryModule, PropertyModule, LocationModule, PaymentsModule, FeedbackModule],
   controllers: [AppController],
   providers: [AppService],
 })

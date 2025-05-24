@@ -64,7 +64,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                     setPictures(prev => prev.filter(pic => pic.id !== pictureToDelete));
                 })
                 .catch(err => {
-                    console.error("Failed to delete picture", err);
+                    console.error("Ошибка удаления изображения", err);
                 });
         }
         setPictureToDelete(null);
@@ -128,17 +128,17 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                                             flexDirection: 'column',
                                         }}
                                     >
+                                        {/*<Button*/}
+                                        {/*    size="small"*/}
+                                        {/*    variant="outlined"*/}
+                                        {/*    onClick={() => handleEditPicture(pic.id)}*/}
+                                        {/*    sx={{ minWidth: 'unset', padding: '2px' }}*/}
+                                        {/*>*/}
+                                        {/*    Изменить*/}
+                                        {/*</Button>*/}
                                         <Button
                                             size="small"
-                                            variant="outlined"
-                                            onClick={() => handleEditPicture(pic.id)}
-                                            sx={{ minWidth: 'unset', padding: '2px' }}
-                                        >
-                                            Изменить
-                                        </Button>
-                                        <Button
-                                            size="small"
-                                            variant="outlined"
+                                            variant="contained"
                                             color="error"
                                             onClick={() => handleDeletePicture(pic.id)}
                                             sx={{ minWidth: 'unset', padding: '2px', mt: '2px' }}
@@ -166,8 +166,8 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                         Изменить
                     </Button>
 
-                    <Button size="small" onClick={() => navigate(`/admin/coworkings/${coworking.id}/facilities`)}>
-                        Управление оборудованием
+                    <Button size="small" color="inherit" onClick={() => navigate(`/admin/coworkings/${coworking.id}/facilities`)}>
+                        Оборудование
                     </Button>
 
                     <Button size="small" color="error" onClick={handleDelete}>
@@ -184,7 +184,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
 
             <ConfirmDeleteDialog
                 open={deletePictureDialogOpen}
-                itemName="this picture"
+                itemName="это изображение"
                 onClose={handlePictureDeleteDialogClose}
             />
         </>

@@ -119,19 +119,31 @@ const AdminLocationPage: React.FC = () => {
         setLocationToDelete(null);
     };
 
+    const handleBack = () =>{
+        navigate('/admin/dashboard');
+    }
+
     return (
         <Container sx={{ mt: 4 }}>
-            <Button variant="contained" color="primary" onClick={() => navigate('/admin/dashboard')} sx={{ mb: 2 }}>
+            <Button
+                variant="contained"
+                onClick={handleBack}
+                sx={{
+                    mb: 2,
+                    backgroundColor: '#6c757d',
+                    '&:hover': { backgroundColor: '#5a6268' }
+                }}
+            >
                 Вернуться назад
             </Button>
 
             <Typography variant="h4" align="center" gutterBottom>
-                Управление локациями
+                Управление адресами
             </Typography>
 
-            <Box textAlign="center" mb={2}>
-                <Button variant="contained" color="primary" onClick={() => navigate('/admin/locations/add')}>
-                    Добавить локацию
+            <Box textAlign="left" mb={2}>
+                <Button variant="contained" color="success" onClick={() => navigate('/admin/locations/add')}>
+                    Добавить адрес
                 </Button>
             </Box>
 

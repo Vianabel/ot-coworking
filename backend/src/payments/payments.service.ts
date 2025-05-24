@@ -28,16 +28,15 @@ export class PaymentsService {
             throw new BadRequestException('Client not found');
         }
 
-        const pricing = await this.prisma.pricing.findFirst({
-            where: { coworkingId: coworkingId },
-        });
+        const pricing = coworking?.price;
+
 
         if (!pricing) {
             throw new BadRequestException('Pricing for coworking space not found');
         }
 
         const timeDifference = (new Date(dto.timeEnd).getTime() - new Date(dto.timeStart).getTime()) / (1000 * 60 * 60);
-        const amount = timeDifference * pricing.price;
+        const amount = timeDifference * pricing;
 
         const response = await lastValueFrom(
             this.httpService.post(

@@ -1,28 +1,45 @@
-import { IsNumber, IsString } from 'class-validator';
-import {ApiProperty} from "@nestjs/swagger";
+import {
+    IsInt,
+    IsString,
+    MaxLength,
+    Min,
+    Matches,
+} from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 
 export class PropertyDto {
-    @IsString()
-    @ApiProperty({example:'length'})
+    @IsString({ message: 'название свойства должно быть строкой' })
+    @MaxLength(100, { message: 'название свойства не должно превышать 100 символов' })
+    @Matches(/\S/, { message: 'название свойства не должно быть пустым или состоять только из пробелов' })
+    @ApiProperty({ example: 'length' })
     name: string;
 
-    @IsString()
-    @ApiProperty({example:'10'})
+    @IsString({ message: 'значение свойства должно быть строкой' })
+    @MaxLength(100, { message: 'значение свойства не должно превышать 100 символов' })
+    @Matches(/\S/, { message: 'значение свойства не должно быть пустым или состоять только из пробелов' })
+    @ApiProperty({ example: '10' })
     value: string;
 
-    @IsNumber()
-    @ApiProperty({example:1})
+    @IsInt({ message: 'ID типа удобства должен быть целым числом' })
+    @Min(0, { message: 'ID типа удобства должно быть положительным числом' })
+    @Type(() => Number)
+    @ApiProperty({ example: 1 })
     facilityTypeId: number;
 }
 
 export class CreatePropertyDto extends PropertyDto {}
 
-export class UpdatePropertyDto {//TODO:возможно стоит наследоваться от PropertyDto для всех полей
-    @IsString()
-    @ApiProperty({example:'length'})
+export class UpdatePropertyDto {
+    @IsString({ message: 'название свойства должно быть строкой' })
+    @MaxLength(100, { message: 'название свойства не должно превышать 100 символов' })
+    @Matches(/\S/, { message: 'название свойства не должно быть пустым или состоять только из пробелов' })
+    @ApiProperty({ example: 'length' })
     name: string;
 
-    @IsString()
-    @ApiProperty({example:'10'})
+    @IsString({ message: 'значение свойства должно быть строкой' })
+    @MaxLength(100, { message: 'значение свойства не должно превышать 100 символов' })
+    @Matches(/\S/, { message: 'значение свойства не должно быть пустым или состоять только из пробелов' })
+    @ApiProperty({ example: '10' })
     value: string;
 }

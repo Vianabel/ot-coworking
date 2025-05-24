@@ -44,21 +44,21 @@ const AddFacilityDialog: React.FC<AddFacilityDialogProps> = ({ open, onClose, on
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-            <DialogTitle>Add New Facility</DialogTitle>
+            <DialogTitle>Добавить оборудование</DialogTitle>
             <DialogContent>
                 <FormControl fullWidth sx={{ mt: 2 }}>
-                    <InputLabel>Facility Type</InputLabel>
+                    <InputLabel>Тип оборудования</InputLabel>
                     <Select
                         value={selectedType ?? ''}
                         onChange={(e) => setSelectedType(Number(e.target.value))}
-                        label="Facility Type"
+                        label="Тип оборудования"
                     >
                         {facilityTypes.map(type => (
                             <MenuItem key={type.id} value={type.id}>
                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
                                     <span>{type.FacilityCategory?.name}</span>
                                     <Chip
-                                        label={type.Properties?.length ? `${type.Properties?.length} props` : 'no props'}
+                                        label={type.Properties?.length ? `${type.Properties?.length} свойства` : 'без свойств'}
                                         size="small"
                                         sx={{ ml: 1 }}
                                     />
@@ -71,7 +71,7 @@ const AddFacilityDialog: React.FC<AddFacilityDialogProps> = ({ open, onClose, on
                 {selectedFacilityType?.Properties && (
                     <Box sx={{ mt: 2, p: 1, border: '1px solid #eee', borderRadius: 1 }}>
                         <Typography variant="subtitle2" gutterBottom>
-                            Properties:
+                            Свойства:
                         </Typography>
                         {selectedFacilityType.Properties.map(prop => (
                             <Box key={prop.id} sx={{ display: 'flex', gap: 1, mb: 0.5 }}>
@@ -87,7 +87,7 @@ const AddFacilityDialog: React.FC<AddFacilityDialogProps> = ({ open, onClose, on
                 )}
 
                 <TextField
-                    label="Quantity"
+                    label="Количество"
                     type="number"
                     value={quantity}
                     onChange={(e) => setQuantity(Number(e.target.value))}
@@ -97,13 +97,13 @@ const AddFacilityDialog: React.FC<AddFacilityDialogProps> = ({ open, onClose, on
                 />
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>Cancel</Button>
+                <Button onClick={onClose} variant="contained" color="inherit">Не добавлять</Button>
                 <Button
                     onClick={handleAdd}
                     variant="contained"
                     disabled={!selectedType}
                 >
-                    Add
+                    Добавить
                 </Button>
             </DialogActions>
         </Dialog>

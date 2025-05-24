@@ -80,6 +80,7 @@ model Coworking {
   description    String
   dateWhenOpen   DateTime
   status         Boolean
+  price          Float                 @default(10.0)
   locationId     Int                   @unique
   Location       Location              @relation(fields: [locationId], references: [id])
   categoryId     Int
@@ -88,7 +89,6 @@ model Coworking {
   Admin          Admin                 @relation(fields: [adminId], references: [id])
   Pictures       Picture[]
   Facilities     FacilityToCoworking[]
-  Pricing        Pricing[]
   RentalRecords  RentalRecord[]
   Feedback       Feedback[]
 }
@@ -124,14 +124,6 @@ model Property {
   value            String
   facilityTypeId   Int
   FacilityType     FacilityType @relation(fields: [facilityTypeId], references: [id])
-}
-
-model Pricing{
-  id            Int       @id @default(autoincrement())
-  coworkingId   Int
-  Coworking     Coworking @relation(fields: [coworkingId], references: [id])
-  rate          String
-  price         Float
 }
 
 model Payment {

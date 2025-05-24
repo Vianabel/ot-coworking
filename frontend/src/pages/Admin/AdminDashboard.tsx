@@ -31,8 +31,8 @@ const managementPanels: PanelItem[] = [
         path: "/admin/facility-types",
     },
     {
-        title: "Локации",
-        description: "Управление локациями",
+        title: "Адреса коворкингов",
+        description: "Управление адресами",
         path: "/admin/locations",
     },
     {

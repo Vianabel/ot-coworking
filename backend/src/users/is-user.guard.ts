@@ -29,7 +29,7 @@ export class IsUserGuard implements CanActivate {
     }
 
     private extractTokenFromHeader(request: Request): string | undefined {
-        const authHeader = request.headers.authorization; // Ошибка пропадет с Request из Express
+        const authHeader = request.headers.authorization;
         const [type, token] = authHeader?.split(' ') ?? [];
         return type === 'Bearer' ? token : undefined;
     }

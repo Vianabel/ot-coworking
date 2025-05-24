@@ -9,11 +9,7 @@ interface AdminFacilityPropertyCardProps {
     facilityTypeId: number;
 }
 
-const AdminFacilityPropertyCard: React.FC<AdminFacilityPropertyCardProps> = ({
-                                                                                 property,
-                                                                                 onDelete,
-                                                                                 facilityTypeId
-                                                                             }) => {
+const AdminFacilityPropertyCard: React.FC<AdminFacilityPropertyCardProps> = ({property, onDelete, facilityTypeId}) => {
     const navigate = useNavigate();
 
     const handleEdit = () => {

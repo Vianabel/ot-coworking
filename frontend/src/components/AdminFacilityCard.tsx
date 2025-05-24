@@ -28,12 +28,12 @@ const AdminFacilityCard: React.FC<AdminFacilityCardProps> = ({ facility, onUpdat
         <Card sx={{ mb: 2 }}>
             <CardContent>
                 <Typography variant="h6">
-                    {facility.FacilityType?.FacilityCategory?.name || 'Uncategorized'}
+                    {facility.FacilityType?.FacilityCategory?.name || 'Без категории'}
                 </Typography>
 
                 {editMode ? (
                     <TextField
-                        label="Quantity"
+                        label="Количество"
                         type="number"
                         value={quantity}
                         onChange={(e) => setQuantity(Number(e.target.value))}
@@ -41,7 +41,7 @@ const AdminFacilityCard: React.FC<AdminFacilityCardProps> = ({ facility, onUpdat
                         sx={{ mt: 1 }}
                     />
                 ) : (
-                    <Typography>Quantity: {facility.quantity}</Typography>
+                    <Typography>Количество: {facility.quantity}</Typography>
                 )}
 
                 {facility.FacilityType?.Properties?.map(prop => (
@@ -54,14 +54,14 @@ const AdminFacilityCard: React.FC<AdminFacilityCardProps> = ({ facility, onUpdat
             <CardActions>
                 {editMode ? (
                     <>
-                        <Button size="small" onClick={handleSave}>Save</Button>
-                        <Button size="small" onClick={() => setEditMode(false)}>Cancel</Button>
+                        <Button size="small" onClick={handleSave}>Сохранить изменения</Button>
+                        <Button size="small" color="inherit" onClick={() => setEditMode(false)}>Не изменять</Button>
                     </>
                 ) : (
                     <>
-                        <Button size="small" onClick={() => setEditMode(true)}>Edit</Button>
+                        <Button size="small" onClick={() => setEditMode(true)}>Изменить</Button>
                         <Button size="small" color="error" onClick={() => setDeleteDialogOpen(true)}>
-                            Delete
+                            Удалить
                         </Button>
                     </>
                 )}
@@ -69,7 +69,7 @@ const AdminFacilityCard: React.FC<AdminFacilityCardProps> = ({ facility, onUpdat
 
             <ConfirmDeleteDialog
                 open={deleteDialogOpen}
-                itemName="this facility"
+                itemName="это оборудование"
                 onClose={async (confirm) => {
                     if (confirm && facility.FacilityType?.id) { // Проверка существования
                         await onDelete(facility.FacilityType.id);

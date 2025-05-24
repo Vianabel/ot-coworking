@@ -1,4 +1,4 @@
-import {Body, Controller, Post, Req, UseGuards} from '@nestjs/common';
+import {Body, Controller, Post, Req, UseGuards, UsePipes, ValidationPipe} from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateUserDto, LoginUserDto } from './users.dto';
 import {IsClientGuard} from "../clients/is-client.guard";
@@ -11,12 +11,14 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Post('/register')
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:'Registration new user'})
   async register(@Body() dto: CreateUserDto) {
     return this.usersService.register(dto);
   }
 
   @Post('/login')
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:'Login'})
   async login(@Body() dto: LoginUserDto) {
     return this.usersService.login(dto);
@@ -24,6 +26,7 @@ export class UsersController {
 
   @Post('/logout')
   @UseGuards(IsUserGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:'Logout'})
   async logout(@Req() req: any) {
     const { roleId, role } = req.user;
@@ -32,6 +35,7 @@ export class UsersController {
 
   @Post('/refresh-token')
   @UseGuards(IsUserGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:'Get new token'})
   async refreshToken(@Body('refreshToken') refreshToken: string) {
     return this.usersService.refreshToken(refreshToken);

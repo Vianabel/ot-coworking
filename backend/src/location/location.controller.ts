@@ -1,4 +1,16 @@
-import {Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query, UseGuards} from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  Query,
+  UseGuards, UsePipes,
+  ValidationPipe
+} from '@nestjs/common';
 import { LocationService } from './location.service';
 import { IsAdminGuard } from '../admin/is-admin.guard';
 import { CreateLocationDto, UpdateLocationDto } from './location.dto';
@@ -43,6 +55,7 @@ export class LocationController {
 
   @Post('/')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:"Add location"})
   async addLocation(@Body() dto: CreateLocationDto) {
     return this.locationService.addLocation(dto);
@@ -50,6 +63,7 @@ export class LocationController {
 
   @Put('/:id')
   @UseGuards(IsAdminGuard)
+  @UsePipes(new ValidationPipe())
   @ApiOperation({summary:"Update location by id"})
   async updateLocation(@Param('id', new ParseIntPipe()) id: number, @Body() dto: UpdateLocationDto) {
     return this.locationService.updateLocation(id, dto);
