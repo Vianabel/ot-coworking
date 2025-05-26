@@ -46,6 +46,14 @@ export class PaymentsController {
     return this.paymentsService.getReceipt(paymentId, req.user.roleId);
   }
 
+  // @Get('/:id')
+  // @UseGuards(IsClientGuard)
+  // @ApiOperation({summary:'Get payment by paymentId'})
+  // async getClientPaymentById(@Req() req: any, @Param('id') paymentId: string) {
+  //   const { roleId, role } = req.user;
+  //   return this.paymentsService.getClientPaymentById(roleId, paymentId);
+  // }
+
   @Post('/:id')
   @UseGuards(IsClientGuard)
   @UsePipes(new ValidationPipe())

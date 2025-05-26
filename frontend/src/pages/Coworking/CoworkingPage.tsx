@@ -19,6 +19,7 @@ import { Location } from '../../types/location';
 import { FacilityType } from '../../types/facilityType';
 import SortSelect from '../../components/SortSelect';
 import { useNavigate } from "react-router-dom";
+import {useAuth} from "../../auth/AuthContext";
 
 const UserCoworkingPage: React.FC = () => {
     const [coworkings, setCoworkings] = useState<Coworking[]>([]);
@@ -33,6 +34,7 @@ const UserCoworkingPage: React.FC = () => {
     const [locations, setLocations] = useState<Location[]>([]);
     const [facilityTypes, setFacilityTypes] = useState<FacilityType[]>([]);
     const [activeFilters, setActiveFilters] = useState<any>({});
+    const { isAuthenticated, logout } = useAuth();
 
     // Pagination state
     const [pagination, setPagination] = useState({
@@ -113,26 +115,37 @@ const UserCoworkingPage: React.FC = () => {
         navigate(`/rentals`);
     };
 
+    const handleLogout = () => {
+        logout();
+        navigate(`/login`);
+    }
+
     return (
         <Container sx={{ mt: 4 }}>
             {/*<Typography variant="h4" align="center" gutterBottom>*/}
             {/*    Найди коворкинг*/}
             {/*</Typography>*/}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <Button variant="contained" onClick={handleProfile}>
+            <Box sx={{ display: 'flex', flexDirection: 'row', justifyContent: 'flex-end', gap: 2 }}>
+                <Button variant="contained" sx={{ backgroundColor: '#c0c0c0', color: '#333' }} onClick={handleProfile}>
                     Профиль
                 </Button>
-            </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <Button variant="contained" onClick={handleRentals}>
+                <Button variant="contained" sx={{ backgroundColor: '#c0c0c0', color: '#333' }} onClick={handleRentals}>
                     Аренды
                 </Button>
-            </div>
+
+                <Button
+                    variant="contained"
+                    sx={{ backgroundColor: isAuthenticated ? '#ff8a8a' : '#1976d2', color: isAuthenticated ? '#333' : 'white' }}
+                    onClick={handleLogout}
+                >
+                    {isAuthenticated ? 'Выйти с аккаунта' : 'Войти в аккаунт'}
+                </Button>
+            </Box>
 
             <Box display="flex" gap={4}>
-                <Box width="25%">
+                <Box width="30%">
                     <FilterSidebar
                         categories={categories}
                         locations={locations}
@@ -144,7 +157,7 @@ const UserCoworkingPage: React.FC = () => {
 
                 <Box flex={1}>
 
-                    <Box display="flex" justifyContent="flex-end" mb={2} width={250}>
+                    <Box display="flex" justifyContent="flex-end" mb={2} width={250} sx={{ position: 'relative', left: '20px' }}>
                         <SortSelect value={sortOption} onChange={setSortOption} />
                     </Box>
 

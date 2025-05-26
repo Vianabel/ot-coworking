@@ -5,9 +5,13 @@ import {
     Stack,
     Alert,
     CircularProgress,
-    Grid
+    Grid,
+    FormControl,
+    InputLabel,
+    MenuItem,
+    Select
 } from '@mui/material';
-import { LocalizationProvider, DatePicker, TimePicker } from '@mui/x-date-pickers';
+import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { ru } from 'date-fns/locale/ru';
 import { createRental, checkAvailability } from '../api/rental';
@@ -19,78 +23,101 @@ interface BookingFormProps {
     closingTime: Date;
 }
 
-const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price, openingTime, closingTime }) => {
+interface TimeSlot {
+    startHour: number;
+    endHour: number;
+}
+
+const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
     const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-    const [startTime, setStartTime] = useState<Date | null>(null);
-    const [endTime, setEndTime] = useState<Date | null>(null);
+    const [startHour, setStartHour] = useState<number | null>(null);
+    const [endHour, setEndHour] = useState<number | null>(null);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
-    const [busySlots, setBusySlots] = useState<Date[]>([]);
+    const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([]);
+    const [workHours, setWorkHours] = useState<{ open: number; close: number }>({ open: 0, close: 24 });
 
-    // Загрузка занятых слотов
+    // Загрузка данных о доступных слотах
     useEffect(() => {
-        const loadBusySlots = async () => {
-            if (!selectedDate) return;
+        const loadAvailability = async () => {
+            if (!selectedDate) {
+                setTimeSlots([]);
+                return;
+            }
 
             try {
-                const startDay = new Date(selectedDate);
-                startDay.setHours(0, 0, 0, 0);
+                const start = new Date(selectedDate);
+                start.setHours(0, 0, 0, 0);
 
-                const endDay = new Date(selectedDate);
-                endDay.setHours(23, 59, 59, 999);
+                const end = new Date(selectedDate);
+                end.setHours(23, 59, 59, 999);
 
-                const { busyTimes } = await checkAvailability(
-                    coworkingId,
-                    startDay,
-                    endDay
-                );
+                const response = await checkAvailability(coworkingId, start, end);
 
-                setBusySlots(busyTimes.map((t: string) => new Date(t)));
+                setTimeSlots(response.availableSlots);
+                setWorkHours({
+                    open: response.workHours.open,
+                    close: response.workHours.close
+                });
+                setError('');
 
             } catch (err) {
                 setError('Ошибка загрузки расписания');
+                setTimeSlots([]);
             }
         };
-        loadBusySlots();
+        loadAvailability();
     }, [selectedDate, coworkingId]);
 
-    function isWithinIntervalCustom(date: Date, interval: { start: Date; end: Date }): boolean {
-        return date.getTime() >= interval.start.getTime() && date.getTime() <= interval.end.getTime();
-    }
+    // Генерация часов для Select
+    const generateHourOptions = (min: number, max: number) => {
+        return Array.from({ length: max - min }, (_, i) => min + i)
+            .filter(hour =>
+                timeSlots.some(slot =>
+                    hour >= slot.startHour &&
+                    hour < slot.endHour
+                )
+            )
+            .map(hour => (
+                <MenuItem key={hour} value={hour}>
+                    {hour}:00
+                </MenuItem>
+            ));
+    };
 
-    // Проверка доступности времени
-    const isTimeDisabled = (time: Date) => {
-        if (!selectedDate) return true;
+    // Валидация времени окончания
+    const getValidEndHours = () => {
+        if (!startHour) return [];
 
-        // Проверка рабочих часов
-        const workStart = new Date(selectedDate);
-        workStart.setHours(openingTime.getHours(), openingTime.getMinutes(), 0);
+        // Найти все слоты, которые покрывают выбранный час начала
+        const relevantSlots = timeSlots.filter(
+            slot => slot.startHour <= startHour && slot.endHour > startHour
+        );
 
-        const workEnd = new Date(selectedDate);
-        workEnd.setHours(closingTime.getHours(), closingTime.getMinutes(), 0);
+        if (relevantSlots.length === 0) return [];
 
-        if (!isWithinIntervalCustom(time, { start: workStart, end: workEnd })) {
-            return true;
-        }
+        // Максимально возможный час окончания
+        const maxHour = Math.min(
+            workHours.close,
+            ...relevantSlots.map(slot => slot.endHour)
+        );
 
-        // Проверка занятых слотов
-        return busySlots.some(busyTime =>
-            time.getHours() === busyTime.getHours() &&
-            time.getMinutes() === busyTime.getMinutes()
+        return Array.from(
+            { length: maxHour - startHour },
+            (_, i) => startHour + i + 1
         );
     };
 
     // Расчет стоимости
     const calculateTotal = () => {
-        if (!startTime || !endTime) return 0;
-        const hours = (endTime.getTime() - startTime.getTime()) / (1000 * 60 * 60);
-        return hours * price;
+        if (!startHour || !endHour) return 0;
+        return (endHour - startHour) * price;
     };
 
     // Обработка оплаты
     const handlePayment = async () => {
-        if (!selectedDate || !startTime || !endTime) {
-            setError('Пожалуйста, выберите дату и время аренды');
+        if (!selectedDate || !startHour || !endHour) {
+            setError('Пожалуйста, заполните все поля');
             return;
         }
 
@@ -98,34 +125,27 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price, openingTi
         setLoading(true);
 
         try {
-            // Формируем payload для запроса
+            const startTime = new Date(selectedDate);
+            startTime.setHours(startHour, 0, 0, 0);
+
+            const endTime = new Date(selectedDate);
+            endTime.setHours(endHour, 0, 0, 0);
+
             const payload = {
                 dateOfRent: selectedDate,
                 timeStart: startTime,
-                timeEnd: endTime,
+                timeEnd: endTime
             };
 
-            // Вызываем API: передаём сначала ID коворкинга, потом сам объект данных
             const { confirmationUrl } = await createRental(coworkingId, payload);
-
-            // Перенаправляем пользователя на URL подтверждения оплаты
             window.location.href = confirmationUrl;
+
         } catch (err: any) {
-            console.error('Ошибка при создании аренды:', err);
-            // Если сервер вернул более подробный ответ, можно его тоже показать:
-            const serverMessage = err.response?.data?.message;
-            if (Array.isArray(serverMessage)) {
-                setError(serverMessage.join(', '));
-            } else if (typeof serverMessage === 'string') {
-                setError(serverMessage);
-            } else {
-                setError('Ошибка создания аренды');
-            }
+            setError(err.response?.data?.message || 'Ошибка создания бронирования');
         } finally {
             setLoading(false);
         }
     };
-
 
     return (
         <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={ru}>
@@ -143,26 +163,38 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price, openingTi
 
                 {selectedDate && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
-                        <div style={{ flex: '1 1 50%' }}>
-                            <TimePicker
-                                label="Начало аренды"
-                                value={startTime}
-                                onChange={setStartTime}
-                                minutesStep={30}
-                                shouldDisableTime={isTimeDisabled}
-                                sx={{ width: '100%' }}
-                            />
+                        <div style={{ flex: '1 1 300px', minWidth: '250px' }}>
+                            <FormControl fullWidth>
+                                <InputLabel>Начало аренды</InputLabel>
+                                <Select
+                                    value={startHour ?? ''}
+                                    onChange={(e) => {
+                                        setStartHour(Number(e.target.value));
+                                        setEndHour(null);
+                                    }}
+                                    label="Начало аренды"
+                                >
+                                    {generateHourOptions(workHours.open, workHours.close)}
+                                </Select>
+                            </FormControl>
                         </div>
-                        <div style={{ flex: '1 1 50%' }}>
-                            <TimePicker
-                                label="Конец аренды"
-                                value={endTime}
-                                onChange={setEndTime}
-                                minutesStep={30}
-                                minTime={startTime || undefined}
-                                shouldDisableTime={isTimeDisabled}
-                                sx={{ width: '100%' }}
-                            />
+
+                        <div style={{ flex: '1 1 300px', minWidth: '250px' }}>
+                            <FormControl fullWidth>
+                                <InputLabel>Конец аренды</InputLabel>
+                                <Select
+                                    value={endHour ?? ''}
+                                    onChange={(e) => setEndHour(Number(e.target.value))}
+                                    label="Конец аренды"
+                                    disabled={!startHour}
+                                >
+                                    {getValidEndHours().map(hour => (
+                                        <MenuItem key={hour} value={hour}>
+                                            {hour}:00
+                                        </MenuItem>
+                                    ))}
+                                </Select>
+                            </FormControl>
                         </div>
                     </div>
                 )}
@@ -177,7 +209,8 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price, openingTi
                     variant="contained"
                     size="large"
                     onClick={handlePayment}
-                    disabled={!startTime || !endTime || loading}
+                    disabled={!startHour || !endHour || loading}
+                    fullWidth
                 >
                     {loading ? <CircularProgress size={24} /> : 'Перейти к оплате'}
                 </Button>

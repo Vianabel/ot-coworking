@@ -1,4 +1,11 @@
-import {BadRequestException, Body, Injectable, InternalServerErrorException, Logger} from '@nestjs/common';
+import {
+    BadRequestException,
+    Body,
+    ForbiddenException,
+    Injectable,
+    InternalServerErrorException,
+    Logger, NotFoundException
+} from '@nestjs/common';
 import {PrismaService} from "../prisma.service";
 import {CreatePaymentDto} from "./payments.dto";
 import { HttpService } from '@nestjs/axios';
@@ -177,6 +184,7 @@ export class PaymentsService {
     }
 
     async cancelPayment(clientId: string, paymentId: string) {
+        // Поиск платежа
         const payment = await this.prisma.payment.findFirst({
             where: {
                 paymentId,
@@ -187,11 +195,65 @@ export class PaymentsService {
 
         if (!payment) throw new BadRequestException('Payment not found');
 
-        // Отмена в ЮKassa
+        const rentalDate = new Date(payment.RentalRecord.date_of_rent);
+        const today = new Date();
+
+        const rentalDateOnly = new Date(rentalDate.getFullYear(), rentalDate.getMonth(), rentalDate.getDate());
+        const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+        if (rentalDateOnly <= todayOnly) {
+            throw new BadRequestException('Время отмены аренды уже истекло(можно отменить аренду, если день аренды ещё не наступил)');
+        }
+
+        const paymentForClient = await this.prisma.payment.findUnique({
+            where: { paymentId },
+            include: {
+                RentalRecord: {
+                    include: {
+                        Client: {
+                            include: { User: true }
+                        },
+                        Coworking: true
+                    }
+                }
+            }
+        });
+
+        if (!paymentForClient) throw new BadRequestException('Payment not found');
+
+        // Формируем payload для возврата
+        const paymentPayload = {
+            amount: {
+                value: payment.amount.toFixed(2),
+                currency: "RUB"
+            },
+            payment_id: payment.paymentId,
+            receipt: {
+                customer: {
+                    email: paymentForClient.RentalRecord.Client.email,
+                },
+                items: [
+                    {
+                        description: `Возврат за аренду коворкинга ${payment.RentalRecord.coworkingId}`,
+                        quantity: 1,
+                        amount: {
+                            value: payment.amount.toFixed(2),
+                            currency: 'RUB'
+                        },
+                        vat_code: 1,
+                        payment_subject: "service",
+                        payment_mode: "full_payment",
+                        payment_subject_industry_details: []
+                    }
+                ]
+            }
+        };
+
+        // Отправляем запрос на возврат через эндпоинт refunds
         const response = await lastValueFrom(
             this.httpService.post(
-                `https://api.yookassa.ru/v3/payments/${paymentId}/refunds`,
-                {},
+                'https://api.yookassa.ru/v3/refunds',
+                paymentPayload,
                 {
                     headers: {
                         'Idempotence-Key': crypto.randomUUID(),
@@ -202,6 +264,7 @@ export class PaymentsService {
             )
         );
 
+        // Обновляем статус оплаты и записи аренды
         await this.prisma.$transaction([
             this.prisma.payment.update({
                 where: { id: payment.id },
@@ -213,7 +276,7 @@ export class PaymentsService {
             })
         ]);
 
-        // Создание чека возврата
+        // Создание чека возврата (завершающий шаг)
         try {
             const receipt = await this.createYookassaReceipt(paymentId, 'refund');
             await this.prisma.payment.update({
@@ -227,10 +290,11 @@ export class PaymentsService {
         return { message: 'Payment canceled' };
     }
 
+
     async createPayment(roleId: string, dto: CreatePaymentDto, coworkingId: number) {
         try {
             // 1. Проверка доступности времени
-            const { available } = await this.checkAvailability(coworkingId, dto.timeStart, dto.timeEnd);
+            // const { available } = await this.checkAvailability(coworkingId, dto.timeStart, dto.timeEnd);
             // if (!available) {
             //     throw new BadRequestException('Выбранное время недоступно');
             // }
@@ -510,109 +574,106 @@ export class PaymentsService {
         }));
     }
 
+    // async getClientPaymentById(roleId: string, paymentId: string){
+    //     const client = await this.prisma.client.findUnique({
+    //         where: { id: roleId },
+    //     });
+    //
+    //     if (!client) {
+    //         throw new BadRequestException('Client not found');
+    //     }
+    //
+    //     const isClientPayment = await this.prisma.payment.findUnique({
+    //         where: {paymentId: paymentId},
+    //         include: {
+    //             RentalRecord:{
+    //             select: {clientId:true}
+    //             }},
+    //     })
+    //
+    //     if (!isClientPayment) {
+    //         throw new NotFoundException('Платёж не найден');
+    //     }
+    //
+    //     console.log(isClientPayment.RentalRecord.clientId, roleId)
+    //     if(isClientPayment.RentalRecord.clientId !== roleId){
+    //         throw new ForbiddenException('Доступ запрещён')
+    //     }
+    //
+    //     return isClientPayment;
+    // }
 
     async checkAvailability(
         coworkingId: number,
         start: Date,
         end: Date,
-    ): Promise<{ available: boolean; busyTimes: string[] }> {
-        console.log('=== checkAvailability START ===');
-        console.log('Raw params:', {
-            coworkingId,
-            start: start.toISOString(),
-            end:   end.toISOString(),
-        });
-
-        // 1) Нормализация дня через UTC-компоненты
-        const year  = start.getUTCFullYear();
-        const month = start.getUTCMonth();   // 0–11
-        const date  = start.getUTCDate();    // 1–31
-
-        // dayStart = локальная полночь этой даты
-        const dayStart = new Date(year, month, date, 0, 0, 0, 0);
-        // dayEnd = локальный конец дня
-        const dayEnd   = new Date(year, month, date, 23, 59, 59, 999);
-
-        console.log('Normalized local day interval:', {
-            dayStart: dayStart.toISOString(),
-            dayEnd:   dayEnd.toISOString(),
-        });
-
-        // 2) Берём рабочие часы из БД (UTC) и +3ч
+    ): Promise<{
+        availableSlots: Array<{ startHour: number; endHour: number }>;
+        workHours: { open: number; close: number };
+    }> {
+        // 1. Получаем данные коворкинга
         const cw = await this.prisma.coworking.findUnique({
             where: { id: coworkingId },
             select: { openingTime: true, closingTime: true },
         });
-        if (!cw) {
-            console.log('Coworking not found:', coworkingId);
-            throw new BadRequestException('Коворкинг не найден');
-        }
-        console.log('Fetched coworking times (UTC):', {
-            openingTime: cw.openingTime.toISOString(),
-            closingTime: cw.closingTime.toISOString(),
-        });
+        if (!cw) throw new BadRequestException('Коворкинг не найден');
 
-        const OFFSET = 3 * 60 * 60 * 1000;
-        const openLocal  = new Date(new Date(cw.openingTime).getTime()  + OFFSET);
-        const closeLocal = new Date(new Date(cw.closingTime).getTime() + OFFSET);
-        console.log('  openingTime Local(+3h):', openLocal.toISOString());
-        console.log('  closingTime Local(+3h):', closeLocal.toISOString());
+        // 2. Рассчитываем рабочие часы (UTC+3)
+        const workStart = new Date(cw.openingTime).getUTCHours() + 3;
+        const workEnd = new Date(cw.closingTime).getUTCHours() + 3;
 
-        // 3) Строим рабочий интервал на нормализованный день
-        const workStart = new Date(dayStart);
-        workStart.setHours(openLocal.getHours(), openLocal.getMinutes(), 0, 0);
-        const workEnd = new Date(dayStart);
-        workEnd.setHours(closeLocal.getHours(), closeLocal.getMinutes(), 0, 0);
-        console.log('Computed work interval:');
-        console.log('  workStart:', workStart.toISOString());
-        console.log('  workEnd:  ', workEnd.toISOString());
-
-        // 4) Проверка, что [start, end] лежит внутри рабочих часов
-        const isWithin = start.getTime() >= workStart.getTime()
-            && end.getTime()   <= workEnd.getTime();
-        console.log('isWithinWorkingHours ?', isWithin);
-
-        // 5) Пересечения с бронированиями в этот день
-        const overlapping = await this.prisma.rentalRecord.findMany({
+        // 3. Получаем существующие бронирования
+        const bookings = await this.prisma.rentalRecord.findMany({
             where: {
                 coworkingId,
                 status: { not: 'canceled' },
-                OR: [{
-                    time_start: { lte: dayEnd },
-                    time_end:   { gte: dayStart },
-                }],
+                date_of_rent: {
+                    gte: start,
+                    lte: end,
+                }
             },
-            select: { time_start: true, time_end: true },
+            select: { time_start: true, time_end: true }
         });
-        console.log('Found overlapping records count:', overlapping.length);
-        overlapping.forEach(r =>
-            console.log('  record:', r.time_start.toISOString(), '–', r.time_end.toISOString())
-        );
 
-        // 6) Формируем busyTimes по 30 минут
-        const busyTimes: string[] = [];
-        for (const rec of overlapping) {
-            let cursor = rec.time_start < dayStart ? new Date(dayStart) : new Date(rec.time_start);
-            const recEnd = rec.time_end > dayEnd ? dayEnd : rec.time_end;
-            while (cursor < recEnd) {
-                busyTimes.push(cursor.toISOString());
-                cursor = new Date(cursor.getTime() + 30 * 60 * 1000);
-            }
+        // 4. Формируем занятые интервалы
+        const busySlots = bookings.map(b => ({
+            start: new Date(b.time_start).getUTCHours() + 3,
+            end: new Date(b.time_end).getUTCHours() + 3
+        }));
+
+        // 5. Генерируем свободные слоты
+        const freeSlots: Array<{ startHour: number; endHour: number }> = [];
+        let currentStart = workStart;
+
+        // Сортируем и обрабатываем бронирования
+        [...busySlots]
+            .sort((a, b) => a.start - b.start)
+            .forEach(slot => {
+                if (currentStart < slot.start) {
+                    freeSlots.push({
+                        startHour: currentStart,
+                        endHour: slot.start
+                    });
+                }
+                currentStart = Math.max(currentStart, slot.end);
+            });
+
+        // Добавляем оставшийся интервал
+        if (currentStart < workEnd) {
+            freeSlots.push({
+                startHour: currentStart,
+                endHour: workEnd
+            });
         }
-        console.log('Final busyTimes slots count:', busyTimes.length);
 
-        const allDaySlots: string[] = [];
-        const endOfDay = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
-        let fullCursor = new Date(dayStart);
-        while (fullCursor < endOfDay) {
-            allDaySlots.push(fullCursor.toISOString());
-            fullCursor = new Date(fullCursor.getTime() + 30 * 60 * 1000);
-        }
+        const result = {
+            availableSlots: freeSlots,
+            workHours: { open: workStart, close: workEnd }
+        };
 
-        console.log('All day slots count:', allDaySlots.length);
+        console.log('Результат:', result);
+        return result;
 
-        console.log('=== checkAvailability END ===');
-        return { available: overlapping.length === 0 && isWithin, busyTimes: allDaySlots };
     }
 
     async getReceipt(paymentId: string, clientId: string) {

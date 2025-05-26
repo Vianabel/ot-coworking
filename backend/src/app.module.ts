@@ -66,6 +66,7 @@ export class AppModule implements NestModule {
                { path: 'payments/:id/cancel', method: RequestMethod.PATCH },
                { path: 'feedback/:id', method: RequestMethod.POST },
                { path: 'feedback/:id', method: RequestMethod.PATCH },
+               { path: 'feedback/:id', method: RequestMethod.DELETE },
                { path: 'feedback/coworking/:id', method: RequestMethod.GET }//TODO:этот здесь вероятно не надо,
     );//TODO:только нужные маршруты выставить
   }

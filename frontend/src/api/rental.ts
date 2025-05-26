@@ -33,3 +33,4 @@ export const getClientPayments = async (): Promise<any> => {
     const response = await api.get('/payments/');
     return response.data;
 };
+

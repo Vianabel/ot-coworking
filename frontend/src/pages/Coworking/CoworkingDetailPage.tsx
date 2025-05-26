@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { fetchCoworkingById } from '../../api/coworking';
 import { Coworking } from '../../types/coworking';
-import {Container, Typography, Box, Grid, Chip, Stack, styled, Button} from '@mui/material';
+import {Container, Typography, Box, Grid, Chip, Stack, styled, Button, TextField, Rating, Alert, IconButton} from '@mui/material';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Pagination, Autoplay } from 'swiper/modules';
 import 'swiper/css';
@@ -14,6 +14,12 @@ import { Category } from '../../types/category';
 import { Location as AppLocation } from '../../types/location';
 import { useNavigate } from "react-router-dom";
 import BookingForm from "../../components/BookingForm";
+
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
+import { fetchFeedbacks, createFeedback, updateFeedback, deleteFeedback } from '../../api/feedback';
+import { Feedback, FeedbackPagination } from '../../types/feedback';
+import { useAuth } from '../../auth/AuthContext';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
 
@@ -27,13 +33,104 @@ const DetailItem = styled(Box)(({ theme }) => ({
     boxShadow: theme.shadows[1],
 }));
 
+const FeedbacksContainer = styled(Box)(({ theme }) => ({
+    marginTop: theme.spacing(6),
+    padding: theme.spacing(3),
+    backgroundColor: theme.palette.background.paper,
+    borderRadius: theme.shape.borderRadius,
+    boxShadow: theme.shadows[1],
+}));
+
+const FeedbackCard = styled(Box)(({ theme }) => ({
+    padding: theme.spacing(2),
+    marginBottom: theme.spacing(2),
+    border: `1px solid ${theme.palette.divider}`,
+    borderRadius: theme.shape.borderRadius,
+}));
+
 const CoworkingDetailPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
+    const { isAuthenticated, roleId  } = useAuth();
+    const [feedbacks, setFeedbacks] = useState<FeedbackPagination>({
+        data: [], total: 0, page: 1, totalPages: 1
+    });
+    const [feedbackText, setFeedbackText] = useState('');
+    const [rating, setRating] = useState<number | null>(null);
+    const [isEditing, setIsEditing] = useState(false);
+    const [editingFeedbackId, setEditingFeedbackId] = useState<number | null>(null);
+    const [error, setError] = useState('');
+
     const [coworking, setCoworking] = useState<Coworking | null>(null);
     const [loading, setLoading] = useState(true);
     const [category, setCategory] = useState<Category | null>(null);
     const [location, setLocation] = useState<AppLocation | null>(null);
     const navigate = useNavigate();
+
+    const loadFeedbacks = async (page: number = 1) => {
+        if (!id) return;
+        try {
+            const data = await fetchFeedbacks(Number(id), page);
+            setFeedbacks(data);
+        } catch (err) {
+            setError('Не удалось загрузить отзывы');
+        }
+    };
+
+    useEffect(() => {
+        loadFeedbacks();
+    }, [id]);
+
+    const handlePageChange = (e: React.ChangeEvent<unknown>, page: number) => {
+        loadFeedbacks(page);
+    };
+
+    const handleSubmitFeedback = async () => {
+        if (!id || !rating || feedbackText.length < 5) {
+            setError('Заполните все поля (минимум 5 символов в отзыве)');
+            return;
+        }
+
+        try {
+            const dto = { feedbackText, rating };
+            if (isEditing && editingFeedbackId) {
+                await updateFeedback(editingFeedbackId, dto);
+            } else {
+                await createFeedback(Number(id), dto);
+            }
+            resetForm();
+            loadFeedbacks(feedbacks.page);
+        } catch (err:any) {
+            setError(err.response.data.message);
+        }
+    };
+
+    const handleEditFeedback = (feedback: Feedback) => {
+        setFeedbackText(feedback.feedbackText);
+        setRating(feedback.rating);
+        setIsEditing(true);
+        setEditingFeedbackId(feedback.id);
+    };
+
+    const handleDeleteFeedback = async (feedbackId: number) => {
+        if (window.confirm('Удалить отзыв?')) {
+            try {
+                await deleteFeedback(feedbackId);
+                loadFeedbacks(feedbacks.page);
+            } catch (err) {
+                setError('Не удалось удалить отзыв');
+            }
+        }
+    };
+
+    const resetForm = () => {
+        setFeedbackText('');
+        setRating(null);
+        setIsEditing(false);
+        setEditingFeedbackId(null);
+        setError('');
+    };
+
+    const canLeaveFeedback = true;
 
     useEffect(() => {
         const loadData = async () => {
@@ -269,6 +366,94 @@ const CoworkingDetailPage: React.FC = () => {
                     </Stack>
                 </Box>
             </Box>
+
+            <FeedbacksContainer>
+                <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
+                    Отзывы ({feedbacks.total})
+                </Typography>
+
+                {canLeaveFeedback && (
+                    <Box sx={{ mb: 4 }}>
+                        <TextField
+                            fullWidth
+                            multiline
+                            rows={4}
+                            value={feedbackText}
+                            onChange={(e) => setFeedbackText(e.target.value)}
+                            label="Ваш отзыв"
+                            variant="outlined"
+                            sx={{ mb: 2 }}
+                        />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                            <Rating
+                                value={rating}
+                                onChange={(_, newValue) => setRating(newValue)}
+                                precision={1}
+                            />
+                            <Button
+                                variant="contained"
+                                onClick={handleSubmitFeedback}
+                                disabled={!rating || feedbackText.length < 5}
+                            >
+                                {isEditing ? 'Сохранить изменения' : 'Оставить отзыв'}
+                            </Button>
+                            {isEditing && (
+                                <Button variant="outlined" onClick={resetForm}>
+                                    Отмена
+                                </Button>
+                            )}
+                        </Box>
+                        {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+                    </Box>
+                )}
+
+                {feedbacks.data.map((feedback) => (
+                    <FeedbackCard key={feedback.id}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <div>
+                                <Typography variant="subtitle2" color="text.primary" sx={{ mb: 1 }}>
+                                    {feedback.firstName || 'Анонимный пользователь'}
+                                </Typography>
+                                <Rating value={feedback.rating} readOnly />
+                                <Typography variant="body1" sx={{ mt: 1 }}>
+                                    {feedback.feedbackText}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                    {new Date(feedback.dateOfFeedback).toLocaleDateString('ru-RU')}
+                                </Typography>
+                            </div>
+                            {roleId === feedback.clientId && (
+                                <div>
+                                    <IconButton onClick={() => handleEditFeedback(feedback)}>
+                                        <EditIcon />
+                                    </IconButton>
+                                    <IconButton onClick={() => handleDeleteFeedback(feedback.id)}>
+                                        <DeleteIcon />
+                                    </IconButton>
+                                </div>
+                            )}
+                        </Box>
+                    </FeedbackCard>
+                ))}
+
+                {feedbacks.totalPages > 1 && (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+                        <Stack spacing={2} alignItems="center">
+                            <Pagination
+                                count={feedbacks.totalPages}
+                                page={feedbacks.page}
+                                onChange={handlePageChange}
+                                color="primary"
+                                showFirstButton
+                                showLastButton
+                            />
+                            <Typography>
+                                Страница {feedbacks.page} из {feedbacks.totalPages}
+                            </Typography>
+                        </Stack>
+                    </Box>
+                )}
+            </FeedbacksContainer>
         </Container>
     );
 };
