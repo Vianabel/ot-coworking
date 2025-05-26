@@ -22,7 +22,13 @@ import { FeedbackModule } from './feedback/feedback.module';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(AuthMiddleware).forRoutes(
+    consumer.apply(AuthMiddleware)
+        .exclude(
+     { path: 'payments/webhook/receive', method: RequestMethod.POST },
+            { path: 'payments/webhook/', method: RequestMethod.POST },
+            { path: 'payments/webhook', method: RequestMethod.POST },
+        )
+        .forRoutes(
         { path: 'coworkings', method: RequestMethod.POST },
                { path: 'coworkings/:id', method: RequestMethod.PUT },
                { path: 'coworkings/:id', method: RequestMethod.DELETE },
@@ -57,7 +63,7 @@ export class AppModule implements NestModule {
                { path: 'profiles/edit', method: RequestMethod.PATCH },
                { path: 'payments/', method: RequestMethod.GET },
                { path: 'payments/:id', method: RequestMethod.POST },
-               { path: 'payments/', method: RequestMethod.PATCH },
+               { path: 'payments/:id/cancel', method: RequestMethod.PATCH },
                { path: 'feedback/:id', method: RequestMethod.POST },
                { path: 'feedback/:id', method: RequestMethod.PATCH },
                { path: 'feedback/coworking/:id', method: RequestMethod.GET }//TODO:этот здесь вероятно не надо,

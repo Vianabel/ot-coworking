@@ -13,6 +13,7 @@ import { fetchLocationById } from '../../api/location';
 import { Category } from '../../types/category';
 import { Location as AppLocation } from '../../types/location';
 import { useNavigate } from "react-router-dom";
+import BookingForm from "../../components/BookingForm";
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
 
@@ -157,25 +158,28 @@ const CoworkingDetailPage: React.FC = () => {
                 gap: 4,
                 mt: 4
             }}>
-                {/* Description Block */}
                 <Box sx={{
                     width: { md: '65%' },
                     flexShrink: 0
                 }}>
-                    <Typography
-                        variant="h5"
-                        gutterBottom
-                        sx={{ fontWeight: 600, mb: 2 }}
-                    >
+                    <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
                         Описание
                     </Typography>
-                    <Typography
-                        variant="body1"
-                        paragraph
-                        sx={{ lineHeight: 1.7, whiteSpace: 'pre-line' }}
-                    >
+                    <Typography variant="body1" paragraph sx={{ lineHeight: 1.7, whiteSpace: 'pre-line' }}>
                         {coworking.description}
                     </Typography>
+
+                    <DetailItem sx={{ mt: 3 }}>
+                        <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
+                            Аренда:
+                        </Typography>
+                        <BookingForm
+                            coworkingId={coworking.id}
+                            price={coworking.price || 0}
+                            openingTime={new Date(coworking.openingTime)}
+                            closingTime={new Date(coworking.closingTime)}
+                        />
+                    </DetailItem>
                 </Box>
 
                 <Box sx={{

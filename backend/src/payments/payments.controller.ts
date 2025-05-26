@@ -8,14 +8,23 @@ import {
   Get,
   Param,
   ParseIntPipe,
-  ForbiddenException, ValidationPipe, UsePipes
+  ForbiddenException, ValidationPipe, UsePipes, Query, BadRequestException, PipeTransform, Delete, UnauthorizedException
 } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import { IsClientGuard } from "../clients/is-client.guard";
 import { CreatePaymentDto } from "./payments.dto";
 import {ApiOperation} from "@nestjs/swagger";
+import { Headers as NestHeaders } from '@nestjs/common';
 
-@Controller('payments') //TODO:беда беда
+class ParseISODatePipe implements PipeTransform<string, Date> {
+  transform(value: string): Date {
+    const d = new Date(value);
+    if (isNaN(d.getTime())) throw new BadRequestException('Invalid date');
+    return d;
+  }
+}
+
+@Controller('/payments') //TODO:беда беда
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
@@ -27,26 +36,65 @@ export class PaymentsController {
     return this.paymentsService.getClientPayments(roleId);
   }
 
+  @Get('/:id/receipt')
+  @UseGuards(IsClientGuard)
+  @ApiOperation({ summary: 'Get payment receipt' })
+  async getReceipt(
+      @Param('id') paymentId: string,
+      @Req() req: any
+  ) {
+    return this.paymentsService.getReceipt(paymentId, req.user.roleId);
+  }
+
   @Post('/:id')
   @UseGuards(IsClientGuard)
   @UsePipes(new ValidationPipe())
-  @ApiOperation({summary:'Rent coworking'})
-  async createPayment(@Body() dto: CreatePaymentDto, @Req() req: any, @Param('id', new ParseIntPipe()) coworkingId: number) {
-    const { roleId } = req.user;
-    return this.paymentsService.createPayment(roleId, dto, coworkingId);
+  @ApiOperation({summary:'Create payment'})
+  async createPayment(
+      @Body() dto: CreatePaymentDto,
+      @Req() req: any,
+      @Param('id', ParseIntPipe) coworkingId: number
+  ) {
+    return this.paymentsService.createPayment(req.user.roleId, dto, coworkingId);
   }
 
-  @Post('/webhook')
+  @Post('/webhook/receive')
   async handleWebhook(@Body() webhookData: any) {
-    return this.paymentsService.updatePaymentStatus(webhookData);
+    console.log(webhookData)
+    return this.paymentsService.handleWebhook(webhookData);
   }
 
-  @Patch('/')
+  // @Patch('/')
+  // @UseGuards(IsClientGuard)
+  // @UsePipes(new ValidationPipe())
+  // @ApiOperation({summary:'Cancel rent coworking'})
+  // async cancelPayment(@Req() req: any,  @Param('id', new ParseIntPipe()) paymentId: string) {
+  //   const roleId = req.user;
+  //   return this.paymentsService.cancelPayment(roleId, paymentId);
+  // }
+
+  @Patch('/:id/cancel')
   @UseGuards(IsClientGuard)
   @UsePipes(new ValidationPipe())
   @ApiOperation({summary:'Cancel rent coworking'})
-  async cancelPayment(@Req() req: any,  @Param('id', new ParseIntPipe()) paymentId: string) {
-    const roleId = req.user;
-    return this.paymentsService.cancelPayment(roleId, paymentId);
+  async cancelPayment(
+      @Req() req: any,
+      @Param('id') paymentId: string
+  ) {
+    return this.paymentsService.cancelPayment(req.user.roleId, paymentId);
+  }
+
+  @Get('/availability/:id')
+  @ApiOperation({ summary: 'Check time availability' })
+  async checkAvailability(
+      @Param('id', ParseIntPipe) coworkingId: number,
+      @Query('start') start: string,
+      @Query('end') end: string
+  ) {
+    return this.paymentsService.checkAvailability(
+        coworkingId,
+        new Date(start),
+        new Date(end)
+    );
   }
 }

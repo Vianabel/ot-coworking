@@ -132,6 +132,7 @@ model Payment {
   paymentId      String       @unique// ID платежа в ЮКасса
   paymentStatus  String
   amount         Float
+  receiptId      String?
   createdAt      DateTime     @default(now())
   RentalRecord   RentalRecord @relation(fields: [rentalRecordId], references: [id])
 }

@@ -4,7 +4,7 @@ import {
     Typography,
     Pagination,
     Stack,
-    Box,
+    Box, Button,
 } from '@mui/material';
 import CoworkingCard from '../../components/CoworkingCard';
 import CoworkingSearchBar from '../../components/CoworkingSearchBar';
@@ -18,6 +18,7 @@ import { Category } from '../../types/category';
 import { Location } from '../../types/location';
 import { FacilityType } from '../../types/facilityType';
 import SortSelect from '../../components/SortSelect';
+import { useNavigate } from "react-router-dom";
 
 const UserCoworkingPage: React.FC = () => {
     const [coworkings, setCoworkings] = useState<Coworking[]>([]);
@@ -25,6 +26,7 @@ const UserCoworkingPage: React.FC = () => {
     const [error, setError] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
     const [sortOption, setSortOption] = useState<string>('');
+    const navigate = useNavigate();
 
     // Filters data
     const [categories, setCategories] = useState<Category[]>([]);
@@ -103,11 +105,31 @@ const UserCoworkingPage: React.FC = () => {
         setPagination(prev => ({ ...prev, page: 1 }));
     };
 
+    const handleProfile = () => {
+        navigate(`/profiles`);
+    };
+
+    const handleRentals = () => {
+        navigate(`/rentals`);
+    };
+
     return (
         <Container sx={{ mt: 4 }}>
             {/*<Typography variant="h4" align="center" gutterBottom>*/}
             {/*    Найди коворкинг*/}
             {/*</Typography>*/}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button variant="contained" onClick={handleProfile}>
+                    Профиль
+                </Button>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button variant="contained" onClick={handleRentals}>
+                    Аренды
+                </Button>
+            </div>
 
             <Box display="flex" gap={4}>
                 <Box width="25%">

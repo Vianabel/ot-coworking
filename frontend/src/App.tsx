@@ -22,6 +22,8 @@ import AdminLocationForm from "./pages/Admin/AdminLocationForm";
 import AdminDashboard from "./pages/Admin/AdminDashboard";
 import AdminCoworkingFacilityPage from "./pages/Admin/AdminCoworkingFacilityPage";
 import React from "react";
+import ProfilePage from "./pages/Client/ProfilePage";
+import ClientPaymentsPage from "./pages/Client/ClientPaymentsPage";
 
 function App() {
   return (
@@ -32,7 +34,8 @@ function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/coworkings" element={<CoworkingPage />} />
             <Route path="/coworkings/:id" element={<CoworkingDetailPage />} />
-
+            <Route path="/profiles" element={<ProfilePage />} />
+            <Route path="/rentals" element={<ClientPaymentsPage />} />
             <Route
                 path=""
                 element={
