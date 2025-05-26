@@ -29,7 +29,7 @@ export class CoworkingService {
     }
 
     async getAllCoworkingsWithoutPagination() {
-        return this.prisma.coworking.findMany({ include: { Pictures: true } });
+        return this.prisma.coworking.findMany({ include: { Pictures: true, Location:true }, where:{status:true}});
     }
 
     async getCoworkingById(id:number){

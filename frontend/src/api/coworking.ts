@@ -10,6 +10,7 @@ export const fetchCoworkings = async (page: number = 1, limit: number = 12) => {
 
 export const fetchAllCoworkings = async () => {
     const response = await api.get(`/coworkings/all`);
+    console.log(response.data)
     return response.data;
 };
 

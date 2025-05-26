@@ -16,8 +16,18 @@ export interface Coworking {
     locationId: number;
     categoryId: number;
     Pictures?: Picture[];
+    Location?: CoworkingLocation;
 }
 
+export interface CoworkingLocation {
+    id: number;
+    country: string;
+    city: string;
+    street: string;
+    latitude: number;
+    longitude: number;
+    addres: string;
+}
 
 export interface CreateCoworkingDto {
     name: string;

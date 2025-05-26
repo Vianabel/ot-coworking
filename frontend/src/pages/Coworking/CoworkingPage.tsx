@@ -20,6 +20,7 @@ import { FacilityType } from '../../types/facilityType';
 import SortSelect from '../../components/SortSelect';
 import { useNavigate } from "react-router-dom";
 import {useAuth} from "../../auth/AuthContext";
+import MapModal from '../../components/MapModal';
 
 const UserCoworkingPage: React.FC = () => {
     const [coworkings, setCoworkings] = useState<Coworking[]>([]);
@@ -28,6 +29,7 @@ const UserCoworkingPage: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [sortOption, setSortOption] = useState<string>('');
     const navigate = useNavigate();
+    const [mapOpen, setMapOpen] = useState(false);
 
     // Filters data
     const [categories, setCategories] = useState<Category[]>([]);
@@ -143,6 +145,19 @@ const UserCoworkingPage: React.FC = () => {
                     {isAuthenticated ? 'Выйти с аккаунта' : 'Войти в аккаунт'}
                 </Button>
             </Box>
+
+            <Button
+                variant="contained"
+                onClick={() => setMapOpen(true)}
+                sx={{ mt: 2, mb: 2 }}
+            >
+                Показать на карте
+            </Button>
+
+            <MapModal
+                open={mapOpen}
+                onClose={() => setMapOpen(false)}
+            />
 
             <Box display="flex" gap={4}>
                 <Box width="30%">
