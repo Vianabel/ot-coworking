@@ -24,7 +24,7 @@ model Client {
   dateOfRegistration DateTime       @default(now())
   email              String?        @unique
   phoneNumber        String?
-  User               User           @relation(fields: [userId], references: [id])
+  User               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   RentalRecords      RentalRecord[]
   Feedback           Feedback[]
 }
@@ -35,7 +35,7 @@ model Admin {
   firstName String
   lastName  String
   hireDate  DateTime    @default(now())
-  User      User        @relation(fields: [userId], references: [id])
+  User      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   Coworking Coworking[]
 }
 
@@ -43,11 +43,11 @@ model RefreshToken {
   id        Int      @id @default(autoincrement())
   token     String   @unique
   userId    String
-  User      User     @relation(fields: [userId], references: [id])
+  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 }
 
-model Category{
+model Category {
   id        Int         @id @default(autoincrement())
   name      String      @unique
   Coworking Coworking[]
@@ -64,11 +64,11 @@ model Location {
   Coworking Coworking?
 }
 
-model Picture{
+model Picture {
   id            Int       @id @default(autoincrement())
   linkToPicture String    @unique
   coworkingId   Int
-  Coworking     Coworking @relation(fields: [coworkingId], references: [id])
+  Coworking     Coworking @relation(fields: [coworkingId], references: [id], onDelete: Cascade)
 }
 
 model Coworking {
@@ -82,11 +82,11 @@ model Coworking {
   status         Boolean
   price          Float                 @default(10.0)
   locationId     Int                   @unique
-  Location       Location              @relation(fields: [locationId], references: [id])
+  Location       Location              @relation(fields: [locationId], references: [id], onDelete: Cascade)
   categoryId     Int
-  Category       Category              @relation(fields: [categoryId], references: [id])
+  Category       Category              @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   adminId        String
-  Admin          Admin                 @relation(fields: [adminId], references: [id])
+  Admin          Admin                 @relation(fields: [adminId], references: [id], onDelete: Cascade)
   Pictures       Picture[]
   Facilities     FacilityToCoworking[]
   RentalRecords  RentalRecord[]
@@ -96,7 +96,7 @@ model Coworking {
 model FacilityType {
   id                 Int                   @id @default(autoincrement())
   facilityCategoryId Int
-  FacilityCategory   FacilityCategory      @relation(fields: [facilityCategoryId], references: [id])
+  FacilityCategory   FacilityCategory      @relation(fields: [facilityCategoryId], references: [id], onDelete: Cascade)
   Properties         Property[]
   Coworkings         FacilityToCoworking[]
 }
@@ -106,8 +106,8 @@ model FacilityToCoworking {
   quantity       Int           @default(1)
   coworkingId    Int
   facilityTypeId Int
-  Coworking      Coworking     @relation(fields: [coworkingId], references: [id])
-  FacilityType   FacilityType  @relation(fields: [facilityTypeId], references: [id])
+  Coworking      Coworking     @relation(fields: [coworkingId], references: [id], onDelete: Cascade)
+  FacilityType   FacilityType  @relation(fields: [facilityTypeId], references: [id], onDelete: Cascade)
 
   @@unique([coworkingId, facilityTypeId])
 }
@@ -119,22 +119,22 @@ model FacilityCategory {
 }
 
 model Property {
-  id               Int          @id @default(autoincrement())
-  name             String
-  value            String
-  facilityTypeId   Int
-  FacilityType     FacilityType @relation(fields: [facilityTypeId], references: [id])
+  id             Int           @id @default(autoincrement())
+  name           String
+  value          String
+  facilityTypeId Int
+  FacilityType   FacilityType  @relation(fields: [facilityTypeId], references: [id], onDelete: Cascade)
 }
 
 model Payment {
   id             Int          @id @default(autoincrement())
   rentalRecordId Int          @unique
-  paymentId      String       @unique// ID платежа в ЮКасса
+  paymentId      String       @unique // ID платежа в ЮКасса
   paymentStatus  String
   amount         Float
   receiptId      String?
   createdAt      DateTime     @default(now())
-  RentalRecord   RentalRecord @relation(fields: [rentalRecordId], references: [id])
+  RentalRecord   RentalRecord @relation(fields: [rentalRecordId], references: [id], onDelete: Cascade)
 }
 
 model RentalRecord {
@@ -147,23 +147,18 @@ model RentalRecord {
   createdAt    DateTime  @default(now())
   status       String    @default("pending")
   cancelReason String?
-  Client       Client    @relation(fields: [clientId], references: [id])
-  Coworking    Coworking @relation(fields: [coworkingId], references: [id])
+  Client       Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  Coworking    Coworking @relation(fields: [coworkingId], references: [id], onDelete: Cascade)
   Payment      Payment?
 }
 
 model Feedback {
   id             Int       @id @default(autoincrement())
   coworkingId    Int
-  Coworking      Coworking @relation(fields: [coworkingId], references: [id])
+  Coworking      Coworking @relation(fields: [coworkingId], references: [id], onDelete: Cascade)
   clientId       String
-  Client         Client    @relation(fields: [clientId], references: [id])
+  Client         Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
   feedbackText   String
   rating         Int
   dateOfFeedback DateTime  @default(now())
 }
-
-
-
-
-

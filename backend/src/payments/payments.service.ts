@@ -348,6 +348,14 @@ export class PaymentsService {
                 throw new BadRequestException('Данные не найдены');
             }
 
+            if(coworking.status !== true){
+                throw new BadRequestException('Коворкинг закрыт на текущий момент!');
+            }
+
+            if (client.email === null || client.email === '') {
+                throw new BadRequestException('Укажите email чтобы совершить аренду');
+            }
+
             // 5. Расчет стоимости
             const durationHours = (new Date(dto.timeEnd).getTime() - new Date(dto.timeStart).getTime()) / 3_600_000;
             const amount = parseFloat((durationHours * coworking.price).toFixed(2));

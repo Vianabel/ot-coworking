@@ -85,7 +85,7 @@ export class UsersService {
         const accessToken = jwt.sign(
             { roleId, role },
             process.env.JWT_SECRET,
-            { expiresIn: '1h' }
+            { expiresIn: '12h' }
         );
 
         const refreshToken = jwt.sign(
