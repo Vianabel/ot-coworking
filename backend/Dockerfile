@@ -1,29 +1,19 @@
-FROM node:22.14-alpine as builder
+FROM node:22.14-alpine AS builder
 
-ENV NODE_ENV build
-
-USER node
-WORKDIR /home/node
-
-COPY package.json yarn.lock ./
-
-RUN yarn install --frozen-lockfile
-
-COPY --chown=node:node . .
-
-RUN npx prisma generate \
-    && yarn build \
-    && yarn install --production --ignore-scripts --prefer-offline
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm install --frozen-lockfile
+COPY . .
+RUN npx prisma generate && npm run build
 
 FROM node:22.14-alpine
 
-ENV NODE_ENV production
+WORKDIR /app
+COPY --from=builder /app/package.json /app/package-lock.json ./
+COPY --from=builder /app/node_modules ./node_modules/
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/dist ./dist/
 
-USER node
-WORKDIR /home/node
+RUN npm prune --production
 
-COPY --from=builder --chown=node:node /home/node/package.json /home/node/yarn.lock ./
-COPY --from=builder --chown=node:node /home/node/node_modules ./node_modules/
-COPY --from=builder --chown=node:node /home/node/dist ./dist/
-
-CMD ["node", "dist/main.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
