@@ -141,7 +141,8 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                                     }}
                                 />
                             }
-                            label={facility.FacilityCategory?.name + ' - ' + facility.Properties?.[0]?.value}
+                            label={`${facility.FacilityCategory?.name ?? ''} - ${facility.Properties?.[0]?.name ?? ''} ${facility.Properties?.[0]?.value ?? ''}`}
+
                         />
                     ))}
                 </FormGroup>

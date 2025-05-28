@@ -95,7 +95,7 @@ const AdminCoworkingFacilityPage: React.FC = () => {
             ) : error ? (
                 <Typography color="error">{error}</Typography>
             ) : facilities.length === 0 ? (
-                <Typography>No facilities added yet</Typography>
+                <Typography>Оборудование не добавлено</Typography>
             ) : (
                 <Box sx={{ display: 'grid', gap: 2 }}>
                     {facilities.map(facility => (

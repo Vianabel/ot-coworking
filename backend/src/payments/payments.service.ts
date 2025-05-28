@@ -369,7 +369,7 @@ export class PaymentsService {
                 capture: true,
                 confirmation: {
                     type: "redirect",
-                    return_url: "http://localhost:3001/coworkings"
+                    return_url: "http://localhost/coworkings"
                 },
                 description: `Аренда коворкинга ${coworking.name}`,
                 receipt: {
@@ -438,7 +438,7 @@ export class PaymentsService {
         } catch (error) {
             this.logger.error('Ошибка создания платежа:', error);
             throw new InternalServerErrorException({
-                error: 'Ошибка создания платежа',
+                error: 'Ошибка создания платежа, не введён email в профиле',
                 details: error.response?.data || error.message
             });
         }
