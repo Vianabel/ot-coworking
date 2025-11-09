@@ -1,92 +1,60 @@
-import {BadRequestException, Injectable} from '@nestjs/common';
-import {PrismaService} from "../prisma.service";
-import {CreatePictureDto, DeletePictureDto, UpdatePictureDto} from "./picture.dto";
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { PrismaService } from "../prisma.service";
+import { CreatePictureDto, UpdatePictureDto } from "../dto/picture.dto";
+import { PictureRepository } from "../repositories/picture.repository";
+import { CoworkingRepository } from "../repositories/coworking.repository";
 
 @Injectable()
 export class PictureService {
-    constructor(private readonly prisma:PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private pictureRepository: PictureRepository,
+    private coworkingRepository: CoworkingRepository,
+  ) {}
 
-    async getPictures(coworkingId: number){
-        return this.prisma.picture.findMany({
-            where:{
-                coworkingId:coworkingId
-            }
-        })
+  async getPictures(coworkingId: number) {
+    return this.pictureRepository.getByCoworkingId(coworkingId);
+  }
+
+  async getPictureById(pictureId: number) {
+    return this.pictureRepository.getById(pictureId);
+  }
+
+  async addPicture(dto: CreatePictureDto) {
+    const existingCoworking = await this.coworkingRepository.getById(dto.coworkingId);
+
+    if (!existingCoworking) {
+      throw new BadRequestException("Coworking not found");
     }
 
-    async getPictureById(pictureId:number){
-        return this.prisma.picture.findUnique({
-            where:{
-                id:pictureId
-            }
-        })
+    const imageCount = await this.pictureRepository.getCountByCoworkingId(dto.coworkingId);
+
+    if (imageCount >= 10) {
+      throw new BadRequestException("Coworking have 10 or above pictures");
     }
 
-    async addPicture(dto: CreatePictureDto) {
-        if (typeof dto.coworkingId !== 'number') {
-            throw new BadRequestException('Invalid coworkingId format');
-        }
-        console.log('SERVICE', dto.coworkingId);
-        console.log('SERVICE', dto.linkToPicture)
-        const existingCoworking = await this.prisma.coworking.findUnique({
-            where: { id: dto.coworkingId }
-        });
+    return this.pictureRepository.create(dto);
+  }
 
-        if (!existingCoworking) {
-            throw new BadRequestException('Coworking not found');
-        }
+  async updatePicture(id: number, dto: UpdatePictureDto) {
+    const existingPicture = await this.pictureRepository.getById(id);
 
-        const imageCount = await this.prisma.picture.count({
-            where: {
-                coworkingId: dto.coworkingId
-            }
-        });
-
-        if(imageCount >= 10){
-            throw new BadRequestException('Coworking have 10 or above pictures');
-        }
-
-        return this.prisma.picture.create({
-            data: {
-                linkToPicture: dto.linkToPicture,
-                coworkingId: dto.coworkingId
-            }
-        });
+    if (!existingPicture) {
+      throw new BadRequestException("Picture not found");
     }
 
-    async updatePicture(id: number, dto: UpdatePictureDto) {
-        const existingPicture = await this.prisma.picture.findUnique({
-            where: { id: id },
-        });
+    return this.pictureRepository.update(id, dto);
+  }
 
-        if (!existingPicture) {
-            throw new BadRequestException('Picture not found');
-        }
+  async deletePicture(id: number) {
+    const existingPicture = await this.pictureRepository.getById(id);
 
-        return this.prisma.picture.update({
-            where: { id: id },
-            data: {
-                linkToPicture: dto.linkToPicture,
-                coworkingId: dto.coworkingId,
-            },
-        });
+    if (!existingPicture) {
+      throw new BadRequestException("Picture not found");
     }
 
-    async deletePicture(id:number, dto: DeletePictureDto){
-        const existingPicture = await this.prisma.picture.findUnique({
-            where: { id: id },
-        });
+    await this.pictureRepository.delete(id);
 
-        if (!existingPicture) {
-            throw new BadRequestException('Picture not found');
-        }
-
-        await this.prisma.picture.delete({
-            where:{id:id}
-        })
-
-        return { message: 'Picture successfully deleted' };
-    }
-
-
+    return { message: "Picture successfully deleted" };
+  }
 }

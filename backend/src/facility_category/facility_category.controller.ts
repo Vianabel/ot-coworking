@@ -7,51 +7,62 @@ import {
   ParseIntPipe,
   Post,
   Put,
-  UseGuards,
   UsePipes,
-  ValidationPipe
-} from '@nestjs/common';
-import { FacilityCategoryService } from './facility_category.service';
-import { IsAdminGuard } from '../admin/is-admin.guard';
-import { CreateFacilityCategoryDto, UpdateFacilityCategoryDto } from './facility_category.dto';
-import {ApiOperation} from "@nestjs/swagger";
+  ValidationPipe,
+} from "@nestjs/common";
+import { FacilityCategoryService } from "./facility_category.service";
+import { CreateFacilityCategoryDto, UpdateFacilityCategoryDto } from "../dto/facility_category.dto";
+import { ApiBody, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 
-@Controller('facility-categories')
+@ApiTags("facility-categories")
+@Controller("facility-categories")
 export class FacilityCategoryController {
   constructor(private readonly facilityCategoryService: FacilityCategoryService) {}
 
-  @Get('/')
-  @ApiOperation({summary:"Get all facility categories"})
+  @Get("/")
+  @ApiOperation({ summary: "Получить все категории удобств" })
+  @ApiResponse({ status: 200, description: "Список категорий удобств успешно получен" })
   async getAllFacilityCategories() {
     return this.facilityCategoryService.getAllFacilityCategories();
   }
 
-  @Get('/:id')
-  @ApiOperation({summary:"Get all facility categories"})
-  async getFacilityCategoryById(@Param('id', new ParseIntPipe()) id: number) {
+  @Get("/:id")
+  @ApiOperation({ summary: "Получить категорию удобств по ID" })
+  @ApiResponse({ status: 200, description: "Категория удобств найдена" })
+  @ApiResponse({ status: 404, description: "Категория удобств с таким ID не найдена" })
+  async getFacilityCategoryById(@Param("id", new ParseIntPipe()) id: number) {
     return this.facilityCategoryService.getFacilityCategoryById(id);
   }
 
-  @Post('/')
-  @UseGuards(IsAdminGuard)
+  @Post("/")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({summary:"Add facility category"})
+  @ApiOperation({ summary: "Добавить новую категорию удобств" })
+  @ApiBody({ type: CreateFacilityCategoryDto })
+  @ApiResponse({ status: 201, description: "Категория удобств успешно создана" })
+  @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
   async addFacilityCategory(@Body() dto: CreateFacilityCategoryDto) {
     return this.facilityCategoryService.addFacilityCategory(dto);
   }
 
-  @Put('/:id')
-  @UseGuards(IsAdminGuard)
+  @Put("/:id")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({summary:"Update facility category"})
-  async updateFacilityCategory(@Param('id', new ParseIntPipe()) id: number, @Body() dto: UpdateFacilityCategoryDto) {
+  @ApiOperation({ summary: "Обновить категорию удобств по ID" })
+  @ApiBody({ type: UpdateFacilityCategoryDto })
+  @ApiResponse({ status: 200, description: "Категория удобств успешно обновлена" })
+  @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
+  @ApiResponse({ status: 404, description: "Категория удобств с таким ID не найдена" })
+  async updateFacilityCategory(
+    @Param("id", new ParseIntPipe()) id: number,
+    @Body() dto: UpdateFacilityCategoryDto,
+  ) {
     return this.facilityCategoryService.updateFacilityCategory(id, dto);
   }
 
-  @Delete('/:id')
-  @UseGuards(IsAdminGuard)
-  @ApiOperation({summary:"Delete facility category"})
-  async deleteFacilityCategory(@Param('id', new ParseIntPipe()) id: number) {
+  @Delete("/:id")
+  @ApiOperation({ summary: "Удалить категорию удобств по ID" })
+  @ApiResponse({ status: 200, description: "Категория удобств успешно удалена" })
+  @ApiResponse({ status: 404, description: "Категория удобств с таким ID не найдена" })
+  async deleteFacilityCategory(@Param("id", new ParseIntPipe()) id: number) {
     return this.facilityCategoryService.deleteFacilityCategory(id);
   }
 }

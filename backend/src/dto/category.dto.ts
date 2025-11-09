@@ -1,0 +1,17 @@
+import { IsNotEmpty, IsString, MaxLength, MinLength } from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
+
+export class CategoryDto {
+  @IsString({ message: "название категории должно быть строкой" })
+  @IsNotEmpty({ message: "название не должно быть пустым или состоять только из пробелов" })
+  @MinLength(2, { message: "название должно содержать минимум 2 символа" })
+  @MaxLength(50, { message: "название не должно превышать 50 символов" })
+  @ApiProperty({ example: "Private room" })
+  name: string;
+}
+
+export class UpdateCategoryDto extends CategoryDto {}
+
+export class CreateCategoryDto extends CategoryDto {}
+
+export class DeleteCategoryDto {}

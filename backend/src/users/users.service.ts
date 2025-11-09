@@ -1,187 +1,134 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
-import { CreateUserDto, LoginUserDto } from './users.dto';
-import * as bcrypt from 'bcrypt';
-import * as jwt from 'jsonwebtoken';
+import * as dotenv from "dotenv";
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { CreateUserDto, LoginUserDto, UserPayloadDto } from "../dto/users.dto";
+import { PrismaService } from "../prisma.service";
+import * as bcrypt from "bcrypt";
+import * as uuid from "uuid";
+import { EmailService } from "../email/email.service";
+import { TokenService } from "../token/token.service";
+import { HttpException, HttpStatus } from "@nestjs/common";
+import { UserRepository } from "../repositories/user.repository";
+import { JwtPayload } from "jsonwebtoken";
+import { AuthToken, User } from "@prisma/client";
+import express from "express";
+
+dotenv.config();
 
 @Injectable()
 export class UsersService {
-    private readonly _logger = new Logger(UsersService.name);//TODO:logger
+  constructor(
+    private prisma: PrismaService,
+    private emailService: EmailService,
+    private tokenService: TokenService,
+    private userRepository: UserRepository,
+  ) {}
 
-    constructor(private readonly prisma: PrismaService) {}
+  async registration(dto: CreateUserDto, request: express.Request) {
+    const existingUser: User | null = await this.userRepository.findUserByEmail(dto.email);
+    if (existingUser) {
+      throw new HttpException(
+        `Пользователь с таким email ${dto.email} уже существует`,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const hashPassword: string = await bcrypt.hash(dto.password, 3);
+    const activationLink: string = uuid.v4();
+    const user: User = await this.userRepository.createUser(
+      dto.email,
+      hashPassword,
+      activationLink,
+    );
 
-    async register(dto: CreateUserDto) {
-        const existingUser = await this.prisma.user.findUnique({
-            where: { login: dto.login },
-        });
+    await this.emailService
+      .sendActivationLink(dto.email, `${process.env.API_URL}/users/activate/${activationLink}`)
+      .catch(console.error);
 
-        if (existingUser) {
-            throw new BadRequestException('User with this login already exists');
-        }
+    const userPayload = new UserPayloadDto(user);
+    const tokens: {
+      accessToken: string;
+      refreshToken: string;
+    } = await this.tokenService.generateTokens({ ...userPayload });
+    await this.tokenService.saveToken(userPayload.id, tokens.refreshToken, request);
 
-        const hashedPassword = await bcrypt.hash(dto.password, 10);
+    return { ...tokens, user: userPayload };
+  }
 
-        const user = await this.prisma.$transaction(async (prisma) => {
-            const newUser = await prisma.user.create({
-                data: {
-                    login: dto.login,
-                    password: hashedPassword,
-                },
-            });
+  async activateEmail(activationLink: string) {
+    const user: User | null = await this.userRepository.findUserByActivationLink(activationLink);
+    if (!user) {
+      throw new HttpException("Некорректная ссылка активации", HttpStatus.BAD_REQUEST);
+    }
+    await this.prisma.user.update({
+      where: { activationLink: activationLink },
+      data: { isActivated: true },
+    });
+  }
 
-            await prisma.client.create({
-                data: {
-                    userId: newUser.id,
-                    firstName: null,
-                    lastName: null,
-                    dateOfRegistration: new Date(),
-                    email: null,
-                    phoneNumber: null,
-                },
-            });
-
-            return newUser;
-        });
-
-        this._logger.debug('User and Client created successfully');
-
-        return user;
+  async login(dto: LoginUserDto, request: express.Request) {
+    const existingUser: User | null = await this.userRepository.findUserByEmail(dto.email);
+    if (!existingUser) {
+      throw new HttpException(
+        `Пользователь с таким email ${dto.email} не найден`,
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
-
-    async login(dto: LoginUserDto) {
-        const existingUser = await this.prisma.user.findUnique({
-            where: { login: dto.login },
-            include: { Client: true, Admin: true },
-        });
-
-        if (!existingUser) {
-            throw new BadRequestException('Неверный логин или пароль');
-        }
-
-        const isPasswordValid = await bcrypt.compare(dto.password, existingUser.password);
-
-        if (!isPasswordValid) {
-            throw new BadRequestException('Неверный логин или пароль');
-        }
-
-        if (!process.env.JWT_SECRET || !process.env.JWT_REFRESH_SECRET) {
-            throw new Error('JWT_SECRET or JWT_REFRESH_SECRET is not set');
-        }
-
-        let roleId;
-        let role = '';
-
-        if (existingUser.Client) {
-            roleId = existingUser.Client.id;
-            role = 'client';
-        } else if (existingUser.Admin) {
-            roleId = existingUser.Admin.id;
-            role = 'admin';
-        } else {
-            throw new BadRequestException('User does not have a valid role');
-        }
-
-        const accessToken = jwt.sign(
-            { roleId, role },
-            process.env.JWT_SECRET,
-            { expiresIn: '12h' }
-        );
-
-        const refreshToken = jwt.sign(
-            { roleId, role },
-            process.env.JWT_REFRESH_SECRET,
-            { expiresIn: '30d' }
-        );
-
-        await this.prisma.refreshToken.create({
-            data: {
-                token: refreshToken,
-                userId: existingUser.id,
-            },
-        });
-
-        return { accessToken, refreshToken };
+    const isPassEquals: boolean = await bcrypt.compare(dto.password, existingUser.password);
+    if (!isPassEquals) {
+      throw new HttpException("Неверный пароль", HttpStatus.BAD_REQUEST);
     }
 
-    async refreshToken(refreshToken: string) {
-        try {
-            const payload: any = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+    const userDto = new UserPayloadDto(existingUser);
+    const tokens: {
+      accessToken: string;
+      refreshToken: string;
+    } = await this.tokenService.generateTokens({ ...userDto });
 
-            const existingToken = await this.prisma.refreshToken.findUnique({
-                where: { token: refreshToken },
-            });
+    await this.tokenService.saveToken(userDto.id, tokens.refreshToken, request);
+    return { ...tokens, user: userDto };
+  }
 
-            if (!existingToken) {
-                throw new BadRequestException('Invalid refresh token');
-            }
+  async logout(refreshToken: string) {
+    return await this.tokenService.removeToken(refreshToken);
+  }
 
-            const user = await this.prisma.user.findUnique({
-                where: { id: existingToken.userId },
-                include: { Client: true, Admin: true },
-            });
-
-            if (!user) {
-                throw new BadRequestException('User not found');
-            }
-
-            let roleId;
-            let role = '';
-
-            if (user.Client) {
-                roleId = user.Client.id;
-                role = 'client';
-            } else if (user.Admin) {
-                roleId = user.Admin.id;
-                role = 'admin';
-            } else {
-                throw new BadRequestException('User does not have a valid role');
-            }
-
-            const newAccessToken = jwt.sign(
-                { roleId, role },
-                process.env.JWT_SECRET,
-                { expiresIn: '1h' },
-            );
-
-            return { accessToken: newAccessToken };
-        } catch (err) {
-            throw new BadRequestException('Invalid or expired refresh token');
-        }
+  async getRefresh(refreshToken: string) {
+    if (!refreshToken) {
+      throw new HttpException("Невалидный токен", HttpStatus.BAD_REQUEST);
+    }
+    const userData: string | JwtPayload =
+      await this.tokenService.validateRefreshToken(refreshToken);
+    const tokenFromDb: AuthToken | null = await this.tokenService.findToken(refreshToken);
+    if (!userData || !tokenFromDb) {
+      throw new HttpException("Токен не найден", HttpStatus.BAD_REQUEST);
     }
 
-    async logout(roleId: string, role: string) {
-        let userId: string;
+    const user: User | null = await this.userRepository.findUserById(userData["id"]);
+    if (!user) {
+      throw new NotFoundException("Пользователь не найден");
+    }
+    const userDto = new UserPayloadDto(user);
+    const tokens: {
+      accessToken: string;
+      refreshToken: string;
+    } = await this.tokenService.generateTokens({ ...userDto });
 
-        if (role === 'client') {
-            const client = await this.prisma.client.findUnique({
-                where: { id: roleId },
-            });
+    await this.tokenService.saveToken(userDto.id, tokens.refreshToken);
+    return { ...tokens, user: userDto };
+  }
 
-            if (!client) {
-                throw new BadRequestException('Client not found');
-            }
+  async findOrCreateGoogleUser(googleUser: any): Promise<User> {
+    const { email, googleId } = googleUser;
 
-            userId = client.userId;
-        } else if (role === 'admin') {
-            const admin = await this.prisma.admin.findUnique({
-                where: { id: roleId },
-            });
+    let user: User | null = await this.userRepository.findUserByGoogleId(googleId);
+    if (user) return user;
 
-            if (!admin) {
-                throw new BadRequestException('Admin not found');
-            }
-
-            userId = admin.userId;
-        } else {
-            throw new BadRequestException('Invalid role');
-        }
-
-        await this.prisma.refreshToken.deleteMany({
-            where: { userId },
-        });
-
-        return { message: 'Successfully logged out' };
+    user = await this.userRepository.findUserByEmail(email);
+    if (user) {
+      return this.userRepository.updateUser(user.id, { googleId });
     }
 
+    const randomPassword: string = await bcrypt.hash(Math.random().toString(36), 3);
+    return this.userRepository.createUser(email, randomPassword, "", true, googleId);
+  }
 }

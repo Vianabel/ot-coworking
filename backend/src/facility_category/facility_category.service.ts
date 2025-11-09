@@ -1,77 +1,58 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
-import { CreateFacilityCategoryDto, UpdateFacilityCategoryDto } from './facility_category.dto';
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { PrismaService } from "../prisma.service";
+import { CreateFacilityCategoryDto, UpdateFacilityCategoryDto } from "../dto/facility_category.dto";
+import { FacilityCategoryRepository } from "../repositories/facility_category.repository";
 
 @Injectable()
 export class FacilityCategoryService {
-    constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private facilityCategoryRepository: FacilityCategoryRepository,
+  ) {}
 
-    async getAllFacilityCategories() {
-        return this.prisma.facilityCategory.findMany();
+  async getAllFacilityCategories() {
+    return this.facilityCategoryRepository.getAllCategories();
+  }
+
+  async getFacilityCategoryById(id: number) {
+    return this.facilityCategoryRepository.getCategoryById(id);
+  }
+
+  async addFacilityCategory(dto: CreateFacilityCategoryDto) {
+    const existingCategory = await this.facilityCategoryRepository.getCategoriesByName(dto.name);
+
+    if (existingCategory) {
+      throw new BadRequestException("This facility category already exists");
     }
 
-    async getFacilityCategoryById(id:number) {
-        return this.prisma.facilityCategory.findUnique({
-            where:{id:id}
-        });
+    return await this.facilityCategoryRepository.create(dto.name);
+  }
+
+  async updateFacilityCategory(id: number, dto: UpdateFacilityCategoryDto) {
+    const existingCategory = await this.facilityCategoryRepository.getCategoryById(id);
+
+    if (!existingCategory) {
+      throw new BadRequestException("Facility category not found");
     }
 
-    async addFacilityCategory(dto: CreateFacilityCategoryDto) {
-        const existingCategory = await this.prisma.facilityCategory.findUnique({
-            where: { name: dto.name },
-        });
+    const duplicateCategory = await this.facilityCategoryRepository.getCategoriesByName(dto.name);
 
-        if (existingCategory) {
-            throw new BadRequestException('This facility category already exists');
-        }
-
-        const facilityCategory = await this.prisma.facilityCategory.create({
-            data: { name: dto.name },
-        });
-
-        return facilityCategory;
+    if (duplicateCategory) {
+      throw new BadRequestException("A facility category with this name already exists");
     }
 
-    async updateFacilityCategory(id: number, dto: UpdateFacilityCategoryDto) {
-        const existingCategory = await this.prisma.facilityCategory.findUnique({
-            where: { id: id },
-        });
+    return await this.facilityCategoryRepository.update(id, dto.name);
+  }
 
-        if (!existingCategory) {
-            throw new BadRequestException('Facility category not found');
-        }
+  async deleteFacilityCategory(id: number) {
+    const existingCategory = await this.facilityCategoryRepository.getCategoryById(id);
 
-        const duplicateCategory = await this.prisma.facilityCategory.findUnique({
-            where: { name: dto.name },
-        });
-
-        if (duplicateCategory) {
-            throw new BadRequestException('A facility category with this name already exists');
-        }
-
-        const updatedCategory = await this.prisma.facilityCategory.update({
-            where: { id: id },
-            data: {
-                name: dto.name,
-            },
-        });
-
-        return updatedCategory;
+    if (!existingCategory) {
+      throw new BadRequestException("Facility category not found");
     }
 
-    async deleteFacilityCategory(id: number) {
-        const existingCategory = await this.prisma.facilityCategory.findUnique({
-            where: { id: id },
-        });
+    await this.facilityCategoryRepository.delete(id);
 
-        if (!existingCategory) {
-            throw new BadRequestException('Facility category not found');
-        }
-
-        await this.prisma.facilityCategory.delete({
-            where: { id: id },
-        });
-
-        return { message: 'Facility category successfully deleted' };
-    }
+    return { message: "Facility category successfully deleted" };
+  }
 }

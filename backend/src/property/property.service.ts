@@ -1,86 +1,64 @@
-import {BadRequestException, Injectable, NotFoundException} from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
-import { CreatePropertyDto, UpdatePropertyDto } from './property.dto';
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { PrismaService } from "../prisma.service";
+import { CreatePropertyDto, UpdatePropertyDto } from "../dto/property.dto";
+import { PropertyRepository } from "../repositories/property.repository";
+import { FacilityTypeRepository } from "../repositories/facility-type.repository";
 
 @Injectable()
 export class PropertyService {
-    constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private propertyRepository: PropertyRepository,
+    private facilityTypeRepository: FacilityTypeRepository,
+  ) {}
 
-    async getPropertiesByFacilityType(facilityTypeId: number) {
-        const properties = await this.prisma.property.findMany({
-            where: { facilityTypeId },
-        });
+  async getPropertiesByFacilityType(facilityTypeId: number) {
+    const properties = await this.propertyRepository.getByFacilityType(facilityTypeId);
 
-        if (!properties || properties.length === 0) {
-            throw new BadRequestException('No properties found for the specified Facility Type');
-        }
-
-        return properties;
+    if (!properties || properties.length === 0) {
+      throw new BadRequestException("No properties found for the specified Facility Type");
     }
 
-    async getPropertyById(id:number){
-        const property = await this.prisma.property.findUnique({
-            where:{id:id}
-        })
-        if (!property) {
-            throw new NotFoundException(`Property with ID ${id} not found`);
-        }
-        return property
+    return properties;
+  }
+
+  async getPropertyById(id: number) {
+    const property = await this.propertyRepository.getById(id);
+    if (!property) {
+      throw new NotFoundException(`Property with ID ${id} not found`);
+    }
+    return property;
+  }
+
+  async addProperty(dto: CreatePropertyDto) {
+    const facilityType = await this.facilityTypeRepository.getTypeById(dto.facilityTypeId);
+
+    if (!facilityType) {
+      throw new BadRequestException("Facility Type not found");
     }
 
-    async addProperty(dto: CreatePropertyDto) {
-        const facilityType = await this.prisma.facilityType.findUnique({
-            where: { id: dto.facilityTypeId },
-        });
+    return await this.propertyRepository.create(dto);
+  }
 
-        if (!facilityType) {
-            throw new BadRequestException('Facility Type not found');
-        }
+  async updateProperty(id: number, dto: UpdatePropertyDto) {
+    const existingProperty = await this.propertyRepository.getById(id);
 
-        const property = await this.prisma.property.create({
-            data: {
-                name: dto.name,
-                value: dto.value,
-                facilityTypeId: dto.facilityTypeId,
-            },
-        });
-
-        return property;
+    if (!existingProperty) {
+      throw new BadRequestException("Property not found");
     }
 
-    async updateProperty(id: number, dto: UpdatePropertyDto) {
-        const existingProperty = await this.prisma.property.findUnique({
-            where: { id },
-        });
+    return await this.propertyRepository.update(id, dto);
+  }
 
-        if (!existingProperty) {
-            throw new BadRequestException('Property not found');
-        }
+  async deleteProperty(id: number) {
+    const existingProperty = await this.propertyRepository.getById(id);
 
-        const updatedProperty = await this.prisma.property.update({
-            where: { id },
-            data: {
-                name: dto.name,
-                value: dto.value,
-            },
-        });
-
-        return updatedProperty;
+    if (!existingProperty) {
+      throw new BadRequestException("Property not found");
     }
 
-    async deleteProperty(id: number) {
-        const existingProperty = await this.prisma.property.findUnique({
-            where: { id },
-        });
+    await this.propertyRepository.delete(id);
 
-        if (!existingProperty) {
-            throw new BadRequestException('Property not found');
-        }
-
-        await this.prisma.property.delete({
-            where: { id },
-        });
-
-        return { message: 'Property successfully deleted' };
-    }
+    return { message: "Property successfully deleted" };
+  }
 }

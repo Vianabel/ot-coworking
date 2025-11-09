@@ -7,52 +7,64 @@ import {
   ParseIntPipe,
   Post,
   Put,
-  UseGuards,
   UsePipes,
-  ValidationPipe
-} from '@nestjs/common';
-import { PropertyService } from './property.service';
-import { IsAdminGuard } from '../admin/is-admin.guard';
-import {CreatePropertyDto, UpdatePropertyDto} from "./property.dto";
-import {ApiOperation} from "@nestjs/swagger";
+  ValidationPipe,
+} from "@nestjs/common";
+import { PropertyService } from "./property.service";
+import { CreatePropertyDto, UpdatePropertyDto } from "../dto/property.dto";
+import { ApiBody, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 
-@Controller('properties')
+@ApiTags("properties")
+@Controller("properties")
 export class PropertyController {
   constructor(private readonly propertyService: PropertyService) {}
 
-  @Get('/:id')
-  @ApiOperation({summary:'Get properties by facility type'})
-  async getPropertiesByFacilityType(@Param('id', new ParseIntPipe()) facilityTypeId: number) {
+  @Get("/:id")
+  @ApiOperation({ summary: "Получить список свойств по ID типа удобства" })
+  @ApiResponse({ status: 200, description: "Список свойств успешно получен" })
+  @ApiResponse({ status: 404, description: "Тип удобства с таким ID не найден" })
+  async getPropertiesByFacilityType(@Param("id", new ParseIntPipe()) facilityTypeId: number) {
     return this.propertyService.getPropertiesByFacilityType(facilityTypeId);
   }
 
-  @Get('/item/:id')
-  @ApiOperation({ summary: 'Get property by ID' })
-  async getPropertyById(@Param('id', new ParseIntPipe()) id: number) {
+  @Get("/item/:id")
+  @ApiOperation({ summary: "Получить свойство по ID" })
+  @ApiResponse({ status: 200, description: "Свойство успешно найдено" })
+  @ApiResponse({ status: 404, description: "Свойство с таким ID не найдено" })
+  async getPropertyById(@Param("id", new ParseIntPipe()) id: number) {
     return this.propertyService.getPropertyById(id);
   }
 
-  @Post('/')
-  @UseGuards(IsAdminGuard)
+  @Post("/")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({summary:'Add property for facility type'})
+  @ApiOperation({ summary: "Добавить новое свойство для типа удобства" })
+  @ApiBody({ type: CreatePropertyDto })
+  @ApiResponse({ status: 201, description: "Свойство успешно создано" })
+  @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
   async addProperty(@Body() dto: CreatePropertyDto) {
     return this.propertyService.addProperty(dto);
   }
 
-  @Put('/:id')
-  @UseGuards(IsAdminGuard)
+  @Put("/:id")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({summary:'Update property for facility type'})
-  async updateProperty(@Param('id', new ParseIntPipe()) id: number, @Body() dto: UpdatePropertyDto) {
+  @ApiOperation({ summary: "Обновить свойство для типа удобства по ID" })
+  @ApiBody({ type: UpdatePropertyDto })
+  @ApiResponse({ status: 200, description: "Свойство успешно обновлено" })
+  @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
+  @ApiResponse({ status: 404, description: "Свойство с таким ID не найдено" })
+  async updateProperty(
+    @Param("id", new ParseIntPipe()) id: number,
+    @Body() dto: UpdatePropertyDto,
+  ) {
     return this.propertyService.updateProperty(id, dto);
   }
 
-  @Delete('/:id')
-  @UseGuards(IsAdminGuard)
+  @Delete("/:id")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({summary:'Delete property from facility type'})
-  async deleteProperty(@Param('id', new ParseIntPipe()) id: number) {
+  @ApiOperation({ summary: "Удалить свойство из типа удобства по ID" })
+  @ApiResponse({ status: 200, description: "Свойство успешно удалено" })
+  @ApiResponse({ status: 404, description: "Свойство с таким ID не найдено" })
+  async deleteProperty(@Param("id", new ParseIntPipe()) id: number) {
     return this.propertyService.deleteProperty(id);
   }
 }

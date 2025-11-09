@@ -1,149 +1,118 @@
-import {BadRequestException, Injectable} from '@nestjs/common';
-import {FeedbackDto} from "./feedback.dto";
-import {PrismaService} from "../prisma.service";
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { FeedbackDto } from "../dto/feedback.dto";
+import { PrismaService } from "../prisma.service";
+import { FeedbackRepository } from "../repositories/feedback.repository";
+import { UserRepository } from "../repositories/user.repository";
+import { RentalRepository } from "../repositories/rental.repository";
 
 @Injectable()
 export class FeedbackService {
-    constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private feedbackRepository: FeedbackRepository,
+    private userRepository: UserRepository,
+    private rentalRepository: RentalRepository,
+  ) {}
 
-    async createFeedback(roleId: string, dto: FeedbackDto, coworkingId: number) {
-        console.log(roleId)
-        const client = await this.prisma.client.findUnique({
-            where: { id:roleId },
-        });
+  async createFeedback(roleId: string, dto: FeedbackDto, coworkingId: number) {
+    const client = await this.userRepository.findUserById(roleId);
 
-        console.log(client)
-
-        if (!client) {
-            throw new BadRequestException('Client not found');
-        }
-
-        const rentalRecord = await this.prisma.rentalRecord.findFirst({
-            where: {
-                clientId: roleId,
-                coworkingId: coworkingId,
-                status: 'completed',
-            },
-        });
-
-        if(!rentalRecord){
-            throw new BadRequestException('Запись об аренде не найдена')
-        }
-
-        const rentalDate = new Date(rentalRecord.date_of_rent);
-        const today = new Date();
-
-        const rentalDateOnly = new Date(rentalDate.getFullYear(), rentalDate.getMonth(), rentalDate.getDate());
-        const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-
-        if (rentalDateOnly <= todayOnly) {
-            throw new BadRequestException('Вы можете оставить отзыв на следующий день после аренды')
-        }
-
-        if (!rentalRecord) {
-            throw new BadRequestException('Вы можете оставить отзыв только если вы арендовали данный коворкинг');
-        }
-
-        const existingFeedback = await this.prisma.feedback.findFirst({
-            where: {
-                coworkingId:coworkingId,
-                clientId: roleId,
-            },
-        })
-
-        if(existingFeedback){
-            throw new BadRequestException('Вы можете оставить только 1 отзыв на коворкинг')
-        }
-
-        const feedback = await this.prisma.feedback.create({
-            data: {
-                clientId: roleId,
-                coworkingId: coworkingId,
-                feedbackText: dto.feedbackText,
-                rating: dto.rating,
-            },
-        });
-
-        return feedback;
+    if (!client) {
+      throw new BadRequestException("Client not found");
     }
 
-    async updateFeedback(feedbackId: number, roleId: string, dto: FeedbackDto) {
-        const client = await this.prisma.client.findUnique({
-            where: { id:roleId },
-        });
+    const rentalRecord = await this.rentalRepository.getCompletedByUserAndCoworking(
+      roleId,
+      coworkingId,
+    );
 
-        if (!client) {
-            throw new BadRequestException('Client not found');
-        }
-
-        const feedback = await this.prisma.feedback.findUnique({
-            where: { id: feedbackId },
-        });
-
-        if (!feedback || feedback.clientId !== roleId) {
-            throw new BadRequestException('You can only edit your own feedback.');
-        }
-
-        const updatedFeedback = await this.prisma.feedback.update({
-            where: { id: feedbackId },
-            data: {
-                feedbackText: dto.feedbackText,
-                rating: dto.rating,
-            },
-        });
-
-        return updatedFeedback;
+    if (!rentalRecord) {
+      throw new BadRequestException("Запись об аренде не найдена");
     }
 
-    async getFeedbacksByCoworking(coworkingId: number, page: number = 1, limit: number = 10) {
-        const skip = (page - 1) * limit;
-        const [feedbacks, total] = await Promise.all([
-            this.prisma.feedback.findMany({
-                where: { coworkingId },
-                orderBy: { dateOfFeedback: 'desc' },
-                skip,
-                take: limit,
-                include: {
-                    Client: {
-                        select: {
-                            firstName: true
-                        }
-                    }
-                }
-            }),
-            this.prisma.feedback.count({ where: { coworkingId } })
-        ]);
+    const rentalDate = new Date(rentalRecord.date_of_rent);
+    const today = new Date();
 
-        console.log(feedbacks)
+    const rentalDateOnly = new Date(
+      rentalDate.getFullYear(),
+      rentalDate.getMonth(),
+      rentalDate.getDate(),
+    );
+    const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
-        return {
-            data: feedbacks.map(feedback => ({
-                id: feedback.id,
-                feedbackText: feedback.feedbackText,
-                rating: feedback.rating,
-                dateOfFeedback: feedback.dateOfFeedback,
-                clientId: feedback.clientId,
-                firstName: feedback.Client?.firstName || 'Аноним'
-            })),
-            total,
-            page,
-            totalPages: Math.ceil(total / limit),
-        };
+    if (rentalDateOnly <= todayOnly) {
+      throw new BadRequestException("Вы можете оставить отзыв на следующий день после аренды");
     }
 
-    async deleteFeedback(feedbackId: number, roleId: string) {
-        const feedback = await this.prisma.feedback.findUnique({
-            where: { id: feedbackId },
-        });
-
-        if (!feedback || feedback.clientId !== roleId) {
-            throw new BadRequestException('You can only delete your own feedback.');
-        }
-
-        await this.prisma.feedback.delete({
-            where: { id: feedbackId },
-        });
-
-        return { message: 'Feedback successfully deleted' };
+    if (!rentalRecord) {
+      throw new BadRequestException(
+        "Вы можете оставить отзыв только если вы арендовали данный коворкинг",
+      );
     }
+
+    const existingFeedback = await this.feedbackRepository.getByUserAndCoworking(
+      roleId,
+      coworkingId,
+    );
+
+    if (existingFeedback) {
+      throw new BadRequestException("Вы можете оставить только 1 отзыв на коворкинг");
+    }
+
+    return await this.feedbackRepository.create(roleId, coworkingId, dto.feedbackText, dto.rating);
+  }
+
+  async updateFeedback(feedbackId: number, roleId: string, dto: FeedbackDto) {
+    const client = await this.userRepository.findUserById(roleId);
+
+    if (!client) {
+      throw new BadRequestException("Client not found");
+    }
+
+    const feedback = await this.feedbackRepository.getFeedbackById(feedbackId);
+
+    if (!feedback || feedback.userId !== roleId) {
+      throw new BadRequestException("You can only edit your own feedback.");
+    }
+
+    return await this.feedbackRepository.update(feedbackId, dto.feedbackText, dto.rating);
+  }
+
+  async getFeedbacksByCoworking(coworkingId: number, page: number = 1, limit: number = 10) {
+    if (isNaN(page) || page < 1) page = 1;
+    if (isNaN(limit) || limit < 1) limit = 10;
+
+    const skip = (page - 1) * limit;
+    const { feedbacks, total } = await this.feedbackRepository.getWithPagination(
+      coworkingId,
+      skip,
+      limit,
+    );
+
+    return {
+      data: feedbacks.map((feedback) => ({
+        id: feedback.id,
+        feedbackText: feedback.feedbackText,
+        rating: feedback.rating,
+        dateOfFeedback: feedback.dateOfFeedback,
+        userId: feedback.userId,
+        name: feedback.User?.email || "Аноним",
+      })),
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  async deleteFeedback(feedbackId: number, roleId: string) {
+    const feedback = await this.feedbackRepository.getFeedbackById(feedbackId);
+
+    if (!feedback || feedback.userId !== roleId) {
+      throw new BadRequestException("You can only delete your own feedback.");
+    }
+
+    await this.feedbackRepository.deleteFeedback(feedbackId);
+
+    return { message: "Feedback successfully deleted" };
+  }
 }

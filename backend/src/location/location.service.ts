@@ -1,163 +1,103 @@
-import {BadRequestException, Injectable, NotFoundException} from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
-import { CreateLocationDto, UpdateLocationDto } from './location.dto';
-import axios from "axios";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { PrismaService } from "../prisma.service";
+import { CreateLocationDto, UpdateLocationDto } from "../dto/location.dto";
+import { LocationRepository } from "../repositories/location.repository";
+import { CoworkingRepository } from "../repositories/coworking.repository";
 
 @Injectable()
 export class LocationService {
-    constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private locationRepository: LocationRepository,
+    private coworkingRepository: CoworkingRepository,
+  ) {}
 
-    async getAllLocations(page: number = 1, limit: number = 8) {
-        const skip = (page - 1) * limit;
-        const take = limit;
+  async getAllLocations(page: number = 1, limit: number = 8) {
+    const skip = (page - 1) * limit;
+    const take = limit;
 
-        const [locations, totalCount] = await Promise.all([
-            this.prisma.location.findMany({
-                skip,
-                take,
-            }),
-            this.prisma.location.count()
-        ]);
+    const { locations, totalCount } = await this.locationRepository.getWithPagination(skip, take);
 
-        return {
-            data: locations,
-            total: totalCount,
-            page,
-            totalPages: Math.ceil(totalCount / limit),
-        };
+    return {
+      data: locations,
+      total: totalCount,
+      page,
+      totalPages: Math.ceil(totalCount / limit),
+    };
+  }
+
+  async getAllLocationsWithoutPagination() {
+    return this.locationRepository.getAll();
+  }
+
+  async getLocationById(id: number) {
+    const location = await this.locationRepository.getById(id);
+
+    if (!location) {
+      throw new BadRequestException("Location not found");
     }
 
-    async getAllLocationsWithoutPagination() {
-        return this.prisma.location.findMany();
+    return location;
+  }
+
+  async getFreeLocations(coworkingId: number) {
+    const freeLocations = await this.locationRepository.getFree();
+
+    const currentCoworking = await this.coworkingRepository.getByIdWithLocation(coworkingId);
+
+    if (!currentCoworking) {
+      throw new NotFoundException("Coworking not found");
     }
 
-    async getLocationById(id: number) {
-        const location = await this.prisma.location.findUnique({
-            where: { id },
-        });
+    const currentLocation = currentCoworking.Location;
 
-        if (!location) {
-            throw new BadRequestException('Location not found');
-        }
-
-        return location;
+    const isCurrentLocationFree = freeLocations.some((loc) => loc.id === currentLocation.id);
+    if (isCurrentLocationFree) {
+      return freeLocations;
     }
 
-    async getFreeLocations(coworkingId: number) {
-        const freeLocations = await this.prisma.location.findMany({
-            where: {
-                Coworking: null
-            }
-        });
+    return [...freeLocations, currentLocation];
+  }
 
-        const currentCoworking = await this.prisma.coworking.findUnique({
-            where: { id: coworkingId },
-            include: { Location: true }
-        });
+  async getFreeLocationsForNew() {
+    return this.locationRepository.getFree();
+  }
 
-        if (!currentCoworking) {
-            throw new NotFoundException('Coworking not found');
-        }
+  async addLocation(dto: CreateLocationDto) {
+    const existingLocation = await this.locationRepository.findByParams(dto);
 
-        const currentLocation = currentCoworking.Location;
-
-        const isCurrentLocationFree = freeLocations.some(loc => loc.id === currentLocation.id);
-        if (isCurrentLocationFree) {
-            return freeLocations;
-        }
-
-        return [...freeLocations, currentLocation];
+    if (existingLocation) {
+      throw new BadRequestException("Location with this address already exists");
     }
 
-    async getFreeLocationsForNew(){
-        const freeLocations = await this.prisma.location.findMany({
-            where: {
-                Coworking: null
-            }
-        });
-        return freeLocations;
+    return this.locationRepository.create(dto);
+  }
+
+  async updateLocation(id: number, dto: UpdateLocationDto) {
+    const existingLocation = await this.locationRepository.getById(id);
+
+    if (!existingLocation) {
+      throw new BadRequestException("Location not found");
     }
 
-    async addLocation(dto: CreateLocationDto) {
-        try{
-            const existingLocation = await this.prisma.location.findFirst({
-                where: {
-                    AND: [
-                        { country: dto.country },
-                        { city: dto.city },
-                        { street: dto.street },
-                        { latitude: dto.latitude },
-                        { longitude: dto.longitude },
-                    ]
-                }
-            });
+    const duplicateLocation = await this.locationRepository.findByParams(dto);
 
-            if (existingLocation) {
-                throw new BadRequestException('Location with this address already exists');
-            }
-
-            return this.prisma.location.create({
-                data: dto
-            });
-        }
-        catch (error) {
-            console.error('Location creation error:', error);
-            throw error;
-        }
+    if (duplicateLocation && duplicateLocation.id !== id) {
+      throw new BadRequestException("Location with this address already exists");
     }
 
-    async updateLocation(id: number, dto: UpdateLocationDto) {
-        try{
-            const existingLocation = await this.prisma.location.findUnique({
-                where: { id },
-            });
+    return await this.locationRepository.update(id, dto);
+  }
 
-            if (!existingLocation) {
-                throw new BadRequestException('Location not found');
-            }
+  async deleteLocation(id: number) {
+    const existingLocation = await this.locationRepository.getById(id);
 
-            const duplicateLocation = await this.prisma.location.findFirst({
-                where: {
-                    AND: [
-                        { country: dto.country },
-                        { city: dto.city },
-                        { street: dto.street },
-                        { latitude: dto.latitude },
-                        { longitude: dto.longitude },
-                    ]
-                }
-            });
-
-            if (duplicateLocation && duplicateLocation.id !== id) {
-                throw new BadRequestException('Location with this address already exists');
-            }
-
-            const updatedLocation = await this.prisma.location.update({
-                where: { id },
-                data : dto,
-            });
-
-            return updatedLocation;
-        }
-        catch (error) {
-            console.error('Location creation error:', error);
-            throw error;
-        }
+    if (!existingLocation) {
+      throw new BadRequestException("Location not found");
     }
 
-    async deleteLocation(id: number) {
-        const existingLocation = await this.prisma.location.findUnique({
-            where: { id },
-        });
+    await this.locationRepository.delete(id);
 
-        if (!existingLocation) {
-            throw new BadRequestException('Location not found');
-        }
-
-        await this.prisma.location.delete({
-            where: { id },
-        });
-
-        return { message: 'Location successfully deleted' };
-    }
+    return { message: "Location successfully deleted" };
+  }
 }

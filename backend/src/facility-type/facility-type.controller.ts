@@ -7,85 +7,104 @@ import {
   ParseIntPipe,
   Post,
   Put,
-  UseGuards,
   UsePipes,
-  ValidationPipe
-} from '@nestjs/common';
-import { FacilityTypeService } from './facility-type.service';
-import { IsAdminGuard } from '../admin/is-admin.guard';
+  ValidationPipe,
+} from "@nestjs/common";
+import { FacilityTypeService } from "./facility-type.service";
 import {
-  AddCoworkingFacilityTypesDto, AddFacilityToCoworkingDto,
+  AddFacilityToCoworkingDto,
   CreateFacilityTypeDto,
-  UpdateCoworkingFacilityTypesDto, UpdateFacilityQuantityDto,
-  UpdateFacilityTypeDto
-} from './facility-type.dto';
-import {ApiOperation} from "@nestjs/swagger";
+  UpdateFacilityQuantityDto,
+  UpdateFacilityTypeDto,
+} from "../dto/facility-type.dto";
+import { ApiBody, ApiOperation, ApiResponse } from "@nestjs/swagger";
 
-@Controller('facility-types')
+@Controller("facility-types")
 export class FacilityTypeController {
   constructor(private readonly facilityTypeService: FacilityTypeService) {}
 
-  @Get('/')
-  @ApiOperation({summary:"Get all facilities types"})
+  @Get("/")
+  @ApiOperation({ summary: "Получить все типы удобств" })
+  @ApiResponse({ status: 200, description: "Список типов удобств успешно получен" })
   async getAllFacilityTypes() {
     return this.facilityTypeService.getAllFacilityTypes();
   }
 
-  @Get('/:id')
-  @ApiOperation({summary:"Get all facilities types"})
-  async getFacilityTypeById(@Param('id', new ParseIntPipe()) id: number) {
+  @Get("/:id")
+  @ApiOperation({ summary: "Получить тип удобства по ID" })
+  @ApiResponse({ status: 200, description: "Тип удобства найден" })
+  @ApiResponse({ status: 404, description: "Тип удобства с таким ID не найден" })
+  async getFacilityTypeById(@Param("id", new ParseIntPipe()) id: number) {
     return this.facilityTypeService.getFacilityTypeById(id);
   }
 
-  @Post('/')
-  @UseGuards(IsAdminGuard)
+  @Post("/")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({summary:"Add facility type"})
+  @ApiOperation({ summary: "Добавить новый тип удобства" })
+  @ApiBody({ type: CreateFacilityTypeDto })
+  @ApiResponse({ status: 201, description: "Тип удобства успешно создан" })
+  @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
   async addFacilityType(@Body() dto: CreateFacilityTypeDto) {
     return this.facilityTypeService.addFacilityType(dto);
   }
 
-  @Put('/:id')
-  @UseGuards(IsAdminGuard)
+  @Put("/:id")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({summary:"Update facility type by id"})
-  async updateFacilityType(@Param('id', new ParseIntPipe()) id: number, @Body() dto: UpdateFacilityTypeDto) {
+  @ApiOperation({ summary: "Обновить тип удобства по ID" })
+  @ApiBody({ type: UpdateFacilityTypeDto })
+  @ApiResponse({ status: 200, description: "Тип удобства успешно обновлён" })
+  @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
+  @ApiResponse({ status: 404, description: "Тип удобства с таким ID не найден" })
+  async updateFacilityType(
+    @Param("id", new ParseIntPipe()) id: number,
+    @Body() dto: UpdateFacilityTypeDto,
+  ) {
     return this.facilityTypeService.updateFacilityType(id, dto);
   }
 
-  @Delete('/:id')
-  @UseGuards(IsAdminGuard)
-  @ApiOperation({summary:"Delete facility type by id"})
-  async deleteFacilityType(@Param('id', new ParseIntPipe()) id: number) {
+  @Delete("/:id")
+  @ApiOperation({ summary: "Удалить тип удобства по ID" })
+  @ApiResponse({ status: 200, description: "Тип удобства успешно удалён" })
+  @ApiResponse({ status: 404, description: "Тип удобства с таким ID не найден" })
+  async deleteFacilityType(@Param("id", new ParseIntPipe()) id: number) {
     return this.facilityTypeService.deleteFacilityType(id);
   }
 
-  @Get('/coworking/:id')
-  getByCoworkingId(@Param('id', ParseIntPipe) id: number) {
+  @Get("/coworking/:id")
+  @ApiOperation({ summary: "Получить типы удобств по ID коворкинга" })
+  @ApiResponse({ status: 200, description: "Список типов удобств для коворкинга успешно получен" })
+  getByCoworkingId(@Param("id", ParseIntPipe) id: number) {
     return this.facilityTypeService.getFacilityTypesByCoworkingId(id);
   }
 
-  @Post('/coworking')
-  @UseGuards(IsAdminGuard)
+  @Post("/coworking")
   @UsePipes(new ValidationPipe())
+  @ApiOperation({ summary: "Добавить тип удобства к коворкингу" })
+  @ApiBody({ type: AddFacilityToCoworkingDto })
+  @ApiResponse({ status: 201, description: "Тип удобства успешно добавлен к коворкингу" })
+  @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
   addToCoworking(@Body() dto: AddFacilityToCoworkingDto) {
     return this.facilityTypeService.addFacilityToCoworking(dto);
   }
 
-  @Put('/coworking/quantity')
-  @UseGuards(IsAdminGuard)
+  @Put("/coworking/quantity")
+  @ApiOperation({ summary: "Обновить количество удобств в коворкинге" })
+  @ApiBody({ type: UpdateFacilityQuantityDto })
+  @ApiResponse({ status: 200, description: "Количество удобств успешно обновлено" })
+  @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
   @UsePipes(new ValidationPipe())
   updateQuantity(@Body() dto: UpdateFacilityQuantityDto) {
     return this.facilityTypeService.updateFacilityQuantity(dto);
   }
 
-  @Delete('/coworking/:coworkingId/:facilityTypeId')
-  @UseGuards(IsAdminGuard)
+  @Delete("/coworking/:coworkingId/:facilityTypeId")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: "Remove facility type from coworking" })
+  @ApiOperation({ summary: "Удалить тип удобства из коворкинга" })
+  @ApiResponse({ status: 200, description: "Тип удобства успешно удалён из коворкинга" })
+  @ApiResponse({ status: 404, description: "Тип удобства или коворкинг не найден" })
   async deleteFacilityFromCoworking(
-      @Param('coworkingId', ParseIntPipe) coworkingId: number,
-      @Param('facilityTypeId', ParseIntPipe) facilityTypeId: number
+    @Param("coworkingId", ParseIntPipe) coworkingId: number,
+    @Param("facilityTypeId", ParseIntPipe) facilityTypeId: number,
   ) {
     return this.facilityTypeService.deleteFacilityFromCoworking(coworkingId, facilityTypeId);
   }
