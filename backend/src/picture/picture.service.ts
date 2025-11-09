@@ -24,13 +24,13 @@ export class PictureService {
     const existingCoworking = await this.coworkingRepository.getById(dto.coworkingId);
 
     if (!existingCoworking) {
-      throw new BadRequestException("Coworking not found");
+      throw new BadRequestException("Коворкинг не найден");
     }
 
     const imageCount = await this.pictureRepository.getCountByCoworkingId(dto.coworkingId);
 
     if (imageCount >= 10) {
-      throw new BadRequestException("Coworking have 10 or above pictures");
+      throw new BadRequestException("Коворкинг имеет 10 или более изображений");
     }
 
     return this.pictureRepository.create(dto);
@@ -40,7 +40,7 @@ export class PictureService {
     const existingPicture = await this.pictureRepository.getById(id);
 
     if (!existingPicture) {
-      throw new BadRequestException("Picture not found");
+      throw new BadRequestException("Изображение не найдено");
     }
 
     return this.pictureRepository.update(id, dto);
@@ -50,11 +50,11 @@ export class PictureService {
     const existingPicture = await this.pictureRepository.getById(id);
 
     if (!existingPicture) {
-      throw new BadRequestException("Picture not found");
+      throw new BadRequestException("Изображение не найдено");
     }
 
     await this.pictureRepository.delete(id);
 
-    return { message: "Picture successfully deleted" };
+    return { message: "Изображение удалено" };
   }
 }

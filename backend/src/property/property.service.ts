@@ -16,7 +16,7 @@ export class PropertyService {
     const properties = await this.propertyRepository.getByFacilityType(facilityTypeId);
 
     if (!properties || properties.length === 0) {
-      throw new BadRequestException("No properties found for the specified Facility Type");
+      throw new BadRequestException("Не найдено свойств для указанного типа оборудования");
     }
 
     return properties;
@@ -25,7 +25,7 @@ export class PropertyService {
   async getPropertyById(id: number) {
     const property = await this.propertyRepository.getById(id);
     if (!property) {
-      throw new NotFoundException(`Property with ID ${id} not found`);
+      throw new NotFoundException(`Свойство с ID ${id} не найдено`);
     }
     return property;
   }
@@ -34,7 +34,7 @@ export class PropertyService {
     const facilityType = await this.facilityTypeRepository.getTypeById(dto.facilityTypeId);
 
     if (!facilityType) {
-      throw new BadRequestException("Facility Type not found");
+      throw new BadRequestException("Тип оборудования не найден");
     }
 
     return await this.propertyRepository.create(dto);
@@ -44,7 +44,7 @@ export class PropertyService {
     const existingProperty = await this.propertyRepository.getById(id);
 
     if (!existingProperty) {
-      throw new BadRequestException("Property not found");
+      throw new BadRequestException("Свойство не найдено");
     }
 
     return await this.propertyRepository.update(id, dto);
@@ -54,11 +54,11 @@ export class PropertyService {
     const existingProperty = await this.propertyRepository.getById(id);
 
     if (!existingProperty) {
-      throw new BadRequestException("Property not found");
+      throw new BadRequestException("Свойство не найдено");
     }
 
     await this.propertyRepository.delete(id);
 
-    return { message: "Property successfully deleted" };
+    return { message: "Свойство удалено" };
   }
 }

@@ -20,9 +20,9 @@ export class PropertyController {
   constructor(private readonly propertyService: PropertyService) {}
 
   @Get("/:id")
-  @ApiOperation({ summary: "Получить список свойств по ID типа удобства" })
+  @ApiOperation({ summary: "Получить список свойств по ID типа оборудования" })
   @ApiResponse({ status: 200, description: "Список свойств успешно получен" })
-  @ApiResponse({ status: 404, description: "Тип удобства с таким ID не найден" })
+  @ApiResponse({ status: 404, description: "Тип оборудования с таким ID не найден" })
   async getPropertiesByFacilityType(@Param("id", new ParseIntPipe()) facilityTypeId: number) {
     return this.propertyService.getPropertiesByFacilityType(facilityTypeId);
   }
@@ -37,7 +37,7 @@ export class PropertyController {
 
   @Post("/")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: "Добавить новое свойство для типа удобства" })
+  @ApiOperation({ summary: "Добавить новое свойство для типа оборудования" })
   @ApiBody({ type: CreatePropertyDto })
   @ApiResponse({ status: 201, description: "Свойство успешно создано" })
   @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
@@ -47,7 +47,7 @@ export class PropertyController {
 
   @Put("/:id")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: "Обновить свойство для типа удобства по ID" })
+  @ApiOperation({ summary: "Обновить свойство для типа оборудования по ID" })
   @ApiBody({ type: UpdatePropertyDto })
   @ApiResponse({ status: 200, description: "Свойство успешно обновлено" })
   @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
@@ -61,7 +61,7 @@ export class PropertyController {
 
   @Delete("/:id")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: "Удалить свойство из типа удобства по ID" })
+  @ApiOperation({ summary: "Удалить свойство из типа оборудования по ID" })
   @ApiResponse({ status: 200, description: "Свойство успешно удалено" })
   @ApiResponse({ status: 404, description: "Свойство с таким ID не найдено" })
   async deleteProperty(@Param("id", new ParseIntPipe()) id: number) {

@@ -22,7 +22,7 @@ export class CategoryService {
     const existingCategory = await this.categoryRepository.getCategoryByName(dto.name);
 
     if (existingCategory) {
-      throw new BadRequestException("This category already exists");
+      throw new BadRequestException("Эта категория уже существует");
     }
 
     return await this.categoryRepository.createCategory(dto.name);
@@ -32,13 +32,13 @@ export class CategoryService {
     const existingCategory = await this.categoryRepository.getCategoryById(id);
 
     if (!existingCategory) {
-      throw new BadRequestException("Category not found");
+      throw new BadRequestException("Категория не найдена");
     }
 
     const duplicateCategory = await this.categoryRepository.getCategoryByName(dto.name);
 
     if (duplicateCategory) {
-      throw new BadRequestException("This category already exists");
+      throw new BadRequestException("Эта категория уже существует");
     }
 
     return await this.categoryRepository.updateCategory(id, UpdateCategoryDto.name);
@@ -48,11 +48,11 @@ export class CategoryService {
     const existingCategory = await this.categoryRepository.getCategoryById(id);
 
     if (!existingCategory) {
-      throw new BadRequestException("Category not found");
+      throw new BadRequestException("Категория не найдена");
     }
 
     await this.categoryRepository.deleteCategory(id);
 
-    return { message: "Category successfully deleted" };
+    return { message: "Категория успешно удалена" };
   }
 }

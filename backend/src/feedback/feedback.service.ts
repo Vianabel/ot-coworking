@@ -18,7 +18,7 @@ export class FeedbackService {
     const client = await this.userRepository.findUserById(roleId);
 
     if (!client) {
-      throw new BadRequestException("Client not found");
+      throw new BadRequestException("Клиент не найден");
     }
 
     const rentalRecord = await this.rentalRepository.getCompletedByUserAndCoworking(
@@ -66,13 +66,13 @@ export class FeedbackService {
     const client = await this.userRepository.findUserById(roleId);
 
     if (!client) {
-      throw new BadRequestException("Client not found");
+      throw new BadRequestException("Клиент не найден");
     }
 
     const feedback = await this.feedbackRepository.getFeedbackById(feedbackId);
 
     if (!feedback || feedback.userId !== roleId) {
-      throw new BadRequestException("You can only edit your own feedback.");
+      throw new BadRequestException("Вы можете изменять только свои отзывы");
     }
 
     return await this.feedbackRepository.update(feedbackId, dto.feedbackText, dto.rating);
@@ -108,11 +108,11 @@ export class FeedbackService {
     const feedback = await this.feedbackRepository.getFeedbackById(feedbackId);
 
     if (!feedback || feedback.userId !== roleId) {
-      throw new BadRequestException("You can only delete your own feedback.");
+      throw new BadRequestException("Вы можете удалять только свои отзывы");
     }
 
     await this.feedbackRepository.deleteFeedback(feedbackId);
 
-    return { message: "Feedback successfully deleted" };
+    return { message: "Отзыв удалён" };
   }
 }

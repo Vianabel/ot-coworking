@@ -27,7 +27,7 @@ export class FacilityTypeService {
     const facilityCategory = await this.facilityTypeRepository.findUnique(dto.facilityCategoryId);
 
     if (!facilityCategory) {
-      throw new BadRequestException("Facility category not found");
+      throw new BadRequestException("Категория оборудования не найдена");
     }
 
     return await this.facilityTypeRepository.create(dto.facilityCategoryId);
@@ -37,7 +37,7 @@ export class FacilityTypeService {
     const existingFacilityType = await this.facilityTypeRepository.getTypeById(id);
 
     if (!existingFacilityType) {
-      throw new BadRequestException("Facility type not found");
+      throw new BadRequestException("Тип оборудования не найден");
     }
 
     return await this.facilityTypeRepository.update(id, dto.facilityCategoryId);
@@ -47,12 +47,12 @@ export class FacilityTypeService {
     const existingFacilityType = await this.facilityTypeRepository.getTypeById(id);
 
     if (!existingFacilityType) {
-      throw new BadRequestException("Facility type not found");
+      throw new BadRequestException("Тип оборудования не найден");
     }
 
     await this.facilityTypeRepository.delete(id);
 
-    return { message: "Facility type successfully deleted" };
+    return { message: "Тип оборудования удалён" };
   }
 
   async addFacilityToCoworking(dto: AddFacilityToCoworkingDto) {
@@ -74,11 +74,11 @@ export class FacilityTypeService {
     );
 
     if (!relation) {
-      throw new NotFoundException("Facility not found in coworking");
+      throw new NotFoundException("Оборудование не найдено в коворкинге");
     }
 
     await this.facilityTypeRepository.deleteToCoworking(relation.id);
 
-    return { message: "Facility removed successfully" };
+    return { message: "Оборудование удалено из коворкинга" };
   }
 }

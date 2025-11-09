@@ -34,7 +34,7 @@ export class LocationService {
     const location = await this.locationRepository.getById(id);
 
     if (!location) {
-      throw new BadRequestException("Location not found");
+      throw new BadRequestException("Адрес не найден");
     }
 
     return location;
@@ -46,7 +46,7 @@ export class LocationService {
     const currentCoworking = await this.coworkingRepository.getByIdWithLocation(coworkingId);
 
     if (!currentCoworking) {
-      throw new NotFoundException("Coworking not found");
+      throw new NotFoundException("Коворкинг не найден");
     }
 
     const currentLocation = currentCoworking.Location;
@@ -67,7 +67,7 @@ export class LocationService {
     const existingLocation = await this.locationRepository.findByParams(dto);
 
     if (existingLocation) {
-      throw new BadRequestException("Location with this address already exists");
+      throw new BadRequestException("Адрес с такими параметрами уже существует");
     }
 
     return this.locationRepository.create(dto);
@@ -77,13 +77,13 @@ export class LocationService {
     const existingLocation = await this.locationRepository.getById(id);
 
     if (!existingLocation) {
-      throw new BadRequestException("Location not found");
+      throw new BadRequestException("Адрес не найден");
     }
 
     const duplicateLocation = await this.locationRepository.findByParams(dto);
 
     if (duplicateLocation && duplicateLocation.id !== id) {
-      throw new BadRequestException("Location with this address already exists");
+      throw new BadRequestException("Адрес с такими параметрами уже существует");
     }
 
     return await this.locationRepository.update(id, dto);
@@ -93,11 +93,11 @@ export class LocationService {
     const existingLocation = await this.locationRepository.getById(id);
 
     if (!existingLocation) {
-      throw new BadRequestException("Location not found");
+      throw new BadRequestException("Адрес не найден");
     }
 
     await this.locationRepository.delete(id);
 
-    return { message: "Location successfully deleted" };
+    return { message: "Адрес удалён" };
   }
 }

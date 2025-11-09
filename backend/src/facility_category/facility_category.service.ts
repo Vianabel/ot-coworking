@@ -22,7 +22,7 @@ export class FacilityCategoryService {
     const existingCategory = await this.facilityCategoryRepository.getCategoriesByName(dto.name);
 
     if (existingCategory) {
-      throw new BadRequestException("This facility category already exists");
+      throw new BadRequestException("Категория оборудования уже существует");
     }
 
     return await this.facilityCategoryRepository.create(dto.name);
@@ -32,13 +32,13 @@ export class FacilityCategoryService {
     const existingCategory = await this.facilityCategoryRepository.getCategoryById(id);
 
     if (!existingCategory) {
-      throw new BadRequestException("Facility category not found");
+      throw new BadRequestException("Категория оборудования не найдена");
     }
 
     const duplicateCategory = await this.facilityCategoryRepository.getCategoriesByName(dto.name);
 
     if (duplicateCategory) {
-      throw new BadRequestException("A facility category with this name already exists");
+      throw new BadRequestException("Категория оборудования с таким именем существует");
     }
 
     return await this.facilityCategoryRepository.update(id, dto.name);

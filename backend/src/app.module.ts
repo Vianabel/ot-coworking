@@ -56,8 +56,28 @@ export class AppModule implements NestModule {
         { path: "users/registration", method: RequestMethod.POST },
         { path: "users/login", method: RequestMethod.POST },
         { path: "users/refresh", method: RequestMethod.GET },
-        { path: "users/activate/*", method: RequestMethod.GET },
+        { path: "users/activate/:link", method: RequestMethod.GET },
+        { path: "coworkings/", method: RequestMethod.GET },
         { path: "coworkings/all", method: RequestMethod.GET },
+        { path: "coworkings/filter", method: RequestMethod.GET },
+        { path: "coworkings/:id", method: RequestMethod.GET },
+        { path: "categories/", method: RequestMethod.GET },
+        { path: "categories/:id", method: RequestMethod.GET },
+        { path: "facility-types/", method: RequestMethod.GET },
+        { path: "facility-types/:id", method: RequestMethod.GET },
+        { path: "facility-types/coworking/:id", method: RequestMethod.GET },
+        { path: "facility-categories/", method: RequestMethod.GET },
+        { path: "facility-categories/:id", method: RequestMethod.GET },
+        { path: "feedback/coworking/:id", method: RequestMethod.GET },
+        { path: "locations/", method: RequestMethod.GET },
+        { path: "locations/all", method: RequestMethod.GET },
+        { path: "locations/free/:coworkingId", method: RequestMethod.GET },
+        { path: "locations/free-new", method: RequestMethod.GET },
+        { path: "locations/:id", method: RequestMethod.GET },
+        { path: "pictures/:id", method: RequestMethod.GET },
+        { path: "pictures/by-id/:id", method: RequestMethod.GET },
+        { path: "properties/:id", method: RequestMethod.GET },
+        { path: "properties/item/:id", method: RequestMethod.GET },
       )
       .forRoutes({ path: "*", method: RequestMethod.ALL });
     consumer.apply(authMiddleware([Role.administrator])).forRoutes(
@@ -76,26 +96,22 @@ export class AppModule implements NestModule {
       { path: "facility-types/", method: RequestMethod.POST },
       { path: "facility-types/:id", method: RequestMethod.PUT },
       { path: "facility-types/:id", method: RequestMethod.DELETE },
+      { path: "facility-types/coworking", method: RequestMethod.POST },
+      { path: "facility-types/coworking/quantity", method: RequestMethod.PUT },
+      {
+        path: "facility-types/coworking/:coworkingId/:facilityTypeId",
+        method: RequestMethod.DELETE,
+      },
       { path: "facility-categories/", method: RequestMethod.POST },
       { path: "facility-categories/:id", method: RequestMethod.PUT },
       { path: "facility-categories/:id", method: RequestMethod.DELETE },
       { path: "properties/", method: RequestMethod.POST },
       { path: "properties/:id", method: RequestMethod.PUT },
       { path: "properties/:id", method: RequestMethod.DELETE },
-      { path: "facility-types/coworking", method: RequestMethod.POST },
-      {
-        path: "facility-types/coworking/quantity",
-        method: RequestMethod.PUT,
-      },
-      {
-        path: "facility-types/coworking/:coworkingId/:facilityTypeId",
-        method: RequestMethod.DELETE,
-      },
       { path: "locations/", method: RequestMethod.POST },
       { path: "locations/:id", method: RequestMethod.PUT },
       { path: "locations/:id", method: RequestMethod.DELETE },
       { path: "users/logout", method: RequestMethod.POST },
-      { path: "users/refresh-token", method: RequestMethod.POST },
       { path: "profiles/edit", method: RequestMethod.PATCH },
       { path: "payments/", method: RequestMethod.GET },
       { path: "payments/:id", method: RequestMethod.POST },
@@ -105,5 +121,17 @@ export class AppModule implements NestModule {
       { path: "feedback/:id", method: RequestMethod.DELETE },
       { path: "feedback/coworking/:id", method: RequestMethod.GET },
     );
+    consumer
+      .apply(authMiddleware([Role.user]))
+      .forRoutes(
+        { path: "profiles/", method: RequestMethod.GET },
+        { path: "profiles/edit", method: RequestMethod.PATCH },
+        { path: "feedback/:id", method: RequestMethod.POST },
+        { path: "payments/:id", method: RequestMethod.POST },
+        { path: "payments/:id/cancel", method: RequestMethod.PATCH },
+        { path: "payments/availability/:id", method: RequestMethod.GET },
+        { path: "payments/:id/receipt", method: RequestMethod.GET },
+        { path: "users/logout", method: RequestMethod.POST },
+      );
   }
 }

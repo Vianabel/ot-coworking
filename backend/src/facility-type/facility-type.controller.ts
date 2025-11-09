@@ -24,25 +24,25 @@ export class FacilityTypeController {
   constructor(private readonly facilityTypeService: FacilityTypeService) {}
 
   @Get("/")
-  @ApiOperation({ summary: "Получить все типы удобств" })
-  @ApiResponse({ status: 200, description: "Список типов удобств успешно получен" })
+  @ApiOperation({ summary: "Получить все типы оборудования" })
+  @ApiResponse({ status: 200, description: "Список типов оборудования успешно получен" })
   async getAllFacilityTypes() {
     return this.facilityTypeService.getAllFacilityTypes();
   }
 
   @Get("/:id")
-  @ApiOperation({ summary: "Получить тип удобства по ID" })
-  @ApiResponse({ status: 200, description: "Тип удобства найден" })
-  @ApiResponse({ status: 404, description: "Тип удобства с таким ID не найден" })
+  @ApiOperation({ summary: "Получить тип оборудования по ID" })
+  @ApiResponse({ status: 200, description: "Тип оборудования найден" })
+  @ApiResponse({ status: 404, description: "Тип оборудования с таким ID не найден" })
   async getFacilityTypeById(@Param("id", new ParseIntPipe()) id: number) {
     return this.facilityTypeService.getFacilityTypeById(id);
   }
 
   @Post("/")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: "Добавить новый тип удобства" })
+  @ApiOperation({ summary: "Добавить новый тип оборудования" })
   @ApiBody({ type: CreateFacilityTypeDto })
-  @ApiResponse({ status: 201, description: "Тип удобства успешно создан" })
+  @ApiResponse({ status: 201, description: "Тип оборудования успешно создан" })
   @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
   async addFacilityType(@Body() dto: CreateFacilityTypeDto) {
     return this.facilityTypeService.addFacilityType(dto);
@@ -50,11 +50,11 @@ export class FacilityTypeController {
 
   @Put("/:id")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: "Обновить тип удобства по ID" })
+  @ApiOperation({ summary: "Обновить тип оборудования по ID" })
   @ApiBody({ type: UpdateFacilityTypeDto })
-  @ApiResponse({ status: 200, description: "Тип удобства успешно обновлён" })
+  @ApiResponse({ status: 200, description: "Тип оборудования успешно обновлён" })
   @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
-  @ApiResponse({ status: 404, description: "Тип удобства с таким ID не найден" })
+  @ApiResponse({ status: 404, description: "Тип оборудования с таким ID не найден" })
   async updateFacilityType(
     @Param("id", new ParseIntPipe()) id: number,
     @Body() dto: UpdateFacilityTypeDto,
@@ -63,34 +63,37 @@ export class FacilityTypeController {
   }
 
   @Delete("/:id")
-  @ApiOperation({ summary: "Удалить тип удобства по ID" })
-  @ApiResponse({ status: 200, description: "Тип удобства успешно удалён" })
-  @ApiResponse({ status: 404, description: "Тип удобства с таким ID не найден" })
+  @ApiOperation({ summary: "Удалить тип оборудования по ID" })
+  @ApiResponse({ status: 200, description: "Тип оборудования успешно удалён" })
+  @ApiResponse({ status: 404, description: "Тип оборудования с таким ID не найден" })
   async deleteFacilityType(@Param("id", new ParseIntPipe()) id: number) {
     return this.facilityTypeService.deleteFacilityType(id);
   }
 
   @Get("/coworking/:id")
-  @ApiOperation({ summary: "Получить типы удобств по ID коворкинга" })
-  @ApiResponse({ status: 200, description: "Список типов удобств для коворкинга успешно получен" })
+  @ApiOperation({ summary: "Получить типы оборудования по ID коворкинга" })
+  @ApiResponse({
+    status: 200,
+    description: "Список типов оборудования для коворкинга успешно получен",
+  })
   getByCoworkingId(@Param("id", ParseIntPipe) id: number) {
     return this.facilityTypeService.getFacilityTypesByCoworkingId(id);
   }
 
   @Post("/coworking")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: "Добавить тип удобства к коворкингу" })
+  @ApiOperation({ summary: "Добавить тип оборудования к коворкингу" })
   @ApiBody({ type: AddFacilityToCoworkingDto })
-  @ApiResponse({ status: 201, description: "Тип удобства успешно добавлен к коворкингу" })
+  @ApiResponse({ status: 201, description: "Тип оборудования успешно добавлен к коворкингу" })
   @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
   addToCoworking(@Body() dto: AddFacilityToCoworkingDto) {
     return this.facilityTypeService.addFacilityToCoworking(dto);
   }
 
   @Put("/coworking/quantity")
-  @ApiOperation({ summary: "Обновить количество удобств в коворкинге" })
+  @ApiOperation({ summary: "Обновить количество оборудования в коворкинге" })
   @ApiBody({ type: UpdateFacilityQuantityDto })
-  @ApiResponse({ status: 200, description: "Количество удобств успешно обновлено" })
+  @ApiResponse({ status: 200, description: "Количество оборудования успешно обновлено" })
   @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
   @UsePipes(new ValidationPipe())
   updateQuantity(@Body() dto: UpdateFacilityQuantityDto) {
@@ -99,9 +102,9 @@ export class FacilityTypeController {
 
   @Delete("/coworking/:coworkingId/:facilityTypeId")
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: "Удалить тип удобства из коворкинга" })
-  @ApiResponse({ status: 200, description: "Тип удобства успешно удалён из коворкинга" })
-  @ApiResponse({ status: 404, description: "Тип удобства или коворкинг не найден" })
+  @ApiOperation({ summary: "Удалить тип оборудования из коворкинга" })
+  @ApiResponse({ status: 200, description: "Тип оборудования успешно удалён из коворкинга" })
+  @ApiResponse({ status: 404, description: "Тип оборудования или коворкинг не найден" })
   async deleteFacilityFromCoworking(
     @Param("coworkingId", ParseIntPipe) coworkingId: number,
     @Param("facilityTypeId", ParseIntPipe) facilityTypeId: number,
