@@ -1,26 +1,28 @@
-import { NestFactory } from "@nestjs/core";
-import { AppModule } from "./app.module";
-import { BadRequestException, ValidationPipe } from "@nestjs/common";
-import * as dotenv from "dotenv";
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import { NestExpressApplication } from "@nestjs/platform-express";
-import { join } from "path";
-import * as cookieParser from "cookie-parser";
-import { HttpExceptionFilter } from "./filters/http-exception.filter";
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import * as dotenv from 'dotenv';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { join } from 'path';
+import * as cookieParser from 'cookie-parser';
+import { HttpExceptionFilter } from './filters/http-exception.filter';
 
 dotenv.config();
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  app.useStaticAssets(join(__dirname, "..", "uploads"), {
-    prefix: "/uploads/",
+  app.useStaticAssets(join(__dirname, '..', 'uploads'), {
+    prefix: '/uploads/',
   });
 
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+
   app.enableCors({
-    origin: "*",
-    methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
-    allowedHeaders: "Content-Type, Authorization",
+    origin: frontendUrl,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    allowedHeaders: 'Content-Type, Authorization',
     credentials: true,
   });
 
@@ -33,13 +35,13 @@ async function bootstrap() {
   );
 
   const config = new DocumentBuilder()
-    .setTitle("Coworking OpenAPI")
-    .setDescription("API documentation for coworking platform")
-    .setVersion("2.0")
+    .setTitle('Coworking OpenAPI')
+    .setDescription('API documentation for coworking platform')
+    .setVersion('2.0')
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup("api/docs", app, document);
+  SwaggerModule.setup('api/docs', app, document);
 
   app.useGlobalFilters(new HttpExceptionFilter());
   app.useGlobalPipes(
@@ -51,7 +53,7 @@ async function bootstrap() {
         }));
 
         return new BadRequestException({
-          message: "Ошибка валидации",
+          message: 'Ошибка валидации',
           errors: formattedErrors,
         });
       },

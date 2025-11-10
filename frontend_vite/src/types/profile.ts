@@ -1,7 +1,5 @@
 export interface Profile {
+    name: string;
     id: string;
-    firstName: string;
-    lastName: string;
     email: string;
-    phoneNumber: string;
 }

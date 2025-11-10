@@ -1,8 +1,8 @@
-import { Module } from "@nestjs/common";
-import { HttpModule } from "@nestjs/axios";
-import { PaymentsService } from "./payments.service";
-import { PaymentsController } from "./payments.controller";
-import { PrismaService } from "../prisma.service";
+import { Module } from '@nestjs/common';
+import { HttpModule } from '@nestjs/axios';
+import { PaymentsService } from './payments.service';
+import { PaymentsController } from './payments.controller';
+import { PrismaService } from '../prisma.service';
 
 @Module({
   imports: [HttpModule],

@@ -1,6 +1,6 @@
-import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma.service";
-import { PictureDto, UpdatePictureDto } from "../dto/picture.dto";
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+import { PictureDto, UpdatePictureDto } from '../dto/picture.dto';
 
 @Injectable()
 export class PictureRepository {

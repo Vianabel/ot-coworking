@@ -17,7 +17,7 @@ interface AdminCoworkingCardProps {
     onDelete: (id: number) => void;
 }
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
 
 const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDelete }) => {
     const navigate = useNavigate();
@@ -71,7 +71,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
     };
 
     const mainImage = pictures.length > 0
-        ? `http://localhost:3000${pictures[0].linkToPicture}`
+        ? `http://localhost:3408${pictures[0].linkToPicture}`
         : '/Image-not-found.png';
 
     return (

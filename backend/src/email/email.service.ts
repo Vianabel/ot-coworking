@@ -1,7 +1,7 @@
-import * as dotenv from "dotenv";
+import * as dotenv from 'dotenv';
 dotenv.config();
-import { Injectable } from "@nestjs/common";
-import * as nodemailer from "nodemailer";
+import { Injectable } from '@nestjs/common';
+import * as nodemailer from 'nodemailer';
 
 @Injectable()
 export class EmailService {
@@ -21,8 +21,8 @@ export class EmailService {
     await this.transporter.sendMail({
       from: process.env.SMTP_USER,
       to: userEmail,
-      subject: "Активация аккаутна на coworking " + process.env.API_URL,
-      text: "",
+      subject: 'Активация аккаутна на coworking ' + process.env.API_URL,
+      text: '',
       html: `
             <div>
                 <h1>Для активации перейдите по ссылке</h1>

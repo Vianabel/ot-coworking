@@ -4,11 +4,11 @@ import {
   ValidationArguments,
   ValidatorConstraint,
   ValidatorConstraintInterface,
-} from "class-validator";
-import { Type } from "class-transformer";
-import { ApiProperty } from "@nestjs/swagger";
+} from 'class-validator';
+import { Type } from 'class-transformer';
+import { ApiProperty } from '@nestjs/swagger';
 
-@ValidatorConstraint({ name: "isNotPastDate", async: false })
+@ValidatorConstraint({ name: 'isNotPastDate', async: false })
 export class IsNotPastDateConstraint implements ValidatorConstraintInterface {
   validate(date: Date): boolean {
     if (!(date instanceof Date)) return false;
@@ -16,7 +16,7 @@ export class IsNotPastDateConstraint implements ValidatorConstraintInterface {
   }
 }
 
-@ValidatorConstraint({ name: "isAfter", async: false })
+@ValidatorConstraint({ name: 'isAfter', async: false })
 export class IsAfterConstraint implements ValidatorConstraintInterface {
   validate(value: Date, args: ValidationArguments) {
     const [relatedPropertyName] = args.constraints;
@@ -40,18 +40,18 @@ export class CreatePaymentDto {
   // @ApiProperty({ example: '2025-03-25T10:00:00.000Z' })
   // timeEnd: Date;
 
-  @IsDate({ message: "Дата аренды должна быть корректной датой" })
+  @IsDate({ message: 'Дата аренды должна быть корректной датой' })
   @Type(() => Date)
-  @ApiProperty({ example: "2025-03-25T00:00:00.000Z" })
+  @ApiProperty({ example: '2025-03-25T00:00:00.000Z' })
   dateOfRent: Date;
 
-  @IsDate({ message: "Время начала аренды должно быть корректной датой" })
+  @IsDate({ message: 'Время начала аренды должно быть корректной датой' })
   @Type(() => Date)
-  @ApiProperty({ example: "2025-03-25T08:00:00.000Z" })
+  @ApiProperty({ example: '2025-03-25T08:00:00.000Z' })
   timeStart: Date;
 
-  @IsDate({ message: "Время окончания аренды должно быть корректной датой" })
+  @IsDate({ message: 'Время окончания аренды должно быть корректной датой' })
   @Type(() => Date)
-  @ApiProperty({ example: "2025-03-25T10:00:00.000Z" })
+  @ApiProperty({ example: '2025-03-25T10:00:00.000Z' })
   timeEnd: Date;
 }

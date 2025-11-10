@@ -7,9 +7,8 @@ import { RegisterData } from '../../types/auth';
 
 export const RegisterPage = () => {
     const [registerData, setRegisterData] = useState<RegisterData>({
-        login: '',
+        email: '',
         password: '',
-        confirmPassword: '',
     });
     const [passwordError, setPasswordError] = useState('');
     const { register, error, isLoading } = useAuth();
@@ -18,11 +17,6 @@ export const RegisterPage = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // Валидация паролей
-        if (registerData.password !== registerData.confirmPassword) {
-            setPasswordError('Passwords do not match');
-            return;
-        }
         setPasswordError('');
 
         try {
@@ -49,9 +43,9 @@ export const RegisterPage = () => {
                 variant="outlined"
                 fullWidth
                 margin="normal"
-                value={registerData.login}
+                value={registerData.email}
                 onChange={(e) =>
-                    setRegisterData({ ...registerData, login: e.target.value })
+                    setRegisterData({ ...registerData, email: e.target.value })
                 }
                 required
             />
@@ -65,23 +59,6 @@ export const RegisterPage = () => {
                 onChange={(e) =>
                     setRegisterData({ ...registerData, password: e.target.value })
                 }
-                required
-            />
-            <TextField
-                label="Подтвердите пароль"
-                type="password"
-                variant="outlined"
-                fullWidth
-                margin="normal"
-                value={registerData.confirmPassword}
-                onChange={(e) =>
-                    setRegisterData({
-                        ...registerData,
-                        confirmPassword: e.target.value,
-                    })
-                }
-                error={!!passwordError}
-                helperText={passwordError}
                 required
             />
         </AuthForm>

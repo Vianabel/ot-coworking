@@ -1,15 +1,20 @@
-import { IsString, IsStrongPassword, Matches, IsEmail } from "class-validator";
-import { User } from "@prisma/client";
-import { ApiProperty } from "@nestjs/swagger";
+import { IsString, IsStrongPassword, Matches, IsEmail } from 'class-validator';
+import { User } from '@prisma/client';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateUserDto {
-  @ApiProperty({ example: "name.silv@yandex.by", description: "Email пользователя" })
-  @IsString({ message: "email должен быть строкой" })
-  @Matches(/\S/, { message: "email не должен быть пустым или состоять только из пробелов" })
+  @ApiProperty({
+    example: 'name.silv@yandex.by',
+    description: 'Email пользователя',
+  })
+  @IsString({ message: 'email должен быть строкой' })
+  @Matches(/\S/, {
+    message: 'email не должен быть пустым или состоять только из пробелов',
+  })
   @IsEmail()
   email: string;
 
-  @ApiProperty({ example: "passW123@", description: "Пароль пользователя" })
+  @ApiProperty({ example: 'passW123@', description: 'Пароль пользователя' })
   @IsStrongPassword(
     {
       minLength: 8,
@@ -20,7 +25,7 @@ export class CreateUserDto {
     },
     {
       message:
-        "пароль должен содержать минимум 8 символов, включая заглавную букву, строчную букву, цифру и специальный символ",
+        'пароль должен содержать минимум 8 символов, включая заглавную букву, строчную букву, цифру и специальный символ',
     },
   )
   password: string;
@@ -29,19 +34,22 @@ export class CreateUserDto {
 export class LoginUserDto extends CreateUserDto {}
 
 export class UserPayloadDto {
-  constructor(user: Pick<User, "id" | "email" | "googleId" | "role">) {
+  constructor(user: Pick<User, 'id' | 'email' | 'googleId' | 'role'>) {
     this.id = user.id;
     this.email = user.email;
-    this.googleId = user.googleId || "";
+    this.googleId = user.googleId || '';
     this.role = user.role;
   }
 
-  @ApiProperty({ example: "1", description: "ID пользователя" })
+  @ApiProperty({ example: '1', description: 'ID пользователя' })
   id: string;
-  @ApiProperty({ example: "user@example.com", description: "Email пользователя" })
+  @ApiProperty({
+    example: 'user@example.com',
+    description: 'Email пользователя',
+  })
   email: string;
-  @ApiProperty({ example: "googleId", description: "Google id аккаунта" })
+  @ApiProperty({ example: 'googleId', description: 'Google id аккаунта' })
   googleId?: string;
-  @ApiProperty({ example: "user", description: "Роль пользователя" })
+  @ApiProperty({ example: 'user', description: 'Роль пользователя' })
   role: string;
 }

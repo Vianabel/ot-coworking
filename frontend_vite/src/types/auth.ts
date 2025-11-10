@@ -1,10 +1,9 @@
 export type RegisterData = {
-    login: string;
+    email: string;
     password: string;
-    confirmPassword: string;
 };
 
 export type LoginData = {
-    login: string;
+    email: string;
     password: string;
 };

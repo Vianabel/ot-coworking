@@ -1,5 +1,5 @@
-import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma.service";
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
 
 @Injectable()
 export class FeedbackRepository {
@@ -24,7 +24,7 @@ export class FeedbackRepository {
     const [feedbacks, total] = await Promise.all([
       this.prisma.feedback.findMany({
         where: { coworkingId },
-        orderBy: { dateOfFeedback: "desc" },
+        orderBy: { dateOfFeedback: 'desc' },
         skip,
         take,
         include: {
@@ -39,7 +39,12 @@ export class FeedbackRepository {
     return { feedbacks, total };
   }
 
-  async create(roleId: string, coworkingId: number, feedbackText: string, rating: number) {
+  async create(
+    roleId: string,
+    coworkingId: number,
+    feedbackText: string,
+    rating: number,
+  ) {
     return this.prisma.feedback.create({
       data: {
         userId: roleId,

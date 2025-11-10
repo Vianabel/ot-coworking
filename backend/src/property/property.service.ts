@@ -1,8 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { PrismaService } from "../prisma.service";
-import { CreatePropertyDto, UpdatePropertyDto } from "../dto/property.dto";
-import { PropertyRepository } from "../repositories/property.repository";
-import { FacilityTypeRepository } from "../repositories/facility-type.repository";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+import { CreatePropertyDto, UpdatePropertyDto } from '../dto/property.dto';
+import { PropertyRepository } from '../repositories/property.repository';
+import { FacilityTypeRepository } from '../repositories/facility-type.repository';
 
 @Injectable()
 export class PropertyService {
@@ -13,10 +17,13 @@ export class PropertyService {
   ) {}
 
   async getPropertiesByFacilityType(facilityTypeId: number) {
-    const properties = await this.propertyRepository.getByFacilityType(facilityTypeId);
+    const properties =
+      await this.propertyRepository.getByFacilityType(facilityTypeId);
 
     if (!properties || properties.length === 0) {
-      throw new BadRequestException("Не найдено свойств для указанного типа оборудования");
+      throw new BadRequestException(
+        'Не найдено свойств для указанного типа оборудования',
+      );
     }
 
     return properties;
@@ -31,10 +38,12 @@ export class PropertyService {
   }
 
   async addProperty(dto: CreatePropertyDto) {
-    const facilityType = await this.facilityTypeRepository.getTypeById(dto.facilityTypeId);
+    const facilityType = await this.facilityTypeRepository.getTypeById(
+      dto.facilityTypeId,
+    );
 
     if (!facilityType) {
-      throw new BadRequestException("Тип оборудования не найден");
+      throw new BadRequestException('Тип оборудования не найден');
     }
 
     return await this.propertyRepository.create(dto);
@@ -44,7 +53,7 @@ export class PropertyService {
     const existingProperty = await this.propertyRepository.getById(id);
 
     if (!existingProperty) {
-      throw new BadRequestException("Свойство не найдено");
+      throw new BadRequestException('Свойство не найдено');
     }
 
     return await this.propertyRepository.update(id, dto);
@@ -54,11 +63,11 @@ export class PropertyService {
     const existingProperty = await this.propertyRepository.getById(id);
 
     if (!existingProperty) {
-      throw new BadRequestException("Свойство не найдено");
+      throw new BadRequestException('Свойство не найдено');
     }
 
     await this.propertyRepository.delete(id);
 
-    return { message: "Свойство удалено" };
+    return { message: 'Свойство удалено' };
   }
 }

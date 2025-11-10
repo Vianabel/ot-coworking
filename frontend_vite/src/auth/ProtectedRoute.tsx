@@ -5,7 +5,7 @@ import { jwtDecode } from 'jwt-decode';
 
 interface ProtectedRouteProps {
     children: ReactNode;
-    requiredRole?: 'admin' | 'user';
+    requiredRole?: 'administrator' | 'user';
 }
 
 interface DecodedToken {

@@ -1,8 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { PrismaService } from "../prisma.service";
-import { CreateLocationDto, UpdateLocationDto } from "../dto/location.dto";
-import { LocationRepository } from "../repositories/location.repository";
-import { CoworkingRepository } from "../repositories/coworking.repository";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+import { CreateLocationDto, UpdateLocationDto } from '../dto/location.dto';
+import { LocationRepository } from '../repositories/location.repository';
+import { CoworkingRepository } from '../repositories/coworking.repository';
 
 @Injectable()
 export class LocationService {
@@ -16,7 +20,8 @@ export class LocationService {
     const skip = (page - 1) * limit;
     const take = limit;
 
-    const { locations, totalCount } = await this.locationRepository.getWithPagination(skip, take);
+    const { locations, totalCount } =
+      await this.locationRepository.getWithPagination(skip, take);
 
     return {
       data: locations,
@@ -34,7 +39,7 @@ export class LocationService {
     const location = await this.locationRepository.getById(id);
 
     if (!location) {
-      throw new BadRequestException("Адрес не найден");
+      throw new BadRequestException('Адрес не найден');
     }
 
     return location;
@@ -43,15 +48,18 @@ export class LocationService {
   async getFreeLocations(coworkingId: number) {
     const freeLocations = await this.locationRepository.getFree();
 
-    const currentCoworking = await this.coworkingRepository.getByIdWithLocation(coworkingId);
+    const currentCoworking =
+      await this.coworkingRepository.getByIdWithLocation(coworkingId);
 
     if (!currentCoworking) {
-      throw new NotFoundException("Коворкинг не найден");
+      throw new NotFoundException('Коворкинг не найден');
     }
 
     const currentLocation = currentCoworking.Location;
 
-    const isCurrentLocationFree = freeLocations.some((loc) => loc.id === currentLocation.id);
+    const isCurrentLocationFree = freeLocations.some(
+      (loc) => loc.id === currentLocation.id,
+    );
     if (isCurrentLocationFree) {
       return freeLocations;
     }
@@ -67,7 +75,9 @@ export class LocationService {
     const existingLocation = await this.locationRepository.findByParams(dto);
 
     if (existingLocation) {
-      throw new BadRequestException("Адрес с такими параметрами уже существует");
+      throw new BadRequestException(
+        'Адрес с такими параметрами уже существует',
+      );
     }
 
     return this.locationRepository.create(dto);
@@ -77,13 +87,15 @@ export class LocationService {
     const existingLocation = await this.locationRepository.getById(id);
 
     if (!existingLocation) {
-      throw new BadRequestException("Адрес не найден");
+      throw new BadRequestException('Адрес не найден');
     }
 
     const duplicateLocation = await this.locationRepository.findByParams(dto);
 
     if (duplicateLocation && duplicateLocation.id !== id) {
-      throw new BadRequestException("Адрес с такими параметрами уже существует");
+      throw new BadRequestException(
+        'Адрес с такими параметрами уже существует',
+      );
     }
 
     return await this.locationRepository.update(id, dto);
@@ -93,11 +105,11 @@ export class LocationService {
     const existingLocation = await this.locationRepository.getById(id);
 
     if (!existingLocation) {
-      throw new BadRequestException("Адрес не найден");
+      throw new BadRequestException('Адрес не найден');
     }
 
     await this.locationRepository.delete(id);
 
-    return { message: "Адрес удалён" };
+    return { message: 'Адрес удалён' };
   }
 }

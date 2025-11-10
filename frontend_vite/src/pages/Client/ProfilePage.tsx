@@ -2,7 +2,7 @@ import React, { useEffect, useState, ChangeEvent } from 'react';
 import { Container, Typography, TextField, Button, Box, Alert } from '@mui/material';
 import { getProfile, editProfile } from '../../api/profile';
 import { Profile } from '../../types/profile';
-import {useNavigate} from "react-router-dom";
+import { useNavigate } from 'react-router-dom';
 
 const ProfilePage: React.FC = () => {
     const [profile, setProfile] = useState<Profile | null>(null);
@@ -16,8 +16,9 @@ const ProfilePage: React.FC = () => {
         setLoading(true);
         setError('');
         try {
-            const data = await getProfile();
-            setProfile(data);
+            const res = await getProfile();
+            // Ожидаем, что API вернёт объект с полями name и email
+            setProfile(res);
         } catch (err: any) {
             console.error('Ошибка при получении профиля', err);
             setError('Не удалось загрузить профиль.');
@@ -32,7 +33,7 @@ const ProfilePage: React.FC = () => {
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
-        setProfile(prev => prev ? { ...prev, [name]: value } : prev);
+        setProfile((prev) => (prev ? { ...prev, [name]: value } : prev));
     };
 
     const handleSave = async () => {
@@ -41,17 +42,15 @@ const ProfilePage: React.FC = () => {
         setError('');
         setSuccess('');
         try {
-            const updatedProfile = await editProfile({
-                firstName: profile.firstName,
-                lastName: profile.lastName,
+            const updated = await editProfile({
+                name: profile.name,
                 email: profile.email,
-                phoneNumber: profile.phoneNumber,
             });
-            setProfile(updatedProfile);
+            setProfile(updated);
             setSuccess('Профиль успешно обновлён.');
         } catch (err: any) {
             console.error('Ошибка при обновлении профиля', err);
-            setError(err.response?.data?.message || 'Ошибка при обновлении профиля.');
+            setError(err?.response?.data?.message || 'Ошибка при обновлении профиля.');
         } finally {
             setSaving(false);
         }
@@ -60,7 +59,9 @@ const ProfilePage: React.FC = () => {
     if (loading) {
         return (
             <Container sx={{ mt: 4 }}>
-                <Typography variant="h5" align="center">Загрузка профиля...</Typography>
+                <Typography variant="h5" align="center">
+                    Загрузка профиля...
+                </Typography>
             </Container>
         );
     }
@@ -68,13 +69,15 @@ const ProfilePage: React.FC = () => {
     if (!profile) {
         return (
             <Container sx={{ mt: 4 }}>
-                <Typography variant="h5" align="center" color="error">Профиль не найден.</Typography>
+                <Typography variant="h5" align="center" color="error">
+                    Профиль не найден.
+                </Typography>
             </Container>
         );
     }
 
-    const handlBack = () => {
-        navigate(`/coworkings`);
+    const handleBack = () => {
+        navigate('/coworkings');
     };
 
     return (
@@ -82,8 +85,18 @@ const ProfilePage: React.FC = () => {
             <Typography variant="h4" align="center" gutterBottom>
                 Профиль
             </Typography>
-            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-            {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
+
+            {error && (
+                <Alert severity="error" sx={{ mb: 2 }}>
+                    {error}
+                </Alert>
+            )}
+            {success && (
+                <Alert severity="success" sx={{ mb: 2 }}>
+                    {success}
+                </Alert>
+            )}
+
             <Box
                 component="form"
                 noValidate
@@ -91,41 +104,28 @@ const ProfilePage: React.FC = () => {
                 sx={{
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 2
+                    gap: 2,
                 }}
             >
                 <TextField
                     label="Имя"
-                    name="firstName"
-                    value={profile.firstName}
-                    onChange={handleChange}
-                    fullWidth
-                />
-                <TextField
-                    label="Фамилия"
-                    name="lastName"
-                    value={profile.lastName}
+                    name="name"
+                    value={profile.name ?? ''}
                     onChange={handleChange}
                     fullWidth
                 />
                 <TextField
                     label="Email"
                     name="email"
-                    value={profile.email}
+                    value={profile.email ?? ''}
                     onChange={handleChange}
                     fullWidth
                 />
-                <TextField
-                    label="Телефон"
-                    name="phoneNumber"
-                    value={profile.phoneNumber}
-                    onChange={handleChange}
-                    fullWidth
-                />
+
                 <Button variant="contained" color="primary" onClick={handleSave} disabled={saving}>
                     {saving ? 'Сохранение...' : 'Сохранить изменения'}
                 </Button>
-                <Button variant="contained" color="inherit" onClick={handlBack}>
+                <Button variant="contained" color="inherit" onClick={handleBack}>
                     Вернуться назад
                 </Button>
             </Box>

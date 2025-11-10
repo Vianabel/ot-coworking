@@ -1,7 +1,7 @@
-import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma.service";
-import { CreateCoworkingDto, UpdateCoworkingDto } from "../dto/coworking.dto";
-import { Prisma } from "@prisma/client";
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+import { CreateCoworkingDto, UpdateCoworkingDto } from '../dto/coworking.dto';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class CoworkingRepository {
@@ -15,11 +15,17 @@ export class CoworkingRepository {
   }
 
   async getByIdWithPicture(id: number) {
-    return this.prisma.coworking.findUnique({ where: { id: id }, include: { Pictures: true } });
+    return this.prisma.coworking.findUnique({
+      where: { id: id },
+      include: { Pictures: true },
+    });
   }
 
   async getById(id: number) {
-    return this.prisma.coworking.findUnique({ where: { id: id }, include: { Pictures: true } });
+    return this.prisma.coworking.findUnique({
+      where: { id: id },
+      include: { Pictures: true },
+    });
   }
 
   async getByIdWithLocation(id: number) {

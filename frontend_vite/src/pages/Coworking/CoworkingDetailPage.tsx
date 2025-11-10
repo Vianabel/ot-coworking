@@ -20,8 +20,10 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { fetchFeedbacks, createFeedback, updateFeedback, deleteFeedback } from '../../api/feedback';
 import { Feedback, FeedbackPagination } from '../../types/feedback';
 import { useAuth } from '../../auth/AuthContext';
+import MuiPagination from '@mui/material/Pagination';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
 
 const DetailItem = styled(Box)(({ theme }) => ({
     display: 'flex',
@@ -215,7 +217,7 @@ const CoworkingDetailPage: React.FC = () => {
                         style={{
                             '--swiper-pagination-color': '#1976d2',
                             '--swiper-navigation-color': '#1976d2',
-                        }}
+                        } as React.CSSProperties & Record<string, string>}
                     >
                         {coworking.Pictures.map((image, index) => (
                             <SwiperSlide key={index}>
@@ -439,7 +441,7 @@ const CoworkingDetailPage: React.FC = () => {
                 {feedbacks.totalPages > 1 && (
                     <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
                         <Stack spacing={2} alignItems="center">
-                            <Pagination
+                            <MuiPagination
                                 count={feedbacks.totalPages}
                                 page={feedbacks.page}
                                 onChange={handlePageChange}

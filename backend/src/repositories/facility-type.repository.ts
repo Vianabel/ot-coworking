@@ -1,6 +1,9 @@
-import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma.service";
-import { AddFacilityToCoworkingDto, UpdateFacilityQuantityDto } from "../dto/facility-type.dto";
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+import {
+  AddFacilityToCoworkingDto,
+  UpdateFacilityQuantityDto,
+} from '../dto/facility-type.dto';
 
 @Injectable()
 export class FacilityTypeRepository {

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { TextField } from '@mui/material';
 import { useAuth } from '../../auth/AuthContext';
 import AuthForm from '../../components/AuthForm';
-import {jwtDecode} from 'jwt-decode'
+import {jwtDecode} from 'jwt-decode';
 
 interface DecodedToken {
     role?: string;
@@ -13,33 +13,29 @@ interface DecodedToken {
 }
 
 export const LoginPage = () => {
-    const [loginData, setLoginData] = useState({ login: '', password: '' });
+    const [loginData, setLoginData] = useState({ email: '', password: '' });
     const { login, error, isLoading, role } = useAuth();
     const navigate = useNavigate();
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setIsSubmitting(true);
         try {
             await login(loginData);
-
             const token = localStorage.getItem('accessToken');
-
-            if (!token) {
-                throw new Error('No access token found');
-            }
-
+            if (!token) throw new Error('No access token found');
             const decoded = jwtDecode<DecodedToken>(token);
             const userRole = decoded.role?.toLowerCase();
-
-            console.log(userRole)
-            console.log(decoded)
-            if (userRole === 'admin') {
+            if (userRole === 'administrator') {
                 navigate('/admin/dashboard');
             } else {
                 navigate('/coworkings');
             }
         } catch (err) {
             console.error('Login error:', err);
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -59,9 +55,9 @@ export const LoginPage = () => {
                 variant="outlined"
                 fullWidth
                 margin="normal"
-                value={loginData.login}
+                value={loginData.email}
                 onChange={(e) =>
-                    setLoginData({ ...loginData, login: e.target.value })
+                    setLoginData({ ...loginData, email: e.target.value })
                 }
                 required
             />

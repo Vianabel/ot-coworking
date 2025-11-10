@@ -1,6 +1,6 @@
-import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma.service";
-import { User } from "@prisma/client";
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+import { User } from '@prisma/client';
 
 @Injectable()
 export class UserRepository {
@@ -15,7 +15,9 @@ export class UserRepository {
   }
 
   async findUserByActivationLink(activationLink: string) {
-    return this.prisma.user.findUnique({ where: { activationLink: activationLink } });
+    return this.prisma.user.findUnique({
+      where: { activationLink: activationLink },
+    });
   }
 
   async findUserById(id: string) {

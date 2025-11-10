@@ -1,7 +1,7 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
-import { CreateCoworkingDto, UpdateCoworkingDto } from "../dto/coworking.dto";
-import { Prisma } from "@prisma/client";
-import { CoworkingRepository } from "../repositories/coworking.repository";
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { CreateCoworkingDto, UpdateCoworkingDto } from '../dto/coworking.dto';
+import { Prisma } from '@prisma/client';
+import { CoworkingRepository } from '../repositories/coworking.repository';
 
 @Injectable()
 export class CoworkingService {
@@ -11,7 +11,8 @@ export class CoworkingService {
     const skip = (page - 1) * limit;
     const take = limit;
 
-    const { coworkings, totalCount } = await this.coworkingRepository.getWithPagination(skip, take);
+    const { coworkings, totalCount } =
+      await this.coworkingRepository.getWithPagination(skip, take);
 
     return {
       data: coworkings,
@@ -29,7 +30,7 @@ export class CoworkingService {
     const coworking = await this.coworkingRepository.getByIdWithPicture(id);
 
     if (!coworking) {
-      throw new BadRequestException("Coworking not found");
+      throw new BadRequestException('Coworking not found');
     }
 
     return coworking;
@@ -43,14 +44,14 @@ export class CoworkingService {
     const existingCoworking = await this.coworkingRepository.getById(id);
 
     if (!existingCoworking) {
-      throw new BadRequestException("Коворкинг не найден");
+      throw new BadRequestException('Коворкинг не найден');
     }
 
     try {
       return await this.coworkingRepository.update(id, dto);
     } catch (e) {
-      console.error("Ошибка при обновлении коворкинга:", e);
-      throw new BadRequestException("Ошибка при обновлении коворкинга");
+      console.error('Ошибка при обновлении коворкинга:', e);
+      throw new BadRequestException('Ошибка при обновлении коворкинга');
     }
   }
 
@@ -58,12 +59,12 @@ export class CoworkingService {
     const existingCoworking = await this.coworkingRepository.getById(id);
 
     if (!existingCoworking) {
-      throw new BadRequestException("Coworking not found");
+      throw new BadRequestException('Coworking not found');
     }
 
     await this.coworkingRepository.delete(id);
 
-    return { message: "Coworking successfully deleted" };
+    return { message: 'Coworking successfully deleted' };
   }
 
   async getFilteredCoworkings(
@@ -96,7 +97,7 @@ export class CoworkingService {
       where.Location = {
         city: {
           equals: filters.city,
-          mode: "insensitive",
+          mode: 'insensitive',
         },
       };
     }
@@ -124,19 +125,19 @@ export class CoworkingService {
 
     let orderBy: any = {};
     switch (filters.sort) {
-      case "rating_desc":
+      case 'rating_desc':
         orderBy = {
-          Feedback: { _avg: { rating: "desc" } },
+          Feedback: { _avg: { rating: 'desc' } },
         };
         break;
-      case "capacity_desc":
-        orderBy = { capacity: "desc" };
+      case 'capacity_desc':
+        orderBy = { capacity: 'desc' };
         break;
-      case "price_asc":
-        orderBy = { price: "asc" };
+      case 'price_asc':
+        orderBy = { price: 'asc' };
         break;
-      case "price_desc":
-        orderBy = { price: "desc" };
+      case 'price_desc':
+        orderBy = { price: 'desc' };
         break;
       default:
         orderBy = {};
@@ -148,10 +149,12 @@ export class CoworkingService {
       Category: true,
       Facilities: {
         include: {
-          FacilityType: { include: { FacilityCategory: true, Properties: true } },
+          FacilityType: {
+            include: { FacilityCategory: true, Properties: true },
+          },
         },
       },
-      Feedback: filters.sort === "rating_desc" ? true : false,
+      Feedback: filters.sort === 'rating_desc' ? true : false,
     };
 
     const { data, total } = await this.coworkingRepository.findFiltered(

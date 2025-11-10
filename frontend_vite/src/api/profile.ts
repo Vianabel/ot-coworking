@@ -1,10 +1,8 @@
 import api from './api';
 
 export interface EditProfileData {
-    firstName?: string;
-    lastName?: string;
+    name?: string;
     email?: string;
-    phoneNumber?: string;
 }
 
 export const getProfile = async () => {

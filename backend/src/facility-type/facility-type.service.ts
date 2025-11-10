@@ -1,12 +1,16 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { PrismaService } from "../prisma.service";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
 import {
   AddFacilityToCoworkingDto,
   CreateFacilityTypeDto,
   UpdateFacilityQuantityDto,
   UpdateFacilityTypeDto,
-} from "../dto/facility-type.dto";
-import { FacilityTypeRepository } from "../repositories/facility-type.repository";
+} from '../dto/facility-type.dto';
+import { FacilityTypeRepository } from '../repositories/facility-type.repository';
 
 @Injectable()
 export class FacilityTypeService {
@@ -24,35 +28,39 @@ export class FacilityTypeService {
   }
 
   async addFacilityType(dto: CreateFacilityTypeDto) {
-    const facilityCategory = await this.facilityTypeRepository.findUnique(dto.facilityCategoryId);
+    const facilityCategory = await this.facilityTypeRepository.findUnique(
+      dto.facilityCategoryId,
+    );
 
     if (!facilityCategory) {
-      throw new BadRequestException("Категория оборудования не найдена");
+      throw new BadRequestException('Категория оборудования не найдена');
     }
 
     return await this.facilityTypeRepository.create(dto.facilityCategoryId);
   }
 
   async updateFacilityType(id: number, dto: UpdateFacilityTypeDto) {
-    const existingFacilityType = await this.facilityTypeRepository.getTypeById(id);
+    const existingFacilityType =
+      await this.facilityTypeRepository.getTypeById(id);
 
     if (!existingFacilityType) {
-      throw new BadRequestException("Тип оборудования не найден");
+      throw new BadRequestException('Тип оборудования не найден');
     }
 
     return await this.facilityTypeRepository.update(id, dto.facilityCategoryId);
   }
 
   async deleteFacilityType(id: number) {
-    const existingFacilityType = await this.facilityTypeRepository.getTypeById(id);
+    const existingFacilityType =
+      await this.facilityTypeRepository.getTypeById(id);
 
     if (!existingFacilityType) {
-      throw new BadRequestException("Тип оборудования не найден");
+      throw new BadRequestException('Тип оборудования не найден');
     }
 
     await this.facilityTypeRepository.delete(id);
 
-    return { message: "Тип оборудования удалён" };
+    return { message: 'Тип оборудования удалён' };
   }
 
   async addFacilityToCoworking(dto: AddFacilityToCoworkingDto) {
@@ -67,18 +75,22 @@ export class FacilityTypeService {
     return this.facilityTypeRepository.getByCoworkingId(coworkingId);
   }
 
-  async deleteFacilityFromCoworking(coworkingId: number, facilityTypeId: number) {
-    const relation = await this.facilityTypeRepository.findRelationWithCoworking(
-      coworkingId,
-      facilityTypeId,
-    );
+  async deleteFacilityFromCoworking(
+    coworkingId: number,
+    facilityTypeId: number,
+  ) {
+    const relation =
+      await this.facilityTypeRepository.findRelationWithCoworking(
+        coworkingId,
+        facilityTypeId,
+      );
 
     if (!relation) {
-      throw new NotFoundException("Оборудование не найдено в коворкинге");
+      throw new NotFoundException('Оборудование не найдено в коворкинге');
     }
 
     await this.facilityTypeRepository.deleteToCoworking(relation.id);
 
-    return { message: "Оборудование удалено из коворкинга" };
+    return { message: 'Оборудование удалено из коворкинга' };
   }
 }

@@ -1,7 +1,7 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma.service";
-import { CreateCategoryDto, UpdateCategoryDto } from "../dto/category.dto";
-import { CategoryRepository } from "../repositories/category.repository";
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+import { CreateCategoryDto, UpdateCategoryDto } from '../dto/category.dto';
+import { CategoryRepository } from '../repositories/category.repository';
 
 @Injectable()
 export class CategoryService {
@@ -19,10 +19,12 @@ export class CategoryService {
   }
 
   async addCategory(dto: CreateCategoryDto) {
-    const existingCategory = await this.categoryRepository.getCategoryByName(dto.name);
+    const existingCategory = await this.categoryRepository.getCategoryByName(
+      dto.name,
+    );
 
     if (existingCategory) {
-      throw new BadRequestException("Эта категория уже существует");
+      throw new BadRequestException('Эта категория уже существует');
     }
 
     return await this.categoryRepository.createCategory(dto.name);
@@ -32,27 +34,32 @@ export class CategoryService {
     const existingCategory = await this.categoryRepository.getCategoryById(id);
 
     if (!existingCategory) {
-      throw new BadRequestException("Категория не найдена");
+      throw new BadRequestException('Категория не найдена');
     }
 
-    const duplicateCategory = await this.categoryRepository.getCategoryByName(dto.name);
+    const duplicateCategory = await this.categoryRepository.getCategoryByName(
+      dto.name,
+    );
 
     if (duplicateCategory) {
-      throw new BadRequestException("Эта категория уже существует");
+      throw new BadRequestException('Эта категория уже существует');
     }
 
-    return await this.categoryRepository.updateCategory(id, UpdateCategoryDto.name);
+    return await this.categoryRepository.updateCategory(
+      id,
+      UpdateCategoryDto.name,
+    );
   }
 
   async deleteCategory(id: number) {
     const existingCategory = await this.categoryRepository.getCategoryById(id);
 
     if (!existingCategory) {
-      throw new BadRequestException("Категория не найдена");
+      throw new BadRequestException('Категория не найдена');
     }
 
     await this.categoryRepository.deleteCategory(id);
 
-    return { message: "Категория успешно удалена" };
+    return { message: 'Категория успешно удалена' };
   }
 }

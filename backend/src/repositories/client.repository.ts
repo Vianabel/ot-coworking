@@ -1,5 +1,5 @@
-import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma.service";
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
 
 @Injectable()
 export class ClientRepository {
@@ -18,11 +18,16 @@ export class ClientRepository {
     });
   }
 
-  async updateProfile(email: string | undefined, clientId: string) {
+  async updateProfile(
+    email: string | undefined,
+    name: string | undefined,
+    clientId: string,
+  ) {
     return this.prisma.user.update({
       where: { id: clientId },
       data: {
         email: email || undefined,
+        name: name || undefined,
       },
     });
   }

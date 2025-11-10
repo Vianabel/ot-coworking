@@ -9,59 +9,59 @@ import {
   Put,
   UsePipes,
   ValidationPipe,
-} from "@nestjs/common";
-import { CategoryService } from "./category.service";
-import { CreateCategoryDto, UpdateCategoryDto } from "../dto/category.dto";
-import { ApiBody, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+} from '@nestjs/common';
+import { CategoryService } from './category.service';
+import { CreateCategoryDto, UpdateCategoryDto } from '../dto/category.dto';
+import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
-@ApiTags("categories")
-@Controller("categories")
+@ApiTags('categories')
+@Controller('categories')
 export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
 
-  @Get("/")
-  @ApiOperation({ summary: "Получить все категории" })
-  @ApiResponse({ status: 200, description: "Список категорий успешно получен" })
+  @Get('/')
+  @ApiOperation({ summary: 'Получить все категории' })
+  @ApiResponse({ status: 200, description: 'Список категорий успешно получен' })
   async getAllCategory() {
     return this.categoryService.getAllCategory();
   }
 
-  @Get("/:id")
-  @ApiOperation({ summary: "Получить категорию по ID" })
-  @ApiResponse({ status: 200, description: "Категория успешно найдена" })
-  @ApiResponse({ status: 404, description: "Категория с таким ID не найдена" })
-  async getCategoryById(@Param("id", new ParseIntPipe()) id: number) {
+  @Get('/:id')
+  @ApiOperation({ summary: 'Получить категорию по ID' })
+  @ApiResponse({ status: 200, description: 'Категория успешно найдена' })
+  @ApiResponse({ status: 404, description: 'Категория с таким ID не найдена' })
+  async getCategoryById(@Param('id', new ParseIntPipe()) id: number) {
     return this.categoryService.getCategoryById(id);
   }
 
-  @Post("/")
+  @Post('/')
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: "Добавить категорию" })
+  @ApiOperation({ summary: 'Добавить категорию' })
   @ApiBody({ type: CreateCategoryDto })
-  @ApiResponse({ status: 201, description: "Категория успешно создана" })
-  @ApiResponse({ status: 400, description: "Ошибка валидации данных" })
+  @ApiResponse({ status: 201, description: 'Категория успешно создана' })
+  @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
   async addCategory(@Body() dto: CreateCategoryDto) {
     return this.categoryService.addCategory(dto);
   }
 
-  @Put("/:id")
+  @Put('/:id')
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: "Обновить категорию" })
+  @ApiOperation({ summary: 'Обновить категорию' })
   @ApiBody({ type: UpdateCategoryDto })
-  @ApiResponse({ status: 200, description: "Категория успешно обновлена" })
-  @ApiResponse({ status: 404, description: "Категория с таким ID не найдена" })
+  @ApiResponse({ status: 200, description: 'Категория успешно обновлена' })
+  @ApiResponse({ status: 404, description: 'Категория с таким ID не найдена' })
   async updateCategory(
-    @Param("id", new ParseIntPipe()) id: number,
+    @Param('id', new ParseIntPipe()) id: number,
     @Body() dto: UpdateCategoryDto,
   ) {
     return this.categoryService.updateCategory(id, dto);
   }
 
-  @Delete("/:id")
-  @ApiOperation({ summary: "Удалить категорию" })
-  @ApiResponse({ status: 200, description: "Категория успешно удалена" })
-  @ApiResponse({ status: 404, description: "Категория с таким ID не найдена" })
-  async deleteCategory(@Param("id", new ParseIntPipe()) id: number) {
+  @Delete('/:id')
+  @ApiOperation({ summary: 'Удалить категорию' })
+  @ApiResponse({ status: 200, description: 'Категория успешно удалена' })
+  @ApiResponse({ status: 404, description: 'Категория с таким ID не найдена' })
+  async deleteCategory(@Param('id', new ParseIntPipe()) id: number) {
     return this.categoryService.deleteCategory(id);
   }
 }

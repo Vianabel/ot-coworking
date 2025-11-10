@@ -8,7 +8,7 @@ interface CoworkingCardProps {
     coworking: Coworking;
 }
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
 
 const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
     const [category, setCategory] = useState<Category | null>(null);
