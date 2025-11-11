@@ -62,7 +62,7 @@ const AdminFacilityCategoryForm: React.FC = () => {
         <Container maxWidth="sm" sx={{ mt: 4 }}>
             <Paper sx={{ p: 4 }}>
                 <Typography variant="h5" gutterBottom>
-                    {isEdit ? 'Edit Facility Category' : 'Add Facility Category'}
+                    {isEdit ? 'Изменить категорию оборудования' : 'Добавить категорию оборудования'}
                 </Typography>
                 {loading ? (
                     <Typography>Загрузка...</Typography>

@@ -5,7 +5,7 @@ export interface Feedback {
     dateOfFeedback: Date;
     clientId: string;
     coworkingId: number;
-    firstName?: string;
+    name?: string;
 }
 
 export interface FeedbackDto {

@@ -32,8 +32,8 @@ export class PaymentsController {
   @Get('/')
   @ApiOperation({ summary: 'Get payments by client id' })
   async getClientPayments(@Req() req: any) {
-    const { roleId, role } = req.user; //TODO:почему если не выбирать role, то error
-    return this.paymentsService.getClientPayments(roleId);
+    const { id, role } = req.user; //TODO:почему если не выбирать role, то error
+    return this.paymentsService.getClientPayments(id);
   }
 
   @Get('/:id/receipt')

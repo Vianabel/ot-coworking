@@ -414,7 +414,7 @@ const CoworkingDetailPage: React.FC = () => {
                         <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                             <div>
                                 <Typography variant="subtitle2" color="text.primary" sx={{ mb: 1 }}>
-                                    {feedback.firstName || 'Анонимный пользователь'}
+                                    {feedback?.name || 'Анонимный пользователь'}
                                 </Typography>
                                 <Rating value={feedback.rating} readOnly />
                                 <Typography variant="body1" sx={{ mt: 1 }}>

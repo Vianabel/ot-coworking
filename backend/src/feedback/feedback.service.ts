@@ -45,7 +45,9 @@ export class FeedbackService {
       today.getDate(),
     );
 
-    if (rentalDateOnly <= todayOnly) {
+    console.log(rentalDateOnly, 'rentalDateOnly');
+    console.log(todayOnly, 'todayOnly');
+    if (rentalDateOnly >= todayOnly) {
       throw new BadRequestException(
         'Вы можете оставить отзыв на следующий день после аренды',
       );

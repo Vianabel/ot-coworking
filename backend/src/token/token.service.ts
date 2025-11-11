@@ -26,7 +26,7 @@ export class TokenService {
     }
 
     const accessToken: string = jwt.sign(payload, accessSecret, {
-      expiresIn: '15m',
+      expiresIn: '30d',
     });
     const refreshToken: string = jwt.sign(payload, refreshSecret, {
       expiresIn: '30d',

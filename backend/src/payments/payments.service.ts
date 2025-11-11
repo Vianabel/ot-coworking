@@ -17,6 +17,7 @@ export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
 
   private readonly authString: string;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly httpService: HttpService,
@@ -397,7 +398,7 @@ export class PaymentsService {
         capture: true,
         confirmation: {
           type: 'redirect',
-          return_url: 'http://localhost/coworkings',
+          return_url: 'http://http://localhost:5173/coworkings',
         },
         description: `Аренда коворкинга ${coworking.name}`,
         receipt: {
@@ -744,6 +745,9 @@ export class PaymentsService {
           },
         ),
       );
+      console.log('--------------------ЧЕК-----------------');
+      console.log(response.data);
+      console.log('--------------------ЧЕК-----------------');
       return response.data;
     } catch (error) {
       throw new InternalServerErrorException(
