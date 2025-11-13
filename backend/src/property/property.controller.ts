@@ -40,7 +40,7 @@ export class PropertyController {
     return this.propertyService.getPropertyById(id);
   }
 
-  @Post('/')
+  @Post()
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Добавить новое свойство для типа оборудования' })
   @ApiBody({ type: CreatePropertyDto })

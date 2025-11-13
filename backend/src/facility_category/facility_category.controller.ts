@@ -24,7 +24,7 @@ export class FacilityCategoryController {
     private readonly facilityCategoryService: FacilityCategoryService,
   ) {}
 
-  @Get('/')
+  @Get()
   @ApiOperation({ summary: 'Получить все категории оборудования' })
   @ApiResponse({
     status: 200,
@@ -45,7 +45,7 @@ export class FacilityCategoryController {
     return this.facilityCategoryService.getFacilityCategoryById(id);
   }
 
-  @Post('/')
+  @Post()
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Добавить новую категорию оборудования' })
   @ApiBody({ type: CreateFacilityCategoryDto })

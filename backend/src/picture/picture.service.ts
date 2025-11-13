@@ -1,5 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreatePictureDto, UpdatePictureDto } from '../dto/picture.dto';
 import { PictureRepository } from '../repositories/picture.repository';
 import { CoworkingRepository } from '../repositories/coworking.repository';
@@ -7,7 +10,6 @@ import { CoworkingRepository } from '../repositories/coworking.repository';
 @Injectable()
 export class PictureService {
   constructor(
-    private readonly prisma: PrismaService,
     private pictureRepository: PictureRepository,
     private coworkingRepository: CoworkingRepository,
   ) {}
@@ -26,7 +28,7 @@ export class PictureService {
     );
 
     if (!existingCoworking) {
-      throw new BadRequestException('Коворкинг не найден');
+      throw new NotFoundException('Коворкинг не найден');
     }
 
     const imageCount = await this.pictureRepository.getCountByCoworkingId(
@@ -34,7 +36,7 @@ export class PictureService {
     );
 
     if (imageCount >= 10) {
-      throw new BadRequestException('Коворкинг имеет 10 или более изображений');
+      throw new ConflictException('Коворкинг имеет 10 или более изображений');
     }
 
     return this.pictureRepository.create(dto);
@@ -44,7 +46,7 @@ export class PictureService {
     const existingPicture = await this.pictureRepository.getById(id);
 
     if (!existingPicture) {
-      throw new BadRequestException('Изображение не найдено');
+      throw new NotFoundException('Изображение не найдено');
     }
 
     return this.pictureRepository.update(id, dto);
@@ -54,7 +56,7 @@ export class PictureService {
     const existingPicture = await this.pictureRepository.getById(id);
 
     if (!existingPicture) {
-      throw new BadRequestException('Изображение не найдено');
+      throw new NotFoundException('Изображение не найдено');
     }
 
     await this.pictureRepository.delete(id);

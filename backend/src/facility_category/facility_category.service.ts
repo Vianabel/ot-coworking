@@ -1,5 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   CreateFacilityCategoryDto,
   UpdateFacilityCategoryDto,
@@ -8,10 +11,7 @@ import { FacilityCategoryRepository } from '../repositories/facility_category.re
 
 @Injectable()
 export class FacilityCategoryService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private facilityCategoryRepository: FacilityCategoryRepository,
-  ) {}
+  constructor(private facilityCategoryRepository: FacilityCategoryRepository) {}
 
   async getAllFacilityCategories() {
     return this.facilityCategoryRepository.getAllCategories();
@@ -26,7 +26,7 @@ export class FacilityCategoryService {
       await this.facilityCategoryRepository.getCategoriesByName(dto.name);
 
     if (existingCategory) {
-      throw new BadRequestException('Категория оборудования уже существует');
+      throw new ConflictException('Категория оборудования уже существует');
     }
 
     return await this.facilityCategoryRepository.create(dto.name);
@@ -37,14 +37,14 @@ export class FacilityCategoryService {
       await this.facilityCategoryRepository.getCategoryById(id);
 
     if (!existingCategory) {
-      throw new BadRequestException('Категория оборудования не найдена');
+      throw new NotFoundException('Категория оборудования не найдена');
     }
 
     const duplicateCategory =
       await this.facilityCategoryRepository.getCategoriesByName(dto.name);
 
     if (duplicateCategory) {
-      throw new BadRequestException(
+      throw new ConflictException(
         'Категория оборудования с таким именем существует',
       );
     }
@@ -57,11 +57,11 @@ export class FacilityCategoryService {
       await this.facilityCategoryRepository.getCategoryById(id);
 
     if (!existingCategory) {
-      throw new BadRequestException('Facility category not found');
+      throw new NotFoundException('Категория оборудования не найдена');
     }
 
     await this.facilityCategoryRepository.delete(id);
 
-    return { message: 'Facility category successfully deleted' };
+    return { message: 'Категория оборудования удалена' };
   }
 }

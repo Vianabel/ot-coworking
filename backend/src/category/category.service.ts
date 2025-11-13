@@ -1,14 +1,14 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateCategoryDto, UpdateCategoryDto } from '../dto/category.dto';
 import { CategoryRepository } from '../repositories/category.repository';
 
 @Injectable()
 export class CategoryService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private categoryRepository: CategoryRepository,
-  ) {}
+  constructor(private categoryRepository: CategoryRepository) {}
 
   async getAllCategory() {
     return this.categoryRepository.getAll();
@@ -24,7 +24,7 @@ export class CategoryService {
     );
 
     if (existingCategory) {
-      throw new BadRequestException('Эта категория уже существует');
+      throw new ConflictException('Эта категория уже существует');
     }
 
     return await this.categoryRepository.createCategory(dto.name);
@@ -34,7 +34,7 @@ export class CategoryService {
     const existingCategory = await this.categoryRepository.getCategoryById(id);
 
     if (!existingCategory) {
-      throw new BadRequestException('Категория не найдена');
+      throw new NotFoundException('Категория не найдена');
     }
 
     const duplicateCategory = await this.categoryRepository.getCategoryByName(
@@ -42,7 +42,7 @@ export class CategoryService {
     );
 
     if (duplicateCategory) {
-      throw new BadRequestException('Эта категория уже существует');
+      throw new ConflictException('Эта категория уже существует');
     }
 
     return await this.categoryRepository.updateCategory(
@@ -55,7 +55,7 @@ export class CategoryService {
     const existingCategory = await this.categoryRepository.getCategoryById(id);
 
     if (!existingCategory) {
-      throw new BadRequestException('Категория не найдена');
+      throw new NotFoundException('Категория не найдена');
     }
 
     await this.categoryRepository.deleteCategory(id);

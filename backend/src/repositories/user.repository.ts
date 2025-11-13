@@ -48,4 +48,11 @@ export class UserRepository {
       data,
     });
   }
+
+  async updateActivationLink(activationLink: string) {
+    return this.prisma.user.update({
+      where: { activationLink: activationLink },
+      data: { isActivated: true },
+    });
+  }
 }

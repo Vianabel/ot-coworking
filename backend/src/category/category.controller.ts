@@ -12,14 +12,14 @@ import {
 } from '@nestjs/common';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto, UpdateCategoryDto } from '../dto/category.dto';
-import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 @ApiTags('categories')
 @Controller('categories')
 export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
 
-  @Get('/')
+  @Get()
   @ApiOperation({ summary: 'Получить все категории' })
   @ApiResponse({ status: 200, description: 'Список категорий успешно получен' })
   async getAllCategory() {
@@ -34,7 +34,8 @@ export class CategoryController {
     return this.categoryService.getCategoryById(id);
   }
 
-  @Post('/')
+  @Post()
+  @ApiBearerAuth()
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Добавить категорию' })
   @ApiBody({ type: CreateCategoryDto })
@@ -45,6 +46,7 @@ export class CategoryController {
   }
 
   @Put('/:id')
+  @ApiBearerAuth()
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Обновить категорию' })
   @ApiBody({ type: UpdateCategoryDto })
@@ -58,6 +60,7 @@ export class CategoryController {
   }
 
   @Delete('/:id')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Удалить категорию' })
   @ApiResponse({ status: 200, description: 'Категория успешно удалена' })
   @ApiResponse({ status: 404, description: 'Категория с таким ID не найдена' })

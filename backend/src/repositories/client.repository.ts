@@ -1,30 +1,38 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
+import { ProfileView } from '../types/client.types';
 
 @Injectable()
 export class ClientRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getProfile(clientId: string) {
-    return this.prisma.user.findUnique({ where: { id: clientId } });
+  async getProfile(userId: string): Promise<ProfileView | null> {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        name: true,
+        email: true,
+      },
+    });
   }
 
-  async findExistEmail(email: string, clientId: string) {
+  async findExistEmail(email: string, userId: string) {
     return this.prisma.user.findFirst({
       where: {
         email: email,
-        NOT: { id: clientId },
+        NOT: { id: userId },
       },
+      select: { id: true },
     });
   }
 
   async updateProfile(
     email: string | undefined,
     name: string | undefined,
-    clientId: string,
+    userId: string,
   ) {
     return this.prisma.user.update({
-      where: { id: clientId },
+      where: { id: userId },
       data: {
         email: email || undefined,
         name: name || undefined,

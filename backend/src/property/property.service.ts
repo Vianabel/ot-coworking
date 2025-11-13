@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreatePropertyDto, UpdatePropertyDto } from '../dto/property.dto';
 import { PropertyRepository } from '../repositories/property.repository';
 import { FacilityTypeRepository } from '../repositories/facility-type.repository';
@@ -11,7 +6,6 @@ import { FacilityTypeRepository } from '../repositories/facility-type.repository
 @Injectable()
 export class PropertyService {
   constructor(
-    private readonly prisma: PrismaService,
     private propertyRepository: PropertyRepository,
     private facilityTypeRepository: FacilityTypeRepository,
   ) {}
@@ -21,7 +15,7 @@ export class PropertyService {
       await this.propertyRepository.getByFacilityType(facilityTypeId);
 
     if (!properties || properties.length === 0) {
-      throw new BadRequestException(
+      throw new NotFoundException(
         'Не найдено свойств для указанного типа оборудования',
       );
     }
@@ -43,7 +37,7 @@ export class PropertyService {
     );
 
     if (!facilityType) {
-      throw new BadRequestException('Тип оборудования не найден');
+      throw new NotFoundException('Тип оборудования не найден');
     }
 
     return await this.propertyRepository.create(dto);
@@ -53,7 +47,7 @@ export class PropertyService {
     const existingProperty = await this.propertyRepository.getById(id);
 
     if (!existingProperty) {
-      throw new BadRequestException('Свойство не найдено');
+      throw new NotFoundException('Свойство не найдено');
     }
 
     return await this.propertyRepository.update(id, dto);
@@ -63,7 +57,7 @@ export class PropertyService {
     const existingProperty = await this.propertyRepository.getById(id);
 
     if (!existingProperty) {
-      throw new BadRequestException('Свойство не найдено');
+      throw new NotFoundException('Свойство не найдено');
     }
 
     await this.propertyRepository.delete(id);

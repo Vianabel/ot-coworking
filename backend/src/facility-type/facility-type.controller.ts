@@ -23,7 +23,7 @@ import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
 export class FacilityTypeController {
   constructor(private readonly facilityTypeService: FacilityTypeService) {}
 
-  @Get('/')
+  @Get()
   @ApiOperation({ summary: 'Получить все типы оборудования' })
   @ApiResponse({
     status: 200,
@@ -44,7 +44,7 @@ export class FacilityTypeController {
     return this.facilityTypeService.getFacilityTypeById(id);
   }
 
-  @Post('/')
+  @Post()
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Добавить новый тип оборудования' })
   @ApiBody({ type: CreateFacilityTypeDto })

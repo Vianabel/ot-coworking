@@ -1,6 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { FeedbackDto } from '../dto/feedback.dto';
-import { PrismaService } from '../prisma.service';
 import { FeedbackRepository } from '../repositories/feedback.repository';
 import { UserRepository } from '../repositories/user.repository';
 import { RentalRepository } from '../repositories/rental.repository';
@@ -8,7 +13,6 @@ import { RentalRepository } from '../repositories/rental.repository';
 @Injectable()
 export class FeedbackService {
   constructor(
-    private readonly prisma: PrismaService,
     private feedbackRepository: FeedbackRepository,
     private userRepository: UserRepository,
     private rentalRepository: RentalRepository,
@@ -18,7 +22,7 @@ export class FeedbackService {
     const client = await this.userRepository.findUserById(roleId);
 
     if (!client) {
-      throw new BadRequestException('Клиент не найден');
+      throw new NotFoundException('Клиент не найден');
     }
 
     const rentalRecord =
@@ -28,7 +32,7 @@ export class FeedbackService {
       );
 
     if (!rentalRecord) {
-      throw new BadRequestException('Запись об аренде не найдена');
+      throw new NotFoundException('Запись об аренде не найдена');
     }
 
     const rentalDate = new Date(rentalRecord.date_of_rent);
@@ -45,8 +49,6 @@ export class FeedbackService {
       today.getDate(),
     );
 
-    console.log(rentalDateOnly, 'rentalDateOnly');
-    console.log(todayOnly, 'todayOnly');
     if (rentalDateOnly >= todayOnly) {
       throw new BadRequestException(
         'Вы можете оставить отзыв на следующий день после аренды',
@@ -54,7 +56,7 @@ export class FeedbackService {
     }
 
     if (!rentalRecord) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Вы можете оставить отзыв только если вы арендовали данный коворкинг',
       );
     }
@@ -63,7 +65,7 @@ export class FeedbackService {
       await this.feedbackRepository.getByUserAndCoworking(roleId, coworkingId);
 
     if (existingFeedback) {
-      throw new BadRequestException(
+      throw new ConflictException(
         'Вы можете оставить только 1 отзыв на коворкинг',
       );
     }
@@ -80,13 +82,13 @@ export class FeedbackService {
     const client = await this.userRepository.findUserById(roleId);
 
     if (!client) {
-      throw new BadRequestException('Клиент не найден');
+      throw new NotFoundException('Клиент не найден');
     }
 
     const feedback = await this.feedbackRepository.getFeedbackById(feedbackId);
 
     if (!feedback || feedback.userId !== roleId) {
-      throw new BadRequestException('Вы можете изменять только свои отзывы');
+      throw new ForbiddenException('Вы можете изменять только свои отзывы');
     }
 
     return await this.feedbackRepository.update(
@@ -127,7 +129,7 @@ export class FeedbackService {
     const feedback = await this.feedbackRepository.getFeedbackById(feedbackId);
 
     if (!feedback || feedback.userId !== roleId) {
-      throw new BadRequestException('Вы можете удалять только свои отзывы');
+      throw new ForbiddenException('Вы можете удалять только свои отзывы');
     }
 
     await this.feedbackRepository.deleteFeedback(feedbackId);

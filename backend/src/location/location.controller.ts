@@ -20,7 +20,7 @@ import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 export class LocationController {
   constructor(private readonly locationService: LocationService) {}
 
-  @Get('/')
+  @Get()
   @ApiOperation({ summary: 'Получить список адресов с пагинацией' })
   @ApiResponse({ status: 200, description: 'Список адресов успешно получен' })
   @ApiResponse({
@@ -77,7 +77,7 @@ export class LocationController {
     return this.locationService.getLocationById(id);
   }
 
-  @Post('/')
+  @Post()
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Добавить новую адрес' })
   @ApiBody({ type: CreateLocationDto })

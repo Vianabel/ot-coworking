@@ -1,7 +1,12 @@
 import * as dotenv from 'dotenv';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { CreateUserDto, LoginUserDto, UserPayloadDto } from '../dto/users.dto';
-import { PrismaService } from '../prisma.service';
 import * as bcrypt from 'bcrypt';
 import * as uuid from 'uuid';
 import { EmailService } from '../email/email.service';
@@ -17,7 +22,6 @@ dotenv.config();
 @Injectable()
 export class UsersService {
   constructor(
-    private prisma: PrismaService,
     private emailService: EmailService,
     private tokenService: TokenService,
     private userRepository: UserRepository,
@@ -28,9 +32,8 @@ export class UsersService {
       dto.email,
     );
     if (existingUser) {
-      throw new HttpException(
+      throw new ConflictException(
         `Пользователь с таким email ${dto.email} уже существует`,
-        HttpStatus.BAD_REQUEST,
       );
     }
     const hashPassword: string = await bcrypt.hash(dto.password, 3);
@@ -66,15 +69,9 @@ export class UsersService {
     const user: User | null =
       await this.userRepository.findUserByActivationLink(activationLink);
     if (!user) {
-      throw new HttpException(
-        'Некорректная ссылка активации',
-        HttpStatus.BAD_REQUEST,
-      );
+      throw new BadRequestException('Некорректная ссылка активации');
     }
-    await this.prisma.user.update({
-      where: { activationLink: activationLink },
-      data: { isActivated: true },
-    });
+    await this.userRepository.updateActivationLink(activationLink);
   }
 
   async login(dto: LoginUserDto, request: express.Request) {
@@ -82,9 +79,8 @@ export class UsersService {
       dto.email,
     );
     if (!existingUser) {
-      throw new HttpException(
+      throw new NotFoundException(
         `Пользователь с таким email ${dto.email} не найден`,
-        HttpStatus.BAD_REQUEST,
       );
     }
 
@@ -93,7 +89,7 @@ export class UsersService {
       existingUser.password,
     );
     if (!isPassEquals) {
-      throw new HttpException('Неверный пароль', HttpStatus.BAD_REQUEST);
+      throw new UnauthorizedException('Неверный email или пароль');
     }
 
     const userDto = new UserPayloadDto(existingUser);
@@ -112,7 +108,7 @@ export class UsersService {
 
   async getRefresh(refreshToken: string) {
     if (!refreshToken) {
-      throw new HttpException('Невалидный токен', HttpStatus.BAD_REQUEST);
+      throw new UnauthorizedException('Невалидный токен');
     }
     const userData: string | JwtPayload =
       await this.tokenService.validateRefreshToken(refreshToken);

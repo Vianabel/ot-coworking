@@ -1,63 +1,38 @@
 import {
-  BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
 import { ClientInfoDto } from '../dto/clients.dto';
-import { promises as dns } from 'dns';
 import { ClientRepository } from '../repositories/client.repository';
-
-async function emailExists(email: string): Promise<boolean> {
-  const domain = email.split('@')[1];
-  if (!domain) return false;
-  try {
-    const mxRecords = await dns.resolveMx(domain);
-    return mxRecords && mxRecords.length > 0;
-  } catch (error) {
-    return false;
-  }
-}
+import { ProfileView } from '../types/client.types';
 
 @Injectable()
 export class ClientsService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly clientRepository: ClientRepository,
-  ) {}
+  constructor(private readonly clientRepository: ClientRepository) {}
 
-  async getProfile(clientId: string) {
-    const profile = await this.clientRepository.getProfile(clientId);
-    console.log(profile);
-    console.log(clientId);
+  async getProfile(userId: string) {
+    const profile: ProfileView | null =
+      await this.clientRepository.getProfile(userId);
     if (!profile) {
-      throw new NotFoundException(`Профиль не найден, ${profile}, ${clientId}`);
+      throw new NotFoundException(`Профиль с ID ${userId} не найден`);
     }
     return profile;
   }
 
-  async editProfile(clientId: string, dto: ClientInfoDto) {
+  async editProfile(userId: string, dto: ClientInfoDto) {
     if (dto.email) {
-      const isEmailValid = await emailExists(dto.email);
-      if (!isEmailValid) {
-        throw new BadRequestException(
-          'Введённый email недоступен или не существует',
-        );
-      }
-
-      const existingEmail = await this.clientRepository.findExistEmail(
-        dto.email,
-        clientId,
-      );
+      const existingEmail: { id: string } | null =
+        await this.clientRepository.findExistEmail(dto.email, userId);
       if (existingEmail) {
-        throw new BadRequestException('Этот email уже используется');
+        throw new ConflictException('Этот email уже используется');
       }
     }
 
     return this.clientRepository.updateProfile(
       dto.email || undefined,
       dto.name || undefined,
-      clientId,
+      userId,
     );
   }
 }

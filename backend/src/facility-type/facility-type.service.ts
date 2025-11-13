@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   AddFacilityToCoworkingDto,
   CreateFacilityTypeDto,
@@ -14,10 +9,7 @@ import { FacilityTypeRepository } from '../repositories/facility-type.repository
 
 @Injectable()
 export class FacilityTypeService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private facilityTypeRepository: FacilityTypeRepository,
-  ) {}
+  constructor(private facilityTypeRepository: FacilityTypeRepository) {}
 
   async getAllFacilityTypes() {
     return this.facilityTypeRepository.getAll();
@@ -33,7 +25,7 @@ export class FacilityTypeService {
     );
 
     if (!facilityCategory) {
-      throw new BadRequestException('Категория оборудования не найдена');
+      throw new NotFoundException('Категория оборудования не найдена');
     }
 
     return await this.facilityTypeRepository.create(dto.facilityCategoryId);
@@ -44,7 +36,7 @@ export class FacilityTypeService {
       await this.facilityTypeRepository.getTypeById(id);
 
     if (!existingFacilityType) {
-      throw new BadRequestException('Тип оборудования не найден');
+      throw new NotFoundException('Тип оборудования не найден');
     }
 
     return await this.facilityTypeRepository.update(id, dto.facilityCategoryId);
@@ -55,7 +47,7 @@ export class FacilityTypeService {
       await this.facilityTypeRepository.getTypeById(id);
 
     if (!existingFacilityType) {
-      throw new BadRequestException('Тип оборудования не найден');
+      throw new NotFoundException('Тип оборудования не найден');
     }
 
     await this.facilityTypeRepository.delete(id);

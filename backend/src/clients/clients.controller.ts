@@ -4,7 +4,6 @@ import {
   Get,
   Patch,
   Req,
-  UnauthorizedException,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
@@ -17,34 +16,26 @@ import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 export class ClientsController {
   constructor(private readonly clientsService: ClientsService) {}
 
-  @Get()
-  @ApiOperation({ summary: 'Получение профиля пользователя' })
+  @Get('me')
+  @ApiOperation({ summary: 'Получение текущего профиля' })
   @ApiResponse({ status: 200, description: 'Профиль успешно получен' })
   @ApiResponse({ status: 401, description: 'Пользователь не авторизован' })
   @ApiResponse({ status: 404, description: 'Профиль не найден' })
   async getProfile(@Req() req: any) {
-    try {
-      const clientId = req.user?.id;
-      console.log(req.user);
-      console.log(clientId);
-      if (!clientId) throw new UnauthorizedException();
-      return await this.clientsService.getProfile(clientId);
-    } catch (err) {
-      console.error('getProfile error', err);
-      throw err;
-    }
+    const userId: string = req.user?.id;
+    return await this.clientsService.getProfile(userId);
   }
 
-  @Patch('/edit')
+  @Patch('me')
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: 'Изменить профиль пользователя' })
+  @ApiOperation({ summary: 'Обновление текущего профиля' })
   @ApiBody({ type: ClientInfoDto })
   @ApiResponse({ status: 200, description: 'Профиль успешно обновлён' })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
   @ApiResponse({ status: 401, description: 'Пользователь не авторизован' })
   @ApiResponse({ status: 404, description: 'Профиль не найден' })
   async editProfile(@Body() dto: ClientInfoDto, @Req() req: any) {
-    const roleId = req.user.id;
-    return this.clientsService.editProfile(roleId, dto);
+    const userId: string = req.user?.id;
+    return this.clientsService.editProfile(userId, dto);
   }
 }

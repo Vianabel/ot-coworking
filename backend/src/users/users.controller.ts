@@ -27,6 +27,7 @@ import {
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @Post('/registration')
   @ApiOperation({ summary: 'Регистрация' })
   @ApiBody({ type: CreateUserDto })
   @ApiResponse({
@@ -38,7 +39,6 @@ export class UsersController {
     status: 400,
     description: 'Пользователь с таким email уже существует',
   })
-  @Post('/registration')
   async registration(
     @Body() dto: CreateUserDto,
     @Req() req: express.Request,
@@ -61,6 +61,7 @@ export class UsersController {
     });
   }
 
+  @Post('/login')
   @ApiOperation({ summary: 'Авторизация' })
   @ApiBody({ type: LoginUserDto })
   @ApiResponse({
@@ -69,7 +70,6 @@ export class UsersController {
     type: UserPayloadDto,
   })
   @ApiResponse({ status: 400, description: 'Неверный пароль' })
-  @Post('/login')
   async login(
     @Body() dto: LoginUserDto,
     @Res() res: express.Response,
@@ -92,12 +92,12 @@ export class UsersController {
     });
   }
 
+  @Post('/logout')
   @ApiOperation({ summary: 'Выход из аккаунта' })
   @ApiResponse({
     status: 201,
     description: 'Пользователь успешно вышел из аккаунта',
   })
-  @Post('/logout')
   async logout(@Req() req: express.Request, @Res() res: express.Response) {
     const refreshToken: string = req.cookies?.refreshToken;
     await this.usersService.logout(refreshToken);
@@ -105,6 +105,7 @@ export class UsersController {
     return res.sendStatus(200);
   }
 
+  @Get('/refresh')
   @ApiOperation({ summary: 'Обновление токена' })
   @ApiResponse({ status: 200, description: 'Токены успешно обновлены' })
   @ApiResponse({
@@ -113,7 +114,6 @@ export class UsersController {
   })
   @ApiResponse({ status: 404, description: 'Пользователь не найден' })
   @ApiBearerAuth()
-  @Get('/refresh')
   async getRefresh(@Req() req: express.Request, @Res() res: express.Response) {
     const refreshToken: string = req.cookies?.refreshToken;
     if (!refreshToken) {
@@ -140,23 +140,5 @@ export class UsersController {
     const activationLink: string = req.params.link;
     await this.usersService.activateEmail(activationLink);
     return res.redirect(`${process.env.CLIENT_URL}`);
-  }
-
-  @ApiBearerAuth()
-  @Get('/admin')
-  async testAdmin(@Req() req: express.Request, @Res() res: express.Response) {
-    res.send('testAdmin');
-  }
-
-  @ApiBearerAuth()
-  @Get('/user')
-  async testUser(@Req() req: express.Request, @Res() res: express.Response) {
-    res.send('testUser');
-  }
-
-  @ApiBearerAuth()
-  @Get('/support')
-  async testSupport(@Req() req: express.Request, @Res() res: express.Response) {
-    res.send('testSupport');
   }
 }

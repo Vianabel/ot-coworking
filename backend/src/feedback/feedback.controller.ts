@@ -35,6 +35,7 @@ export class FeedbackController {
       limit,
     );
   }
+
   @Post('/:id')
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Добавить отзыв к коворкингу по ID' })
@@ -50,8 +51,8 @@ export class FeedbackController {
     @Req() req: any,
     @Param('id') coworkingId: number,
   ) {
-    const roleId = req.user.id;
-    return this.feedbackService.createFeedback(roleId, dto, coworkingId);
+    const userId: string = req.user.id;
+    return this.feedbackService.createFeedback(userId, dto, coworkingId);
   }
 
   @Patch('/:id')
@@ -70,8 +71,8 @@ export class FeedbackController {
     @Body() dto: FeedbackDto,
     @Req() req: any,
   ) {
-    const roleId = req.user.id;
-    return this.feedbackService.updateFeedback(feedbackId, roleId, dto);
+    const userId: string = req.user.id;
+    return this.feedbackService.updateFeedback(feedbackId, userId, dto);
   }
 
   @Delete('/:id')
@@ -83,7 +84,7 @@ export class FeedbackController {
     description: 'Недостаточно прав для удаления отзыва',
   })
   async deleteFeedback(@Param('id') feedbackId: number, @Req() req: any) {
-    const roleId = req.user.id;
-    return this.feedbackService.deleteFeedback(feedbackId, roleId);
+    const userId: string = req.user.id;
+    return this.feedbackService.deleteFeedback(feedbackId, userId);
   }
 }

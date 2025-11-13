@@ -1,9 +1,8 @@
 import {
-  BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
 import { CreateLocationDto, UpdateLocationDto } from '../dto/location.dto';
 import { LocationRepository } from '../repositories/location.repository';
 import { CoworkingRepository } from '../repositories/coworking.repository';
@@ -11,14 +10,13 @@ import { CoworkingRepository } from '../repositories/coworking.repository';
 @Injectable()
 export class LocationService {
   constructor(
-    private readonly prisma: PrismaService,
     private locationRepository: LocationRepository,
     private coworkingRepository: CoworkingRepository,
   ) {}
 
   async getAllLocations(page: number = 1, limit: number = 8) {
-    const skip = (page - 1) * limit;
-    const take = limit;
+    const skip: number = (page - 1) * limit;
+    const take: number = limit;
 
     const { locations, totalCount } =
       await this.locationRepository.getWithPagination(skip, take);
@@ -39,7 +37,7 @@ export class LocationService {
     const location = await this.locationRepository.getById(id);
 
     if (!location) {
-      throw new BadRequestException('Адрес не найден');
+      throw new NotFoundException('Адрес не найден');
     }
 
     return location;
@@ -75,9 +73,7 @@ export class LocationService {
     const existingLocation = await this.locationRepository.findByParams(dto);
 
     if (existingLocation) {
-      throw new BadRequestException(
-        'Адрес с такими параметрами уже существует',
-      );
+      throw new ConflictException('Адрес с такими параметрами уже существует');
     }
 
     return this.locationRepository.create(dto);
@@ -87,15 +83,13 @@ export class LocationService {
     const existingLocation = await this.locationRepository.getById(id);
 
     if (!existingLocation) {
-      throw new BadRequestException('Адрес не найден');
+      throw new NotFoundException('Адрес не найден');
     }
 
     const duplicateLocation = await this.locationRepository.findByParams(dto);
 
     if (duplicateLocation && duplicateLocation.id !== id) {
-      throw new BadRequestException(
-        'Адрес с такими параметрами уже существует',
-      );
+      throw new ConflictException('Адрес с такими параметрами уже существует');
     }
 
     return await this.locationRepository.update(id, dto);
@@ -105,7 +99,7 @@ export class LocationService {
     const existingLocation = await this.locationRepository.getById(id);
 
     if (!existingLocation) {
-      throw new BadRequestException('Адрес не найден');
+      throw new NotFoundException('Адрес не найден');
     }
 
     await this.locationRepository.delete(id);

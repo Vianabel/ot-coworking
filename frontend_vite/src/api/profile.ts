@@ -6,11 +6,11 @@ export interface EditProfileData {
 }
 
 export const getProfile = async () => {
-    const response = await api.get('/profiles');
+    const response = await api.get('/profiles/me');
     return response.data;
 };
 
 export const editProfile = async (data: EditProfileData) => {
-    const response = await api.patch('/profiles/edit', data);
+    const response = await api.patch('/profiles/me', data);
     return response.data;
 };

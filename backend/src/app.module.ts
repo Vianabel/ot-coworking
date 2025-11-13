@@ -141,8 +141,8 @@ export class AppModule implements NestModule {
 
     // Пользовательские защищённые маршруты (user)
     const userOnly = [
-      { path: 'profiles', method: RequestMethod.GET },
-      { path: 'profiles/edit', method: RequestMethod.PATCH },
+      { path: 'profiles/me', method: RequestMethod.GET },
+      { path: 'profiles/me', method: RequestMethod.PATCH },
 
       { path: 'feedback/:id', method: RequestMethod.POST }, // создание отзывов для аутентифицированных пользователей
 
