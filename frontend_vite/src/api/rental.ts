@@ -24,6 +24,11 @@ export const getReceipt = async (paymentId: string) => {
     return response.data;
 };
 
+export const getCoworkingId = async (paymentId: string) => {
+    const response = await api.get(`/payments/${paymentId}/coworking`);
+    return response.data;
+};
+
 export const cancelPayment = async (paymentId: string) => {
     const response = await api.patch(`/payments/${paymentId}/cancel`);
     return response.data;

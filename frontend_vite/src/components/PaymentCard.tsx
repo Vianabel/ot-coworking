@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Card, CardContent, Typography, CardActions, Button, Snackbar, Alert } from '@mui/material';
-import { PaymentItem } from '../types/PaymentItem';
-import { cancelPayment, getReceipt } from '../api/rental';
+import React, {useState} from 'react';
+import {Card, CardContent, Typography, CardActions, Button, Snackbar, Alert} from '@mui/material';
+import {PaymentItem} from '../types/PaymentItem';
+import {cancelPayment, getCoworkingId, getReceipt} from '../api/rental';
 import ConfirmCancelDialog from './ConfirmCancelDialog';
+import {useNavigate} from "react-router-dom";
 
 interface PaymentCardProps {
     payment: PaymentItem;
@@ -10,10 +11,11 @@ interface PaymentCardProps {
     onReceiptSuccess?: (receiptData: any) => void;
 }
 
-const PaymentCard: React.FC<PaymentCardProps> = ({ payment, onCancelSuccess, onReceiptSuccess }) => {
+const PaymentCard: React.FC<PaymentCardProps> = ({payment, onCancelSuccess, onReceiptSuccess}) => {
     // Состояние для открытия диалога подтверждения отмены аренды
     const [openConfirm, setOpenConfirm] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const navigate = useNavigate();
 
     // Функция, вызываемая после подтверждения отмены
     const handleDeleteCancel = async () => {
@@ -63,9 +65,17 @@ const PaymentCard: React.FC<PaymentCardProps> = ({ payment, onCancelSuccess, onR
         }
     };
 
+    const handleRentNow = async () => {
+        const coworkingId = await getCoworkingId(payment.paymentId);
+        console.log(coworkingId);
+        if (coworkingId) {
+            navigate(`/coworkings/${coworkingId}`);
+        }
+    }
+
     return (
         <>
-            <Card sx={{ marginBottom: 2 }}>
+            <Card sx={{marginBottom: 2}}>
                 <CardContent>
                     <Typography variant="h6" gutterBottom>
                         Коворкинг {payment.coworkingName}
@@ -84,23 +94,26 @@ const PaymentCard: React.FC<PaymentCardProps> = ({ payment, onCancelSuccess, onR
                     </Typography>
                 </CardContent>
                 <CardActions>
-                    <Button variant="contained" color="error" onClick={handleCancelClick}>
-                        Отменить аренду
-                    </Button>
                     <Button variant="contained" color="primary" onClick={handleGetReceipt}>
                         Получить чек
                     </Button>
+                    <Button variant="contained" color="inherit" onClick={handleRentNow}>
+                        Арендовать ещё раз
+                    </Button>
+                    <Button variant="contained" color="error" onClick={handleCancelClick}>
+                        Отменить аренду
+                    </Button>
                 </CardActions>
             </Card>
-            <ConfirmCancelDialog open={openConfirm} onClose={handleConfirmClose} />
+            <ConfirmCancelDialog open={openConfirm} onClose={handleConfirmClose}/>
 
             <Snackbar
-                anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+                anchorOrigin={{vertical: 'top', horizontal: 'left'}}
                 open={Boolean(errorMessage)}
                 autoHideDuration={4000}
                 onClose={() => setErrorMessage(null)}
             >
-                <Alert onClose={() => setErrorMessage(null)} severity="error" sx={{ width: '100%' }}>
+                <Alert onClose={() => setErrorMessage(null)} severity="error" sx={{width: '100%'}}>
                     {errorMessage}
                 </Alert>
             </Snackbar>

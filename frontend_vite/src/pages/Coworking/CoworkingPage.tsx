@@ -21,6 +21,7 @@ import SortSelect from '../../components/SortSelect';
 import { useNavigate } from "react-router-dom";
 import {useAuth} from "../../auth/AuthContext";
 import MapModal from '../../components/MapModal';
+import {CompareToggleBtn} from "../../components/CompareToggleBtn";
 
 const UserCoworkingPage: React.FC = () => {
     const [coworkings, setCoworkings] = useState<Coworking[]>([]);
@@ -195,6 +196,9 @@ const UserCoworkingPage: React.FC = () => {
                                     <CoworkingCard key={cw.id} coworking={cw} />
                                 ))}
                             </Box>
+
+                            {/*кнопка сравнения*/}
+                            <CompareToggleBtn />
 
                             {pagination.totalPages > 1 && (
                                 <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>

@@ -755,4 +755,24 @@ export class PaymentsService {
       );
     }
   }
+
+  async getCoworkingId(paymentId: string, clientId: string) {
+    const coworkingId: number | undefined = (
+      await this.prisma.payment.findFirst({
+        where: {
+          paymentId,
+          RentalRecord: { userId: clientId },
+        },
+        select: {
+          RentalRecord: { select: { coworkingId: true } },
+        },
+      })
+    )?.RentalRecord?.coworkingId;
+
+    if (!coworkingId) {
+      throw new BadRequestException('Coworking not found');
+    }
+
+    return coworkingId;
+  }
 }

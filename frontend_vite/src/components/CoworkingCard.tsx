@@ -3,6 +3,7 @@ import { Card, CardActionArea, CardContent, CardMedia, Typography, Box } from '@
 import { Coworking } from '../types/coworking';
 import { useNavigate } from 'react-router-dom';
 import {Category} from "../types/category";
+import {CompareButton} from "./CompareButton";
 
 interface CoworkingCardProps {
     coworking: Coworking;
@@ -39,7 +40,12 @@ const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
     return (
         <Card sx={{ maxWidth: 400, m: 2 }}>
             <CardActionArea onClick={handleClick}>
-                <CardMedia component="img" height="200" image={imageUrl} alt={coworking.name} />
+                <CardMedia
+                    component="img"
+                    height="200"
+                    image={imageUrl}
+                    alt={coworking.name}
+                />
                 <CardContent>
                     <Typography gutterBottom variant="h5" component="div">
                         {coworking.name}
@@ -52,9 +58,20 @@ const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
                     <Typography variant="caption" color="text.secondary">
                         Часы работы: {opening} - {closing}
                     </Typography>
+
+                    <Box mt={2} display="flex" justifyContent="flex-end">
+                        <Typography variant="h6" color="primary" fontWeight="bold">
+                            {coworking.price.toLocaleString('ru-RU')} ₽ / час
+                        </Typography>
+                    </Box>
                 </CardContent>
             </CardActionArea>
+            <Box>
+                <CompareButton id={coworking.id} />
+            </Box>
         </Card>
+
+
     );
 };
 

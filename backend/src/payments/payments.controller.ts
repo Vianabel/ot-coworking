@@ -42,6 +42,12 @@ export class PaymentsController {
     return this.paymentsService.getReceipt(paymentId, req.user.id);
   }
 
+  @Get('/:id/coworking')
+  @ApiOperation({ summary: 'Get coworkingId' })
+  async getCoworkingId(@Param('id') paymentId: string, @Req() req: any) {
+    return this.paymentsService.getCoworkingId(paymentId, req.user.id);
+  }
+
   // @Get('/:id')
   // @UseGuards(IsClientGuard)
   // @ApiOperation({summary:'Get payment by paymentId'})

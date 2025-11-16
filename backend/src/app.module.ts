@@ -151,6 +151,7 @@ export class AppModule implements NestModule {
       { path: 'payments/:id/cancel', method: RequestMethod.PATCH },
       { path: 'payments/availability/:id', method: RequestMethod.GET },
       { path: 'payments/:id/receipt', method: RequestMethod.GET },
+      { path: 'payments/:id/coworking', method: RequestMethod.GET },
 
       { path: 'users/logout', method: RequestMethod.POST },
     ];
