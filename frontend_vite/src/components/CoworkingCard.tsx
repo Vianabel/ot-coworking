@@ -4,6 +4,7 @@ import { Coworking } from '../types/coworking';
 import { useNavigate } from 'react-router-dom';
 import {Category} from "../types/category";
 import {CompareButton} from "./CompareButton";
+import FavoriteHeart from "../components/FavoriteHeart";
 
 interface CoworkingCardProps {
     coworking: Coworking;
@@ -68,6 +69,12 @@ const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
             </CardActionArea>
             <Box>
                 <CompareButton id={coworking.id} />
+                <FavoriteHeart
+                    coworkingId={coworking.id}
+                    onFavoriteChange={(isFavorite) => {
+                        // Optional: Handle favorite changes if needed
+                    }}
+                />
             </Box>
         </Card>
 

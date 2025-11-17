@@ -28,6 +28,22 @@ export class CoworkingRepository {
     });
   }
 
+  async getByIdWithAll(id: number) {
+    return this.prisma.coworking.findUnique({
+      where: { id },
+      include: {
+        Pictures: true,
+        Location: true,
+        Category: true,
+        Facilities: {
+          include: {
+            FacilityType: true,
+          },
+        },
+      },
+    });
+  }
+
   async getByIdWithLocation(id: number) {
     return this.prisma.coworking.findUnique({
       where: { id: id },

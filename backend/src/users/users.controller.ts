@@ -2,9 +2,11 @@ import * as dotenv from 'dotenv';
 
 dotenv.config();
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
+  NotFoundException,
   Post,
   Req,
   Res,
@@ -140,5 +142,18 @@ export class UsersController {
     const activationLink: string = req.params.link;
     await this.usersService.activateEmail(activationLink);
     return res.redirect(`${process.env.CLIENT_URL}`);
+  }
+
+  @Post('/submit-password')
+  async submitPassword(@Req() req: any, @Body() body: { password: string }) {
+    const password = body.password;
+    const userId = req.user.id;
+
+    if (!password) {
+      throw new NotFoundException('Пароль отсутствует');
+    }
+
+    const isValid = await this.usersService.submitPassword(password, userId);
+    return { isValid };
   }
 }

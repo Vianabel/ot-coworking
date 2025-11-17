@@ -123,6 +123,10 @@ const UserCoworkingPage: React.FC = () => {
         navigate(`/login`);
     }
 
+    const handleFavorites = () => {
+        navigate('/favorites');
+    };
+
     return (
         <Container sx={{ mt: 4 }}>
             {/*<Typography variant="h4" align="center" gutterBottom>*/}
@@ -136,6 +140,10 @@ const UserCoworkingPage: React.FC = () => {
 
                 <Button variant="contained" sx={{ backgroundColor: '#c0c0c0', color: '#333' }} onClick={handleRentals}>
                     Аренды
+                </Button>
+
+                <Button variant="contained" sx={{ backgroundColor: '#c0c0c0', color: '#333' }} onClick={handleFavorites}>
+                    Избранное
                 </Button>
 
                 <Button

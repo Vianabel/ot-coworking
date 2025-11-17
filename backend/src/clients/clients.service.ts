@@ -27,6 +27,11 @@ export class ClientsService {
       if (existingEmail) {
         throw new ConflictException('Этот email уже используется');
       }
+      const oldEmail: string | null =
+        await this.clientRepository.getEmail(userId);
+      if (oldEmail && dto.email != oldEmail) {
+        await this.clientRepository.updateEmailStatusAndLink(userId, dto.email);
+      }
     }
 
     return this.clientRepository.updateProfile(

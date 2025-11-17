@@ -23,6 +23,7 @@ import { AuthController } from './oauth/auth.controller';
 import { GoogleStrategy } from './oauth/google.strategy';
 import { Role } from '@prisma/client';
 import { authMiddleware } from './middlewares/jwt-auth.middleware';
+import { FavoriteModule } from './favorite/favorite.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { authMiddleware } from './middlewares/jwt-auth.middleware';
     PaymentsModule,
     FeedbackModule,
     EmailModule,
+    FavoriteModule,
   ],
   controllers: [AuthController],
   providers: [GoogleStrategy],
@@ -90,6 +92,8 @@ export class AppModule implements NestModule {
       { path: 'pictures/by-id/:id', method: RequestMethod.GET },
       { path: 'properties/:id', method: RequestMethod.GET },
       { path: 'properties/item/:id', method: RequestMethod.GET },
+
+      { path: 'favorites/count/:coworkingId', method: RequestMethod.GET },
     ];
 
     // Админские защищённые маршруты (явно)
@@ -153,7 +157,15 @@ export class AppModule implements NestModule {
       { path: 'payments/:id/receipt', method: RequestMethod.GET },
       { path: 'payments/:id/coworking', method: RequestMethod.GET },
 
+      { path: 'favorites', method: RequestMethod.GET },
+      { path: 'favorites/ids', method: RequestMethod.GET },
+      { path: 'favorites/check/:coworkingId', method: RequestMethod.GET },
+      { path: 'favorites', method: RequestMethod.POST },
+      { path: 'favorites', method: RequestMethod.DELETE },
+      { path: 'favorites/:coworkingId', method: RequestMethod.DELETE },
+
       { path: 'users/logout', method: RequestMethod.POST },
+      { path: 'users/submit-password', method: RequestMethod.POST },
     ];
 
     // 1) Повесим глобальное middleware для всех маршрутов, но исключим публичные пути

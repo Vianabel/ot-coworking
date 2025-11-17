@@ -103,7 +103,14 @@ export class PaymentsService {
         const refund = event.object;
         const payment = await this.prisma.payment.findFirst({
           where: { paymentId: refund.payment_id },
-          include: { RentalRecord: true },
+          include: {
+            RentalRecord: {
+              include: {
+                Coworking: true,
+                User: true,
+              },
+            },
+          },
         });
 
         if (!payment) {
@@ -113,6 +120,7 @@ export class PaymentsService {
           throw new BadRequestException('Payment not found');
         }
 
+        // Создаем чек возврата
         try {
           const receipt = await this.createYookassaReceipt(
             refund.payment_id,
@@ -126,6 +134,7 @@ export class PaymentsService {
           this.logger.error('Refund receipt error:', receiptError);
         }
 
+        // Обновляем статусы
         await this.prisma.$transaction([
           this.prisma.payment.update({
             where: { id: payment.id },
@@ -140,7 +149,14 @@ export class PaymentsService {
         const paymentId = event.object.id;
         const payment = await this.prisma.payment.findUnique({
           where: { paymentId },
-          include: { RentalRecord: true },
+          include: {
+            RentalRecord: {
+              include: {
+                Coworking: true,
+                User: true,
+              },
+            },
+          },
         });
 
         if (!payment) {
@@ -148,6 +164,7 @@ export class PaymentsService {
           throw new BadRequestException('Payment not found');
         }
 
+        // Обновляем статус платежа если изменился
         if (payment.paymentStatus !== event.object.status) {
           await this.prisma.payment.update({
             where: { id: payment.id },
@@ -157,6 +174,50 @@ export class PaymentsService {
 
         switch (event.object.status) {
           case 'succeeded':
+            // Генерируем и сохраняем QR-код при успешной оплате
+            if (!payment.qrCodeData || !payment.accessCode) {
+              const accessCode = this.generateDeterministicAccessCode(
+                payment.paymentId,
+                payment.rentalRecordId,
+                payment.RentalRecord.time_start,
+                payment.RentalRecord.time_end,
+              );
+
+              const qrPayload = {
+                paymentId: payment.paymentId,
+                rentalRecordId: payment.rentalRecordId,
+                coworkingId: payment.RentalRecord.coworkingId,
+                userId: payment.RentalRecord.userId,
+                accessCode,
+                timestamp: new Date().toISOString(),
+                timeStart: payment.RentalRecord.time_start,
+                timeEnd: payment.RentalRecord.time_end,
+              };
+
+              const signature = crypto
+                .createHmac(
+                  'sha256',
+                  process.env.QR_CODE_SECRET || 'default-secret',
+                )
+                .update(JSON.stringify(qrPayload))
+                .digest('hex');
+
+              const qrCodeData = JSON.stringify({
+                ...qrPayload,
+                signature,
+              });
+
+              // Сохраняем QR-код в базу
+              await this.prisma.payment.update({
+                where: { id: payment.id },
+                data: {
+                  qrCodeData,
+                  accessCode,
+                },
+              });
+            }
+
+            // Создаем чек
             try {
               const receipt = await this.createYookassaReceipt(paymentId);
               await this.prisma.payment.update({
@@ -167,6 +228,7 @@ export class PaymentsService {
               this.logger.error('Receipt error:', receiptError);
             }
 
+            // Обновляем статус аренды
             if (
               payment.RentalRecord?.id &&
               payment.RentalRecord.status !== 'completed'
@@ -179,17 +241,39 @@ export class PaymentsService {
             break;
 
           case 'canceled':
-            await this.prisma.rentalRecord.update({
-              where: { id: payment.rentalRecordId },
-              data: { status: 'canceled' },
-            });
+            // При отмене платежа очищаем QR-код (он больше не нужен)
+            await this.prisma.$transaction([
+              this.prisma.payment.update({
+                where: { id: payment.id },
+                data: {
+                  paymentStatus: 'canceled',
+                  qrCodeData: null,
+                  accessCode: null,
+                },
+              }),
+              this.prisma.rentalRecord.update({
+                where: { id: payment.rentalRecordId },
+                data: { status: 'canceled' },
+              }),
+            ]);
             break;
 
           case 'failed':
-            await this.prisma.rentalRecord.update({
-              where: { id: payment.rentalRecordId },
-              data: { status: 'failed' },
-            });
+            // При неудачном платеже также очищаем QR-код
+            await this.prisma.$transaction([
+              this.prisma.payment.update({
+                where: { id: payment.id },
+                data: {
+                  paymentStatus: 'failed',
+                  qrCodeData: null,
+                  accessCode: null,
+                },
+              }),
+              this.prisma.rentalRecord.update({
+                where: { id: payment.rentalRecordId },
+                data: { status: 'failed' },
+              }),
+            ]);
             break;
         }
       }
@@ -206,11 +290,19 @@ export class PaymentsService {
         paymentId,
         RentalRecord: { userId: clientId },
       },
-      include: { RentalRecord: true },
+      include: {
+        RentalRecord: {
+          include: {
+            User: true,
+            Coworking: true,
+          },
+        },
+      },
     });
 
     if (!payment) throw new BadRequestException('Payment not found');
 
+    // Проверяем можно ли отменить аренду
     const rentalDate = new Date(payment.RentalRecord.date_of_rent);
     const today = new Date();
 
@@ -227,23 +319,9 @@ export class PaymentsService {
 
     if (rentalDateOnly <= todayOnly) {
       throw new BadRequestException(
-        'Время отмены аренды уже истекло(можно отменить аренду, если день аренды ещё не наступил)',
+        'Время отмены аренды уже истекло (можно отменить аренду, если день аренды ещё не наступил)',
       );
     }
-
-    const paymentForClient = await this.prisma.payment.findUnique({
-      where: { paymentId },
-      include: {
-        RentalRecord: {
-          include: {
-            User: true,
-            Coworking: true,
-          },
-        },
-      },
-    });
-
-    if (!paymentForClient) throw new BadRequestException('Payment not found');
 
     // Формируем payload для возврата
     const paymentPayload = {
@@ -254,11 +332,11 @@ export class PaymentsService {
       payment_id: payment.paymentId,
       receipt: {
         customer: {
-          email: paymentForClient.RentalRecord.User.email,
+          email: payment.RentalRecord.User.email,
         },
         items: [
           {
-            description: `Возврат за аренду коворкинга ${payment.RentalRecord.coworkingId}`,
+            description: `Возврат за аренду коворкинга ${payment.RentalRecord.Coworking.name}`,
             quantity: 1,
             amount: {
               value: payment.amount.toFixed(2),
@@ -273,7 +351,7 @@ export class PaymentsService {
       },
     };
 
-    // Отправляем запрос на возврат через эндпоинт refunds
+    // Отправляем запрос на возврат
     const response = await lastValueFrom(
       this.httpService.post(
         'https://api.yookassa.ru/v3/refunds',
@@ -288,11 +366,15 @@ export class PaymentsService {
       ),
     );
 
-    // Обновляем статус оплаты и записи аренды
+    // Обновляем статус оплаты и записи аренды, очищаем QR-код
     await this.prisma.$transaction([
       this.prisma.payment.update({
         where: { id: payment.id },
-        data: { paymentStatus: 'canceled' },
+        data: {
+          paymentStatus: 'canceled',
+          qrCodeData: null, // Очищаем QR-код
+          accessCode: null, // Очищаем код доступа
+        },
       }),
       this.prisma.rentalRecord.update({
         where: { id: payment.rentalRecordId },
@@ -300,7 +382,7 @@ export class PaymentsService {
       }),
     ]);
 
-    // Создание чека возврата (завершающий шаг)
+    // Создание чека возврата
     try {
       const receipt = await this.createYookassaReceipt(paymentId, 'refund');
       await this.prisma.payment.update({
@@ -380,6 +462,12 @@ export class PaymentsService {
         throw new BadRequestException('Коворкинг закрыт на текущий момент!');
       }
 
+      if (!client.isActivated) {
+        throw new BadRequestException(
+          'Почта не активирована, зайдите на почту и перейдите по ссылке для активации',
+        );
+      }
+
       if (client.email === null || client.email === '') {
         throw new BadRequestException('Укажите email чтобы совершить аренду');
       }
@@ -448,12 +536,44 @@ export class PaymentsService {
         },
       });
 
+      // Генерируем QR-код и accessCode заранее
+      const accessCode = this.generateDeterministicAccessCode(
+        paymentData.id, // paymentId от ЮKassa
+        rentalRecord.id,
+        dto.timeStart,
+        dto.timeEnd,
+      );
+
+      const qrPayload = {
+        paymentId: paymentData.id,
+        rentalRecordId: rentalRecord.id,
+        coworkingId: coworkingId,
+        userId: roleId,
+        accessCode,
+        timestamp: new Date().toISOString(),
+        timeStart: dto.timeStart,
+        timeEnd: dto.timeEnd,
+      };
+
+      const signature = crypto
+        .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
+        .update(JSON.stringify(qrPayload))
+        .digest('hex');
+
+      const qrCodeData = JSON.stringify({
+        ...qrPayload,
+        signature,
+      });
+
+      // Сохраняем платеж с QR-кодом и accessCode
       await this.prisma.payment.create({
         data: {
           rentalRecordId: rentalRecord.id,
           paymentId: paymentData.id,
           paymentStatus: paymentData.status,
           amount,
+          qrCodeData,
+          accessCode,
         },
       });
 
@@ -796,10 +916,29 @@ export class PaymentsService {
       throw new BadRequestException('Payment not found');
     }
 
-    // Генерируем 6-значный код
-    const accessCode = Math.floor(100000 + Math.random() * 900000).toString();
+    // Проверяем, что платеж успешен и QR-код можно генерировать
+    if (payment.paymentStatus !== 'succeeded') {
+      throw new BadRequestException(
+        'QR-код доступен только для успешных платежей',
+      );
+    }
 
-    // Создаем данные для подписи
+    // Если QR-код уже сгенерирован и сохранен, возвращаем его
+    if (payment.qrCodeData && payment.accessCode) {
+      return {
+        signedData: payment.qrCodeData,
+        accessCode: payment.accessCode,
+      };
+    }
+
+    // Генерируем новый QR-код если его нет
+    const accessCode = this.generateDeterministicAccessCode(
+      payment.paymentId,
+      payment.rentalRecordId,
+      payment.RentalRecord.time_start,
+      payment.RentalRecord.time_end,
+    );
+
     const qrPayload = {
       paymentId: payment.paymentId,
       rentalRecordId: payment.rentalRecordId,
@@ -811,7 +950,6 @@ export class PaymentsService {
       timeEnd: payment.RentalRecord.time_end,
     };
 
-    // Создаем подпись
     const signature = crypto
       .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
       .update(JSON.stringify(qrPayload))
@@ -822,10 +960,83 @@ export class PaymentsService {
       signature,
     });
 
+    // Сохраняем в базу
+    await this.prisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        qrCodeData: signedData,
+        accessCode: accessCode,
+      },
+    });
+
     return {
       signedData,
       accessCode,
     };
+  }
+
+  async getQRCode(paymentId: string, clientId: string) {
+    const payment = await this.prisma.payment.findFirst({
+      where: {
+        paymentId,
+        RentalRecord: { userId: clientId },
+      },
+      include: {
+        RentalRecord: {
+          include: {
+            Coworking: true,
+          },
+        },
+      },
+    });
+
+    if (!payment) {
+      throw new BadRequestException('Payment not found');
+    }
+
+    // Проверяем, что платеж успешен
+    if (payment.paymentStatus !== 'succeeded') {
+      throw new BadRequestException(
+        'QR-код доступен только для успешных платежей',
+      );
+    }
+
+    // Проверяем, что QR-код уже сгенерирован и сохранен
+    if (!payment.qrCodeData || !payment.accessCode) {
+      throw new BadRequestException(
+        'QR-код еще не сгенерирован для этого платежа',
+      );
+    }
+
+    // Просто возвращаем сохраненные данные
+    return {
+      signedData: payment.qrCodeData,
+      accessCode: payment.accessCode,
+    };
+  }
+
+  private generateDeterministicAccessCode(
+    paymentId: string,
+    rentalRecordId: number,
+    timeStart: Date,
+    timeEnd: Date,
+  ): string {
+    // Создаем детерминированную строку на основе данных аренды
+    const dataString = `${paymentId}-${rentalRecordId}-${timeStart.getTime()}-${timeEnd.getTime()}`;
+
+    // Создаем хеш
+    const hash = crypto
+      .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
+      .update(dataString)
+      .digest('hex');
+
+    // Берем первые 6 символов хеша и преобразуем в число
+    const numericHash = parseInt(hash.substring(0, 6), 16);
+
+    // Создаем 6-значный код, дополняя нулями слева если нужно
+    const sixDigitCode = (numericHash % 1000000).toString().padStart(6, '0');
+
+    return sixDigitCode;
   }
 
   async validateQRCode(signedData: string) {
@@ -876,8 +1087,54 @@ export class PaymentsService {
   }
 
   async validateAccessCode(accessCode: string) {
-    // Здесь можно реализовать поиск по accessCode в базе
-    // или использовать ту же логику, что и для QR-кода
-    throw new BadRequestException('Not implemented');
+    try {
+      // Находим все активные аренды и проверяем их коды
+      const activeRentals = await this.prisma.rentalRecord.findMany({
+        where: {
+          status: 'completed',
+          time_start: { lte: new Date() },
+          time_end: { gte: new Date() },
+        },
+        include: {
+          Coworking: true,
+          User: true,
+          Payment: true,
+        },
+      });
+
+      // Проверяем каждую активную аренду
+      for (const rental of activeRentals) {
+        if (!rental.Payment) continue;
+
+        // Генерируем ожидаемый код для этой аренды
+        const expectedCode = this.generateDeterministicAccessCode(
+          rental.Payment.paymentId,
+          rental.id,
+          rental.time_start,
+          rental.time_end,
+        );
+
+        // Сравниваем коды
+        if (expectedCode === accessCode) {
+          return {
+            valid: true,
+            rental: {
+              coworkingName: rental.Coworking.name,
+              timeStart: rental.time_start,
+              timeEnd: rental.time_end,
+              userName: rental.User.name,
+              paymentId: rental.Payment.paymentId,
+            },
+          };
+        }
+      }
+
+      throw new BadRequestException('Invalid access code');
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
+      throw new BadRequestException('Error validating access code');
+    }
   }
 }

@@ -106,7 +106,7 @@ export class PaymentsController {
   @Get('/:id/qr-code')
   @ApiOperation({ summary: 'Generate QR code for payment' })
   async generateQRCode(@Param('id') paymentId: string, @Req() req: any) {
-    return this.paymentsService.generateQRCode(paymentId, req.user.id);
+    return this.paymentsService.getQRCode(paymentId, req.user.id);
   }
 
   @Post('/validate-qr')

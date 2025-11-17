@@ -26,6 +26,7 @@ import ProfilePage from "./pages/Client/ProfilePage";
 import ClientPaymentsPage from "./pages/Client/ClientPaymentsPage";
 import {CompareProvider} from "./CompareContext";
 import { ComparePanel } from './components/ComparePanel';
+import FavoritePage from "./pages/Client/FavoritePage";
 
 function App() {
     return (
@@ -39,6 +40,7 @@ function App() {
                         <Route path="/coworkings/:id" element={<CoworkingDetailPage/>}/>
                         <Route path="/profiles" element={<ProfilePage/>}/>
                         <Route path="/rentals" element={<ClientPaymentsPage/>}/>
+                        <Route path="/favorites" element={<FavoritePage />} />
                         <Route
                             path=""
                             element={

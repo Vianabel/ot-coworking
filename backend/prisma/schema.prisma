@@ -32,6 +32,7 @@ model User {
   RentalRecord RentalRecord[]
 
   Feedback Feedback[]
+  Favorite Favorite[]
 }
 
 model AuthToken {
@@ -90,6 +91,7 @@ model Coworking {
   Facilities    FacilityToCoworking[]
   RentalRecords RentalRecord[]
   Feedback      Feedback[]
+  Favorite      Favorite[]
 }
 
 model FacilityType {
@@ -132,6 +134,8 @@ model Payment {
   paymentStatus  String
   amount         Float
   receiptId      String?
+  qrCodeData     String?
+  accessCode     String?
   createdAt      DateTime     @default(now())
   RentalRecord   RentalRecord @relation(fields: [rentalRecordId], references: [id], onDelete: Cascade)
 }
@@ -160,4 +164,17 @@ model Feedback {
   feedbackText   String
   rating         Int
   dateOfFeedback DateTime  @default(now())
+}
+
+model Favorite {
+  id          Int      @id @default(autoincrement())
+  userId      String
+  coworkingId Int
+  createdAt   DateTime @default(now())
+
+  User      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Coworking Coworking @relation(fields: [coworkingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, coworkingId])
+  @@map("favorites")
 }

@@ -134,6 +134,10 @@ export class UsersService {
     return { ...tokens, user: userDto };
   }
 
+  async submitPassword(hashPassword: string, userId: string) {
+    return this.userRepository.submitPassword(hashPassword, userId);
+  }
+
   async findOrCreateGoogleUser(googleUser: any): Promise<User> {
     const { email, googleId } = googleUser;
 

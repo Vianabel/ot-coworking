@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { User } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UserRepository {
@@ -54,5 +55,18 @@ export class UserRepository {
       where: { activationLink: activationLink },
       data: { isActivated: true },
     });
+  }
+
+  async submitPassword(password: string, userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { password: true },
+    });
+
+    if (!user) {
+      return false;
+    }
+
+    return await bcrypt.compare(password, user.password);
   }
 }
