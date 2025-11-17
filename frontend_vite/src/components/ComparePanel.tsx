@@ -10,7 +10,6 @@ import {
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useCompare } from '../CompareContext';
-import { fetchCoworkingById } from '../api/coworking';
 import { fetchCategoryById } from '../api/category';
 import { fetchLocationById } from '../api/location';
 import { Coworking } from '../types/coworking';
@@ -30,27 +29,22 @@ const formatLocation = (loc?: any) => {
 };
 
 export const ComparePanel: React.FC = () => {
-    const { ids, remove, clear, open, setOpen } = useCompare();
-    const [items, setItems] = useState<Coworking[]>([]);
+    const { ids, items, remove, clear, open, setOpen } = useCompare();
     const [categoriesMap, setCategoriesMap] = useState<Record<number, Category>>({});
     const [locationsMap, setLocationsMap] = useState<Record<number, Location>>({});
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
-    // Загружаем данные только при открытии панели
+    // Загружаем категории и локации только при открытии панели
     useEffect(() => {
-        if (!open) return;
+        if (!open || items.length === 0) return;
         let active = true;
 
         (async () => {
             setLoading(true);
             try {
-                const results = await Promise.all(ids.map(id => fetchCoworkingById(id)));
-                if (!active) return;
-                setItems(results);
-
-                const categoryIds = Array.from(new Set(results.map(r => r.categoryId).filter(Boolean)));
-                const locationIds = Array.from(new Set(results.map(r => r.locationId).filter(Boolean)));
+                const categoryIds = Array.from(new Set(items.map(r => r.categoryId).filter(Boolean)));
+                const locationIds = Array.from(new Set(items.map(r => r.locationId).filter(Boolean)));
 
                 const [categories, locations] = await Promise.all([
                     Promise.all(categoryIds.map(id => fetchCategoryById(id).catch(() => null))),
@@ -74,44 +68,7 @@ export const ComparePanel: React.FC = () => {
         })();
 
         return () => { active = false; };
-    }, [open]); // Убрана зависимость от ids
-
-    // Обработчик удаления коворкинга
-    const handleRemove = (id: number) => {
-        remove(id);
-        setItems(prev => prev.filter(item => item.id !== id));
-
-        // Также обновляем категории и локации
-        setCategoriesMap(prev => {
-            const newMap = { ...prev };
-            const itemToRemove = items.find(item => item.id === id);
-            if (itemToRemove?.categoryId) {
-                // Проверяем, используется ли эта категория другими коворкингами
-                const isCategoryUsed = items.some(item =>
-                    item.id !== id && item.categoryId === itemToRemove.categoryId
-                );
-                if (!isCategoryUsed) {
-                    delete newMap[itemToRemove.categoryId];
-                }
-            }
-            return newMap;
-        });
-
-        setLocationsMap(prev => {
-            const newMap = { ...prev };
-            const itemToRemove = items.find(item => item.id === id);
-            if (itemToRemove?.locationId) {
-                // Проверяем, используется ли эта локация другими коворкингами
-                const isLocationUsed = items.some(item =>
-                    item.id !== id && item.locationId === itemToRemove.locationId
-                );
-                if (!isLocationUsed) {
-                    delete newMap[itemToRemove.locationId];
-                }
-            }
-            return newMap;
-        });
-    };
+    }, [open, items]); // Зависимость от items
 
     if (!open) return null;
 
@@ -178,8 +135,6 @@ export const ComparePanel: React.FC = () => {
                                     marginLeft: '-85px'    // компенсируем для первого ребёнка
                                 }
                             }}>
-
-
                                 {/* Заглушка для выравнивания с левой колонкой параметров */}
                                 <Box sx={{ width: 220, flexShrink: 0 }} />
 
@@ -242,7 +197,7 @@ export const ComparePanel: React.FC = () => {
                                             </Button>
                                             <IconButton
                                                 size="small"
-                                                onClick={() => handleRemove(c.id)}
+                                                onClick={() => remove(c.id)}
                                                 sx={{
                                                     bgcolor: 'rgba(0,0,0,0.04)',
                                                     '&:hover': {

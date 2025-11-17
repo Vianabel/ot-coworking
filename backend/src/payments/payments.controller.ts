@@ -102,4 +102,22 @@ export class PaymentsController {
       new Date(end),
     );
   }
+
+  @Get('/:id/qr-code')
+  @ApiOperation({ summary: 'Generate QR code for payment' })
+  async generateQRCode(@Param('id') paymentId: string, @Req() req: any) {
+    return this.paymentsService.generateQRCode(paymentId, req.user.id);
+  }
+
+  @Post('/validate-qr')
+  @ApiOperation({ summary: 'Validate QR code' })
+  async validateQRCode(@Body() validationData: { signedData: string }) {
+    return this.paymentsService.validateQRCode(validationData.signedData);
+  }
+
+  @Post('/validate-code')
+  @ApiOperation({ summary: 'Validate access code' })
+  async validateAccessCode(@Body() validationData: { accessCode: string }) {
+    return this.paymentsService.validateAccessCode(validationData.accessCode);
+  }
 }

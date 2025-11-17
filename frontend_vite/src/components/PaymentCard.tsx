@@ -1,9 +1,22 @@
-import React, {useState} from 'react';
-import {Card, CardContent, Typography, CardActions, Button, Snackbar, Alert} from '@mui/material';
-import {PaymentItem} from '../types/PaymentItem';
-import {cancelPayment, getCoworkingId, getReceipt} from '../api/rental';
+// components/PaymentCard.tsx
+import React, { useState } from 'react';
+import {
+    Card,
+    CardContent,
+    Typography,
+    CardActions,
+    Button,
+    Snackbar,
+    Alert,
+    Box
+} from '@mui/material';
+import { PaymentItem } from '../types/PaymentItem';
+import { cancelPayment, getCoworkingId, getReceipt } from '../api/rental';
+import { generateQRCode } from '../api/qrCode';
 import ConfirmCancelDialog from './ConfirmCancelDialog';
-import {useNavigate} from "react-router-dom";
+import QRCodeModal from './QRCodeModal';
+import { useNavigate } from "react-router-dom";
+import QrCodeIcon from '@mui/icons-material/QrCode';
 
 interface PaymentCardProps {
     payment: PaymentItem;
@@ -11,13 +24,28 @@ interface PaymentCardProps {
     onReceiptSuccess?: (receiptData: any) => void;
 }
 
-const PaymentCard: React.FC<PaymentCardProps> = ({payment, onCancelSuccess, onReceiptSuccess}) => {
-    // Состояние для открытия диалога подтверждения отмены аренды
+const PaymentCard: React.FC<PaymentCardProps> = ({ payment, onCancelSuccess, onReceiptSuccess }) => {
     const [openConfirm, setOpenConfirm] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [qrModalOpen, setQrModalOpen] = useState<boolean>(false);
+    const [qrCodeData, setQrCodeData] = useState<any>(null);
+    const [loadingQR, setLoadingQR] = useState<boolean>(false);
     const navigate = useNavigate();
 
-    // Функция, вызываемая после подтверждения отмены
+    const handleGetQRCode = async () => {
+        setLoadingQR(true);
+        try {
+            const qrData = await generateQRCode(payment.paymentId);
+            setQrCodeData(qrData);
+            setQrModalOpen(true);
+        } catch (error) {
+            console.error('Ошибка получения QR-кода:', error);
+            setErrorMessage('Не удалось сгенерировать QR-код');
+        } finally {
+            setLoadingQR(false);
+        }
+    };
+
     const handleDeleteCancel = async () => {
         console.log('Отмена аренды для paymentId:', payment.paymentId);
         try {
@@ -28,16 +56,14 @@ const PaymentCard: React.FC<PaymentCardProps> = ({payment, onCancelSuccess, onRe
             }
         } catch (error: any) {
             console.log(error)
-            setErrorMessage(error.response.data.message || 'Ошибка отмены аренды');
+            setErrorMessage(error.response?.data?.message || 'Ошибка отмены аренды');
         }
     };
 
-    // При клике на кнопку «Отменить аренду» открываем диалог подтверждения
     const handleCancelClick = () => {
         setOpenConfirm(true);
     };
 
-    // Обработчик закрытия диалога: если confirm === true – вызываем отмену
     const handleConfirmClose = (confirm: boolean) => {
         setOpenConfirm(false);
         if (confirm) {
@@ -49,7 +75,6 @@ const PaymentCard: React.FC<PaymentCardProps> = ({payment, onCancelSuccess, onRe
         console.log('Получить чек для paymentId:', payment.paymentId);
         try {
             const receiptData = await getReceipt(payment.paymentId);
-            // Расширяем данные чека, добавляя данные об аренде из платежа
             const extendedReceipt = {
                 ...receiptData,
                 dateOfRent: payment.dateOfRent,
@@ -75,7 +100,7 @@ const PaymentCard: React.FC<PaymentCardProps> = ({payment, onCancelSuccess, onRe
 
     return (
         <>
-            <Card sx={{marginBottom: 2}}>
+            <Card sx={{ marginBottom: 2 }}>
                 <CardContent>
                     <Typography variant="h6" gutterBottom>
                         Коворкинг {payment.coworkingName}
@@ -94,30 +119,66 @@ const PaymentCard: React.FC<PaymentCardProps> = ({payment, onCancelSuccess, onRe
                     </Typography>
                 </CardContent>
                 <CardActions>
-                    <Button variant="contained" color="primary" onClick={handleGetReceipt}>
-                        Получить чек
-                    </Button>
-                    <Button variant="contained" color="inherit" onClick={handleRentNow}>
-                        Арендовать ещё раз
-                    </Button>
-                    <Button variant="contained" color="error" onClick={handleCancelClick}>
-                        Отменить аренду
-                    </Button>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            onClick={handleGetReceipt}
+                            size="small"
+                        >
+                            Получить чек
+                        </Button>
+                        <Button
+                            variant="contained"
+                            color="secondary"
+                            onClick={handleGetQRCode}
+                            disabled={loadingQR}
+                            startIcon={<QrCodeIcon />}
+                            size="small"
+                        >
+                            {loadingQR ? 'Загрузка...' : 'QR-код'}
+                        </Button>
+                        <Button
+                            variant="contained"
+                            color="inherit"
+                            onClick={handleRentNow}
+                            size="small"
+                        >
+                            Арендовать ещё раз
+                        </Button>
+                        <Button
+                            variant="contained"
+                            color="error"
+                            onClick={handleCancelClick}
+                            size="small"
+                        >
+                            Отменить аренду
+                        </Button>
+                    </Box>
                 </CardActions>
             </Card>
+
             <ConfirmCancelDialog open={openConfirm} onClose={handleConfirmClose}/>
 
+            {qrCodeData && (
+                <QRCodeModal
+                    open={qrModalOpen}
+                    onClose={() => setQrModalOpen(false)}
+                    payment={payment}
+                    qrData={qrCodeData}
+                />
+            )}
+
             <Snackbar
-                anchorOrigin={{vertical: 'top', horizontal: 'left'}}
+                anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
                 open={Boolean(errorMessage)}
                 autoHideDuration={4000}
                 onClose={() => setErrorMessage(null)}
             >
-                <Alert onClose={() => setErrorMessage(null)} severity="error" sx={{width: '100%'}}>
+                <Alert onClose={() => setErrorMessage(null)} severity="error" sx={{ width: '100%' }}>
                     {errorMessage}
                 </Alert>
             </Snackbar>
-
         </>
     );
 };

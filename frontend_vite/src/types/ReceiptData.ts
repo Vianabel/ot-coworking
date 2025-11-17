@@ -21,6 +21,7 @@ export interface Settlement {
 
 export interface ReceiptData {
     id: string;
+    paymentNumber: number;
     type: string;
     payment_id: string;
     status: string;

@@ -1,7 +1,11 @@
+// CompareContext.tsx
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { Coworking } from './types/coworking';
+import { fetchCoworkingById } from './api/coworking';
 
 type CompareContextValue = {
     ids: number[];
+    items: Coworking[];
     add: (id: number) => void;
     remove: (id: number) => void;
     toggle: (id: number) => void;
@@ -21,21 +25,62 @@ export const CompareProvider: React.FC<{ children: React.ReactNode }> = ({ child
             return [];
         }
     });
+    const [items, setItems] = useState<Coworking[]>([]);
     const [open, setOpen] = useState(false);
 
+    // Загружаем данные для всех ids при инициализации
+    useEffect(() => {
+        const loadInitialItems = async () => {
+            const results = await Promise.all(ids.map(id => fetchCoworkingById(id)));
+            setItems(results.filter(Boolean)); // Фильтруем возможные null/undefined
+        };
+
+        if (ids.length > 0) {
+            loadInitialItems();
+        }
+    }, []); // Только при монтировании
+
+    // Сохраняем ids в localStorage
     useEffect(() => {
         localStorage.setItem('compareIds', JSON.stringify(ids));
     }, [ids]);
 
-    const add = (id: number) => {
-        setIds(prev => (prev.includes(id) ? prev : [...prev, id]));
+    const add = async (id: number) => {
+        if (ids.includes(id)) return;
+
+        setIds(prev => [...prev, id]);
+
+        // Загружаем данные для нового коворкинга
+        try {
+            const coworking = await fetchCoworkingById(id);
+            setItems(prev => [...prev, coworking]);
+        } catch (error) {
+            console.error('Failed to fetch coworking for comparison:', error);
+            // Если не удалось загрузить, удаляем id из списка
+            setIds(prev => prev.filter(x => x !== id));
+        }
     };
-    const remove = (id: number) => setIds(prev => prev.filter(x => x !== id));
-    const toggle = (id: number) => (ids.includes(id) ? remove(id) : add(id));
-    const clear = () => setIds([]);
+
+    const remove = (id: number) => {
+        setIds(prev => prev.filter(x => x !== id));
+        setItems(prev => prev.filter(item => item.id !== id));
+    };
+
+    const toggle = (id: number) => {
+        if (ids.includes(id)) {
+            remove(id);
+        } else {
+            add(id);
+        }
+    };
+
+    const clear = () => {
+        setIds([]);
+        setItems([]);
+    };
 
     return (
-        <CompareContext.Provider value={{ ids, add, remove, toggle, clear, open, setOpen }}>
+        <CompareContext.Provider value={{ ids, items, add, remove, toggle, clear, open, setOpen }}>
             {children}
         </CompareContext.Provider>
     );

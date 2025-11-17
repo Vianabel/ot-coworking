@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma.service';
 import { CreatePaymentDto } from '../dto/payments.dto';
 import { HttpService } from '@nestjs/axios';
 import { lastValueFrom } from 'rxjs';
+import * as crypto from 'crypto';
 
 @Injectable()
 export class PaymentsService {
@@ -748,7 +749,7 @@ export class PaymentsService {
       console.log('--------------------ЧЕК-----------------');
       console.log(response.data);
       console.log('--------------------ЧЕК-----------------');
-      return response.data;
+      return { ...response.data, paymentNumber: payment.id };
     } catch (error) {
       throw new InternalServerErrorException(
         'Failed to fetch receipt from YooKassa',
@@ -774,5 +775,109 @@ export class PaymentsService {
     }
 
     return coworkingId;
+  }
+
+  async generateQRCode(paymentId: string, clientId: string) {
+    const payment = await this.prisma.payment.findFirst({
+      where: {
+        paymentId,
+        RentalRecord: { userId: clientId },
+      },
+      include: {
+        RentalRecord: {
+          include: {
+            Coworking: true,
+          },
+        },
+      },
+    });
+
+    if (!payment) {
+      throw new BadRequestException('Payment not found');
+    }
+
+    // Генерируем 6-значный код
+    const accessCode = Math.floor(100000 + Math.random() * 900000).toString();
+
+    // Создаем данные для подписи
+    const qrPayload = {
+      paymentId: payment.paymentId,
+      rentalRecordId: payment.rentalRecordId,
+      coworkingId: payment.RentalRecord.coworkingId,
+      userId: payment.RentalRecord.userId,
+      accessCode,
+      timestamp: new Date().toISOString(),
+      timeStart: payment.RentalRecord.time_start,
+      timeEnd: payment.RentalRecord.time_end,
+    };
+
+    // Создаем подпись
+    const signature = crypto
+      .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
+      .update(JSON.stringify(qrPayload))
+      .digest('hex');
+
+    const signedData = JSON.stringify({
+      ...qrPayload,
+      signature,
+    });
+
+    return {
+      signedData,
+      accessCode,
+    };
+  }
+
+  async validateQRCode(signedData: string) {
+    try {
+      const data = JSON.parse(signedData);
+
+      // Проверяем подпись
+      const expectedSignature = crypto
+        .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
+        .update(JSON.stringify({ ...data, signature: undefined }))
+        .digest('hex');
+
+      if (data.signature !== expectedSignature) {
+        throw new BadRequestException('Invalid signature');
+      }
+
+      // Проверяем, что аренда активна
+      const rental = await this.prisma.rentalRecord.findUnique({
+        where: { id: data.rentalRecordId },
+        include: { Coworking: true, Payment: true, User: true },
+      });
+
+      if (!rental || rental.status !== 'completed') {
+        throw new BadRequestException('Rental is not active');
+      }
+
+      // Проверяем, что текущее время в пределах аренды
+      const now = new Date();
+      const startTime = new Date(rental.time_start);
+      const endTime = new Date(rental.time_end);
+
+      if (now < startTime || now > endTime) {
+        throw new BadRequestException('Rental time is not valid');
+      }
+
+      return {
+        valid: true,
+        rental: {
+          coworkingName: rental.Coworking.name,
+          timeStart: rental.time_start,
+          timeEnd: rental.time_end,
+          userName: rental.User.name, // если нужно
+        },
+      };
+    } catch (error) {
+      throw new BadRequestException('Invalid QR code');
+    }
+  }
+
+  async validateAccessCode(accessCode: string) {
+    // Здесь можно реализовать поиск по accessCode в базе
+    // или использовать ту же логику, что и для QR-кода
+    throw new BadRequestException('Not implemented');
   }
 }

@@ -22,6 +22,7 @@ import { Feedback, FeedbackPagination } from '../../types/feedback';
 import { useAuth } from '../../auth/AuthContext';
 import MuiPagination from '@mui/material/Pagination';
 import {CompareButton} from "../../components/CompareButton";
+import {CompareToggleBtn} from "../../components/CompareToggleBtn";
 
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
@@ -368,6 +369,9 @@ const CoworkingDetailPage: React.FC = () => {
                         </DetailItem>
                     </Stack>
                     <CompareButton id={coworking.id} />
+                    <Box sx={{}}>
+                        <CompareToggleBtn />
+                    </Box>
                 </Box>
             </Box>
 

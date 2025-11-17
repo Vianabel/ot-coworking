@@ -38,7 +38,7 @@ const ReceiptDownloader: React.FC<ReceiptDownloaderProps> = ({ receiptData }) =>
                 }}
             >
                 <Typography variant="h5" align="center" gutterBottom>
-                    Чек
+                    Чек #{receiptData.paymentNumber}
                 </Typography>
                 <Table>
                     <TableBody>
@@ -49,26 +49,6 @@ const ReceiptDownloader: React.FC<ReceiptDownloaderProps> = ({ receiptData }) =>
                         <TableRow>
                             <TableCell><strong>ID платежа</strong></TableCell>
                             <TableCell>{receiptData.payment_id}</TableCell>
-                        </TableRow>
-                        <TableRow>
-                            <TableCell><strong>Номер ФД</strong></TableCell>
-                            <TableCell>{receiptData.fiscal_document_number}</TableCell>
-                        </TableRow>
-                        <TableRow>
-                            <TableCell><strong>Номер ФСН</strong></TableCell>
-                            <TableCell>{receiptData.fiscal_storage_number}</TableCell>
-                        </TableRow>
-                        <TableRow>
-                            <TableCell><strong>Фискальный атрибут</strong></TableCell>
-                            <TableCell>{receiptData.fiscal_attribute}</TableCell>
-                        </TableRow>
-                        <TableRow>
-                            <TableCell><strong>Дата регистрации</strong></TableCell>
-                            <TableCell>{new Date(receiptData.registered_at).toLocaleString()}</TableCell>
-                        </TableRow>
-                        <TableRow>
-                            <TableCell><strong>Поставщик</strong></TableCell>
-                            <TableCell>{receiptData.fiscal_provider_id}</TableCell>
                         </TableRow>
                     </TableBody>
                 </Table>
