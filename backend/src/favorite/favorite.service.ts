@@ -14,8 +14,21 @@ export class FavoriteService {
     private coworkingRepository: CoworkingRepository,
   ) {}
 
-  async getUserFavorites(userId: string) {
-    return this.favoriteRepository.getUserFavorites(userId);
+  async getUserFavoritesPaginated(
+    userId: string,
+    page: number = 1,
+    limit: number = 10,
+  ) {
+    const skip = (page - 1) * limit;
+    return this.favoriteRepository.getUserFavoritesPaginated(
+      userId,
+      skip,
+      limit,
+    );
+  }
+
+  async getAllUserFavorites(userId: string) {
+    return this.favoriteRepository.getAllUserFavorites(userId);
   }
 
   async getUserFavoriteIds(userId: string): Promise<number[]> {

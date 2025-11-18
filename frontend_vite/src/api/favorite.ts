@@ -5,8 +5,20 @@ import {
     DeleteFavoriteDto
 } from '../types/favorite';
 
-export const fetchUserFavorites = async (): Promise<Favorite[]> => {
-    const response = await api.get('/favorites');
+export const fetchUserFavoritesPaginated = async (page: number = 1, limit: number = 10): Promise<{
+    data: Favorite[];
+    total: number;
+    page: number;
+    totalPages: number;
+}> => {
+    const response = await api.get('/favorites', {
+        params: { page, limit }
+    });
+    return response.data;
+};
+
+export const fetchAllUserFavorites = async (): Promise<Favorite[]> => {
+    const response = await api.get('/favorites/all');
     return response.data;
 };
 

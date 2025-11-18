@@ -6,7 +6,7 @@ import {
   Get,
   Param,
   ParseIntPipe,
-  Post,
+  Post, Query,
   Req,
   UsePipes,
   ValidationPipe,
@@ -28,10 +28,32 @@ export class FavoriteController {
   constructor(private readonly favoriteService: FavoriteService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Получить избранные коворкинги пользователя' })
+  @ApiOperation({
+    summary: 'Получить избранные коворкинги пользователя с пагинацией',
+  })
   @ApiResponse({ status: 200, description: 'Список избранных коворкингов' })
-  async getUserFavorites(@Req() req: any) {
-    return this.favoriteService.getUserFavorites(req.user.id);
+  async getUserFavorites(
+    @Req() req: any,
+    @Query('page') page: number = 1,
+    @Query('limit') limit: number = 10,
+  ) {
+    return this.favoriteService.getUserFavoritesPaginated(
+      req.user.id,
+      page,
+      limit,
+    );
+  }
+
+  @Get('all')
+  @ApiOperation({
+    summary: 'Получить все избранные коворкинги пользователя (без пагинации)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Список всех избранных коворкингов',
+  })
+  async getAllUserFavorites(@Req() req: any) {
+    return this.favoriteService.getAllUserFavorites(req.user.id);
   }
 
   @Get('ids')

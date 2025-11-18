@@ -5,7 +5,39 @@ import { PrismaService } from '../prisma.service';
 export class FavoriteRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getUserFavorites(userId: string) {
+  async getUserFavoritesPaginated(userId: string, skip: number, take: number) {
+    const [favorites, totalCount] = await Promise.all([
+      this.prisma.favorite.findMany({
+        where: { userId },
+        include: {
+          Coworking: {
+            include: {
+              Pictures: true,
+              Location: true,
+              Category: true,
+            },
+          },
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+        skip,
+        take,
+      }),
+      this.prisma.favorite.count({
+        where: { userId },
+      }),
+    ]);
+
+    return {
+      data: favorites,
+      total: totalCount,
+      page: Math.floor(skip / take) + 1,
+      totalPages: Math.ceil(totalCount / take),
+    };
+  }
+
+  async getAllUserFavorites(userId: string) {
     return this.prisma.favorite.findMany({
       where: { userId },
       include: {
