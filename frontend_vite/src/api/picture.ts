@@ -5,7 +5,6 @@ import {
     UpdatePictureDto,
     DeletePictureDto,
 } from '../types/picture';
-import axios from 'axios';
 
 export const fetchPicturesByCoworkingId = async (
     coworkingId: number
@@ -14,16 +13,17 @@ export const fetchPicturesByCoworkingId = async (
     return response.data;
 };
 
-export const addPicture = async (file: File, coworkingId: number) => {
+export const addPicture = async (file: File, coworkingId: number): Promise<Picture> => {
     const formData = new FormData();
     formData.append('image', file);
-    formData.append("coworkingId", String(coworkingId));
+    formData.append('coworkingId', coworkingId.toString());
 
-    return api.post('/pictures', formData, {
+    const response = await api.post('/pictures', formData, {
         headers: {
             'Content-Type': 'multipart/form-data',
         },
     });
+    return response.data;
 };
 
 export const fetchPictureById = async (id: number): Promise<Picture> => {
@@ -38,7 +38,7 @@ export const updatePicture = async (
 ): Promise<Picture> => {
     const formData = new FormData();
     formData.append('image', file);
-    formData.append('coworkingId', String(coworkingId));
+    formData.append('coworkingId', coworkingId.toString());
 
     const response = await api.put(`/pictures/${id}`, formData, {
         headers: {
@@ -49,9 +49,8 @@ export const updatePicture = async (
 };
 
 export const deletePicture = async (
-    id: number,
-    dto?: DeletePictureDto
+    id: number
 ): Promise<{ message: string }> => {
-    const response = await api.delete(`/pictures/${id}`, { data: dto });
+    const response = await api.delete(`/pictures/${id}`);
     return response.data;
 };

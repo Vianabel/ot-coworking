@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import { PictureDto, UpdatePictureDto } from '../dto/picture.dto';
+import { CreatePictureDto, UpdatePictureDto } from '../dto/picture.dto';
 
 @Injectable()
 export class PictureRepository {
@@ -30,7 +30,7 @@ export class PictureRepository {
     });
   }
 
-  async create(dto: PictureDto) {
+  async create(dto: CreatePictureDto) {
     return this.prisma.picture.create({
       data: {
         linkToPicture: dto.linkToPicture,
@@ -43,8 +43,9 @@ export class PictureRepository {
     return this.prisma.picture.update({
       where: { id: id },
       data: {
-        linkToPicture: dto.linkToPicture,
-        coworkingId: dto.coworkingId,
+        // Используем опциональные поля
+        ...(dto.linkToPicture && { linkToPicture: dto.linkToPicture }),
+        ...(dto.coworkingId && { coworkingId: dto.coworkingId }),
       },
     });
   }

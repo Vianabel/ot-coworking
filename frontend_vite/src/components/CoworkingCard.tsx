@@ -22,7 +22,7 @@ const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
 
     const imageUrl =
         coworking.Pictures && coworking.Pictures.length > 0
-            ? `${API_URL}${coworking.Pictures[0].linkToPicture}`
+            ? `${coworking.Pictures[0].linkToPicture}`
             : 'https://via.placeholder.com/400x200?text=Coworking';
 
     const opening = coworking.openingTime

@@ -25,6 +25,7 @@ import { Role } from '@prisma/client';
 import { authMiddleware } from './middlewares/jwt-auth.middleware';
 import { FavoriteModule } from './favorite/favorite.module';
 import { NotificationModule } from './notifications/notifications.module';
+import { S3Service } from './s3/s3.service';
 
 @Module({
   imports: [
@@ -47,7 +48,7 @@ import { NotificationModule } from './notifications/notifications.module';
     NotificationModule,
   ],
   controllers: [AuthController],
-  providers: [GoogleStrategy],
+  providers: [GoogleStrategy, S3Service],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

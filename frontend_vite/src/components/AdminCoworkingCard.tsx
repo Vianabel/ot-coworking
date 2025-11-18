@@ -71,7 +71,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
     };
 
     const mainImage = pictures.length > 0
-        ? `http://localhost:3408${pictures[0].linkToPicture}`
+        ? `${pictures[0].linkToPicture}`
         : '/Image-not-found.png';
 
     return (
@@ -115,7 +115,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                                     }}
                                 >
                                     <img
-                                        src={`${API_URL}${pic.linkToPicture}`}
+                                        src={`${pic.linkToPicture}`}
                                         alt={`Pic ${pic.id}`}
                                         style={{ width: '80px', height: '80px' }}
                                     />

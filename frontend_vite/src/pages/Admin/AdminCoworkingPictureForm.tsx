@@ -60,22 +60,25 @@ const AdminCoworkingPictureForm: React.FC = () => {
     const [preview, setPreview] = useState<string | null>(null);
     const [isDragging, setIsDragging] = useState(false);
     const [error, setError] = useState('');
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
+    const [existingPictureUrl, setExistingPictureUrl] = useState<string | null>(null);
 
     useEffect(() => {
         if (isEdit && pictureId) {
             const loadExistingPicture = async () => {
                 try {
                     const picture = await fetchPictureById(Number(pictureId));
-                    setPreview(`${API_URL}${picture.linkToPicture}`);
+                    // Сохраняем URL существующего изображения
+                    setExistingPictureUrl(picture.linkToPicture);
+                    // Для preview используем существующее изображение
+                    setPreview(picture.linkToPicture);
                 } catch (err) {
                     console.error('Failed to load picture:', err);
-                    setError('Failed to load existing picture');
+                    setError('Не удалось загрузить существующее изображение');
                 }
             };
             loadExistingPicture();
         }
-    }, [isEdit, pictureId, API_URL]);
+    }, [isEdit, pictureId]);
 
     const handleDragEnter = useCallback((e: React.DragEvent) => {
         e.preventDefault();
@@ -104,7 +107,7 @@ const AdminCoworkingPictureForm: React.FC = () => {
             if (droppedFile.type.startsWith('image/')) {
                 processFile(droppedFile);
             } else {
-                setError('Please upload an image file');
+                setError('Пожалуйста, загрузите файл изображения');
             }
         }
     }, []);
@@ -117,14 +120,20 @@ const AdminCoworkingPictureForm: React.FC = () => {
 
     const processFile = (file: File) => {
         if (!file.type.startsWith('image/')) {
-            setError('Please upload an image file');
+            setError('Пожалуйста, загрузите файл изображения');
+            return;
+        }
+
+        // Проверка размера файла (2 МБ)
+        if (file.size > 2 * 1024 * 1024) {
+            setError('Размер файла не должен превышать 2 МБ');
             return;
         }
 
         setFile(file);
         setError('');
 
-        // Create preview
+        // Создаем preview из нового файла
         const reader = new FileReader();
         reader.onload = () => {
             setPreview(reader.result as string);
@@ -134,38 +143,59 @@ const AdminCoworkingPictureForm: React.FC = () => {
 
     const handleRemoveFile = () => {
         setFile(null);
-        setPreview(null);
+        // Если мы в режиме редактирования, возвращаем preview к существующему изображению
+        if (isEdit && existingPictureUrl) {
+            setPreview(existingPictureUrl);
+        } else {
+            setPreview(null);
+        }
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
+        // В режиме редактирования можно отправить форму без нового файла
         if (!file && !isEdit) {
-            setError('Please select an image to upload');
+            setError('Пожалуйста, выберите изображение для загрузки');
             return;
         }
 
         if (!coworkingId) {
-            setError('Coworking id is missing');
+            setError('Отсутствует ID коворкинга');
             return;
         }
 
         try {
             if (isEdit && pictureId) {
-                await updatePicture(Number(pictureId), file!, Number(coworkingId));
+                // В режиме редактирования: если есть новый файл - обновляем, иначе просто обновляем данные
+                if (file) {
+                    await updatePicture(Number(pictureId), file, Number(coworkingId));
+                }
+                // Если файла нет, но мы в режиме редактирования - возможно, нужно обновить только coworkingId
+                // В текущей реализации бэкенда требуется файл для обновления
             } else {
-                await addPicture(file!, Number(coworkingId));
+                // Создание нового изображения - файл обязателен
+                if (file) {
+                    await addPicture(file, Number(coworkingId));
+                }
             }
             navigate(`/admin/coworkings`);
         } catch (err: any) {
             console.error('Upload error:', err);
+            console.error('Error details:', err.response?.data);
 
             if (err.response?.data?.message === 'Coworking have 10 or above pictures') {
                 setError('У коворкинга не может быть больше 10 изображений');
+            } else if (err.response?.data?.message) {
+                setError(err.response.data.message);
             } else {
                 setError('Ошибка загрузки изображения, попробуйте ещё раз');
             }
         }
+    };
+
+    const handleCancel = () => {
+        navigate(`/admin/coworkings`);
     };
 
     return (
@@ -186,7 +216,10 @@ const AdminCoworkingPictureForm: React.FC = () => {
                     >
                         <CloudUploadIcon fontSize="large" color="primary" />
                         <Typography variant="body1" gutterBottom>
-                            Переместите в эту область изображение или выберите из директории
+                            Перетащите изображение в эту область или выберите файл
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                            Максимальный размер файла: 2 МБ
                         </Typography>
                         <Button
                             component="label"
@@ -203,7 +236,7 @@ const AdminCoworkingPictureForm: React.FC = () => {
                     </DropZone>
 
                     {preview && (
-                        <Box sx={{ position: 'relative', display: 'inline-block' }}>
+                        <Box sx={{ position: 'relative', display: 'inline-block', mt: 2 }}>
                             <PreviewImage src={preview} alt="Preview" />
                             <IconButton
                                 color="error"
@@ -229,20 +262,19 @@ const AdminCoworkingPictureForm: React.FC = () => {
                         </Typography>
                     )}
 
-                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3, gap: 2 }}>
                         <Button
                             variant="outlined"
-                            onClick={() => navigate(`/admin/coworkings`)}
-                            sx={{ mr: 2 }}
+                            onClick={handleCancel}
                         >
-                            {isEdit ? 'Обновить изображение' : 'Не добавлять изображение'}
+                            Отмена
                         </Button>
                         <Button
                             type="submit"
                             variant="contained"
-                            disabled={!file}
+                            disabled={!file && !isEdit} // В режиме редактирования можно отправить без нового файла
                         >
-                            {isEdit ? 'Не обновлять изображение' : 'Добавить изображение изображение'}
+                            {isEdit ? 'Обновить' : 'Добавить'}
                         </Button>
                     </Box>
                 </form>

@@ -224,7 +224,7 @@ const CoworkingDetailPage: React.FC = () => {
                         {coworking.Pictures.map((image, index) => (
                             <SwiperSlide key={index}>
                                 <img
-                                    src={`${API_URL}${typeof image === 'string' ? image : image.linkToPicture}`}
+                                    src={`${typeof image === 'string' ? image : image.linkToPicture}`}
                                     alt={`${coworking.name} - фото ${index + 1}`}
                                     style={{
                                         width: '100%',

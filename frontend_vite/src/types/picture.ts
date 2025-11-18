@@ -12,4 +12,5 @@ export interface CreatePictureDto {
 export interface UpdatePictureDto extends CreatePictureDto {}
 
 export interface DeletePictureDto {
+    id: number;
 }
