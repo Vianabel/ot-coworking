@@ -141,18 +141,23 @@ model Payment {
 }
 
 model RentalRecord {
-  id           Int       @id @default(autoincrement())
+  id           Int      @id @default(autoincrement())
   userId       String
   coworkingId  Int
   date_of_rent DateTime
   time_start   DateTime
   time_end     DateTime
-  createdAt    DateTime  @default(now())
-  status       String    @default("pending")
+  createdAt    DateTime @default(now())
+  status       String   @default("pending")
   cancelReason String?
-  User         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  Coworking    Coworking @relation(fields: [coworkingId], references: [id], onDelete: Cascade)
-  Payment      Payment?
+
+  startNotificationSent Boolean @default(false)
+  endNotificationSent   Boolean @default(false)
+  notificationAttempts  Int     @default(0)
+
+  User      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Coworking Coworking @relation(fields: [coworkingId], references: [id], onDelete: Cascade)
+  Payment   Payment?
 }
 
 model Feedback {

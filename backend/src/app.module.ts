@@ -24,11 +24,11 @@ import { GoogleStrategy } from './oauth/google.strategy';
 import { Role } from '@prisma/client';
 import { authMiddleware } from './middlewares/jwt-auth.middleware';
 import { FavoriteModule } from './favorite/favorite.module';
+import { NotificationModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
     UsersModule,
-    EmailModule,
     ClientsModule,
     TokenModule,
     PassportModule.register({ defaultStrategy: 'google' }),
@@ -44,6 +44,7 @@ import { FavoriteModule } from './favorite/favorite.module';
     FeedbackModule,
     EmailModule,
     FavoriteModule,
+    NotificationModule,
   ],
   controllers: [AuthController],
   providers: [GoogleStrategy],

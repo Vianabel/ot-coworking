@@ -12,6 +12,7 @@ import { CreatePaymentDto } from '../dto/payments.dto';
 import { HttpService } from '@nestjs/axios';
 import { lastValueFrom } from 'rxjs';
 import * as crypto from 'crypto';
+import { NotificationService } from '../notifications/notifications.service';
 
 @Injectable()
 export class PaymentsService {
@@ -22,6 +23,7 @@ export class PaymentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly httpService: HttpService,
+    readonly notificationService: NotificationService,
   ) {
     this.authString = Buffer.from(
       `${process.env.YOOKASSA_SHOP_ID}:${process.env.YOOKASSA_SECRET_KEY}`,
@@ -487,7 +489,7 @@ export class PaymentsService {
         capture: true,
         confirmation: {
           type: 'redirect',
-          return_url: 'http://http://localhost:5173/coworkings',
+          return_url: 'http://localhost:5173/coworkings',
         },
         description: `Аренда коворкинга ${coworking.name}`,
         receipt: {
@@ -580,6 +582,18 @@ export class PaymentsService {
       // 9. Создание чека при успехе
       if (paymentData.status === 'succeeded') {
         await this.createYookassaReceipt(paymentData.id);
+      }
+
+      const rentalStart = new Date(dto.timeStart);
+      const now = new Date();
+      const oneHourFromNow = new Date(now.getTime() + 60 * 60 * 1000);
+
+      if (rentalStart <= oneHourFromNow) {
+        this.notificationService
+          .sendImmediateStartNotification(rentalRecord.id)
+          .catch((error) =>
+            this.logger.error('Immediate notification failed:', error),
+          );
       }
 
       return {
