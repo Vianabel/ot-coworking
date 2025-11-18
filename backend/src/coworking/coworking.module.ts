@@ -3,9 +3,15 @@ import { CoworkingService } from './coworking.service';
 import { CoworkingController } from './coworking.controller';
 import { PrismaService } from '../prisma.service';
 import { CoworkingRepository } from '../repositories/coworking.repository';
+import { LocationRepository } from '../repositories/location.repository';
 
 @Module({
   controllers: [CoworkingController],
-  providers: [CoworkingService, PrismaService, CoworkingRepository],
+  providers: [
+    CoworkingService,
+    PrismaService,
+    CoworkingRepository,
+    LocationRepository,
+  ],
 })
 export class CoworkingModule {}

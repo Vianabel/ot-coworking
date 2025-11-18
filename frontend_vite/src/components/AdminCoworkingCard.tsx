@@ -11,6 +11,8 @@ import { Coworking, Picture } from '../types/coworking';
 import { useNavigate } from 'react-router-dom';
 import { deletePicture } from "../api/picture";
 import ConfirmDeleteDialog from './ConfirmDeleteDialog';
+import {copyCoworking} from "../api/coworking";
+import LocationSelectDialog from "../components/LocationSelectDialog";
 
 interface AdminCoworkingCardProps {
     coworking: Coworking;
@@ -22,6 +24,9 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
 const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDelete }) => {
     const navigate = useNavigate();
     const [pictures, setPictures] = useState<Picture[]>(coworking.Pictures || []);
+
+    const [copyDialogOpen, setCopyDialogOpen] = useState(false);
+    const [copying, setCopying] = useState(false);
 
     const [deleteCoworkingDialogOpen, setDeleteCoworkingDialogOpen] = useState(false);
 
@@ -68,6 +73,30 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                 });
         }
         setPictureToDelete(null);
+    };
+
+    const handleCopy = () => {
+        setCopyDialogOpen(true);
+    };
+
+    const handleCopyConfirm = async (locationId: number) => {
+        setCopying(true);
+        try {
+            const copiedCoworking = await copyCoworking(coworking.id, locationId);
+            // Перенаправляем на страницу редактирования нового коворкинга
+            navigate(`/admin/coworkings/edit/${copiedCoworking.id}`);
+        } catch (error: any) {
+            console.error('Ошибка копирования:', error);
+            const errorMessage = error.response?.data?.message || 'Ошибка копирования коворкинга';
+            alert(errorMessage);
+        } finally {
+            setCopying(false);
+            setCopyDialogOpen(false);
+        }
+    };
+
+    const handleCopyDialogClose = () => {
+        setCopyDialogOpen(false);
     };
 
     const mainImage = pictures.length > 0
@@ -166,6 +195,16 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                         Изменить
                     </Button>
 
+                    <Button
+                        size="small"
+                        color="secondary"
+                        onClick={handleCopy}
+                        disabled={copying}
+                    >
+                        {copying ? 'Копирование...' : 'Копировать'}
+                    </Button>
+
+
                     <Button size="small" color="inherit" onClick={() => navigate(`/admin/coworkings/${coworking.id}/facilities`)}>
                         Оборудование
                     </Button>
@@ -175,6 +214,12 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                     </Button>
                 </CardActions>
             </Card>
+
+            <LocationSelectDialog
+                open={copyDialogOpen}
+                onClose={handleCopyDialogClose}
+                onConfirm={handleCopyConfirm}
+            />
 
             <ConfirmDeleteDialog
                 open={deleteCoworkingDialogOpen}

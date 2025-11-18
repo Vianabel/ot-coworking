@@ -1,11 +1,20 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateCoworkingDto, UpdateCoworkingDto } from '../dto/coworking.dto';
 import { Prisma } from '@prisma/client';
 import { CoworkingRepository } from '../repositories/coworking.repository';
+import { LocationRepository } from '../repositories/location.repository';
 
 @Injectable()
 export class CoworkingService {
-  constructor(private readonly coworkingRepository: CoworkingRepository) {}
+  constructor(
+    private readonly coworkingRepository: CoworkingRepository,
+    private locationRepository: LocationRepository,
+  ) {}
 
   async getAllCoworkings(page: number = 1, limit: number = 12) {
     const skip = (page - 1) * limit;
@@ -38,6 +47,58 @@ export class CoworkingService {
 
   async addCoworking(roleId: string, dto: CreateCoworkingDto) {
     return await this.coworkingRepository.create(roleId, dto);
+  }
+
+  async copyCoworking(id: number, locationId: number) {
+    const originalCoworking =
+      await this.coworkingRepository.getByIdWithFacilities(id);
+
+    if (!originalCoworking) {
+      throw new NotFoundException('Коворкинг не найден');
+    }
+
+    // Проверяем, свободен ли выбранный адрес
+    const freeLocations = await this.locationRepository.getFree();
+    const isLocationFree = freeLocations.some((loc) => loc.id === locationId);
+    if (!isLocationFree) {
+      throw new ConflictException('Выбранный адрес занят');
+    }
+
+    // Создаем копию коворкинга с новым адресом
+    const copyData = {
+      name: `${originalCoworking.name} (копия)`,
+      capacity: originalCoworking.capacity,
+      openingTime: originalCoworking.openingTime,
+      closingTime: originalCoworking.closingTime,
+      description: originalCoworking.description,
+      dateWhenOpen: originalCoworking.dateWhenOpen,
+      status: originalCoworking.status,
+      price: originalCoworking.price,
+      categoryId: originalCoworking.categoryId,
+      userId: originalCoworking.userId, // или текущего пользователя
+      locationId: locationId,
+    };
+
+    const copiedCoworking = await this.coworkingRepository.create(
+      originalCoworking.userId,
+      copyData,
+    );
+
+    // Копируем оборудование
+    if (
+      originalCoworking.Facilities &&
+      originalCoworking.Facilities.length > 0
+    ) {
+      const facilityCopies = originalCoworking.Facilities.map((facility) => ({
+        coworkingId: copiedCoworking.id,
+        facilityTypeId: facility.facilityTypeId,
+        quantity: facility.quantity,
+      }));
+
+      await this.coworkingRepository.copyFacilities(facilityCopies);
+    }
+
+    return this.coworkingRepository.getById(copiedCoworking.id);
   }
 
   async updateCoworking(id: number, dto: UpdateCoworkingDto) {

@@ -124,6 +124,17 @@ export class CoworkingController {
     return this.coworkingService.addCoworking(roleId, dto);
   }
 
+  @Post('/:id/copy')
+  @ApiOperation({ summary: 'Создать копию коворкинга' })
+  @ApiResponse({ status: 201, description: 'Копия коворкинга создана' })
+  @ApiResponse({ status: 404, description: 'Коворкинг с таким ID не найден' })
+  async copyCoworking(
+    @Param('id', new ParseIntPipe()) id: number,
+    @Body() body: { locationId: number },
+  ) {
+    return this.coworkingService.copyCoworking(id, body.locationId);
+  }
+
   @Put('/:id')
   @UsePipes(new ValidationPipe({ transform: true }))
   @ApiOperation({ summary: 'Обновить данные коворкинга по ID' })

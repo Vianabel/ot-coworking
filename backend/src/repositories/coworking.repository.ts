@@ -119,4 +119,19 @@ export class CoworkingRepository {
     ]);
     return { data, total };
   }
+
+  async getByIdWithFacilities(id: number) {
+    return this.prisma.coworking.findUnique({
+      where: { id: id },
+      include: {
+        Facilities: true,
+      },
+    });
+  }
+
+  async copyFacilities(facilities: any[]) {
+    return this.prisma.facilityToCoworking.createMany({
+      data: facilities,
+    });
+  }
 }

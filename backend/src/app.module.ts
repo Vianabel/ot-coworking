@@ -101,6 +101,7 @@ export class AppModule implements NestModule {
     // Админские защищённые маршруты (явно)
     const adminOnly = [
       { path: 'coworkings', method: RequestMethod.POST },
+      { path: 'coworkings/:id/copy', method: RequestMethod.POST },
       { path: 'coworkings/:id', method: RequestMethod.PUT },
       { path: 'coworkings/:id', method: RequestMethod.DELETE },
 

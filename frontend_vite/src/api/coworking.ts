@@ -71,6 +71,11 @@ export const addCoworking = async (dto: CreateCoworkingDto): Promise<Coworking> 
     return response.data;
 };
 
+export const copyCoworking = async (id: number, locationId: number): Promise<Coworking> => {
+    const response = await api.post(`/coworkings/${id}/copy`, { locationId });
+    return response.data;
+};
+
 export const updateCoworking = async (id: number, dto: UpdateCoworkingDto): Promise<Coworking> => {
     console.log(dto);
     if (new Date(dto.closingTime) <= new Date(dto.openingTime)) {
