@@ -43,7 +43,6 @@ export class PictureRepository {
     return this.prisma.picture.update({
       where: { id: id },
       data: {
-        // Используем опциональные поля
         ...(dto.linkToPicture && { linkToPicture: dto.linkToPicture }),
         ...(dto.coworkingId && { coworkingId: dto.coworkingId }),
       },

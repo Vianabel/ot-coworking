@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { ProfileView } from '../types/client.types';
 import * as uuid from 'uuid';
-import { EmailService } from '../email/email.service';
+import { EmailService } from '../services/email.service';
 
 @Injectable()
 export class ClientRepository {

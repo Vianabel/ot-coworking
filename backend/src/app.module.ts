@@ -4,28 +4,28 @@ import {
   NestModule,
   RequestMethod,
 } from '@nestjs/common';
-import { UsersModule } from './users/users.module';
+import { UsersModule } from './modules/users.module';
 import { PassportModule } from '@nestjs/passport';
-import { ClientsModule } from './clients/clients.module';
-import { CoworkingModule } from './coworking/coworking.module';
-import { PictureModule } from './picture/picture.module';
-import { CategoryModule } from './category/category.module';
-import { FacilityTypeModule } from './facility-type/facility-type.module';
-import { FacilityCategoryModule } from './facility_category/facility_category.module';
-import { PropertyModule } from './property/property.module';
-import { LocationModule } from './location/location.module';
-import { PaymentsModule } from './payments/payments.module';
-import { FeedbackModule } from './feedback/feedback.module';
-import { EmailModule } from './email/email.module';
-import { TokenModule } from './token/token.module';
-import { AuthModule } from './oauth/auth.module';
-import { AuthController } from './oauth/auth.controller';
+import { ClientsModule } from './modules/clients.module';
+import { CoworkingModule } from './modules/coworking.module';
+import { PictureModule } from './modules/picture.module';
+import { CategoryModule } from './modules/category.module';
+import { FacilityTypeModule } from './modules/facility-type.module';
+import { FacilityCategoryModule } from './modules/facility_category.module';
+import { PropertyModule } from './modules/property.module';
+import { LocationModule } from './modules/location.module';
+import { PaymentsModule } from './modules/payments.module';
+import { FeedbackModule } from './modules/feedback.module';
+import { EmailModule } from './modules/email.module';
+import { TokenModule } from './modules/token.module';
+import { AuthModule } from './modules/auth.module';
+import { AuthController } from './controllers/auth.controller';
 import { GoogleStrategy } from './oauth/google.strategy';
 import { Role } from '@prisma/client';
 import { authMiddleware } from './middlewares/jwt-auth.middleware';
-import { FavoriteModule } from './favorite/favorite.module';
-import { NotificationModule } from './notifications/notifications.module';
-import { S3Service } from './s3/s3.service';
+import { FavoriteModule } from './modules/favorite.module';
+import { NotificationModule } from './modules/notifications.module';
+import { S3Service } from './services/s3.service';
 
 @Module({
   imports: [
@@ -154,6 +154,7 @@ export class AppModule implements NestModule {
       { path: 'feedback/:id', method: RequestMethod.POST }, // создание отзывов для аутентифицированных пользователей
 
       // user payments / receipts
+      { path: 'payments', method: RequestMethod.GET },
       { path: 'payments/:id', method: RequestMethod.POST },
       { path: 'payments/:id/cancel', method: RequestMethod.PATCH },
       { path: 'payments/availability/:id', method: RequestMethod.GET },
@@ -171,12 +172,10 @@ export class AppModule implements NestModule {
       { path: 'users/submit-password', method: RequestMethod.POST },
     ];
 
-    // 2) Повесим админское требование только для adminOnly маршрутов
     consumer
       .apply(authMiddleware([Role.administrator]))
       .forRoutes(...adminOnly);
 
-    // 3) Повесим user требование только для userOnly маршрутов
     consumer
       .apply(authMiddleware([Role.user, Role.administrator, Role.support]))
       .forRoutes(...userOnly);

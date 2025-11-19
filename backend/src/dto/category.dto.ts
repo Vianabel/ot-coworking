@@ -15,5 +15,3 @@ export class CategoryDto {
 export class UpdateCategoryDto extends CategoryDto {}
 
 export class CreateCategoryDto extends CategoryDto {}
-
-export class DeleteCategoryDto {}
