@@ -171,12 +171,6 @@ export class AppModule implements NestModule {
       { path: 'users/submit-password', method: RequestMethod.POST },
     ];
 
-    // 1) Повесим глобальное middleware для всех маршрутов, но исключим публичные пути
-    consumer
-      .apply(authMiddleware([Role.user, Role.administrator, Role.support]))
-      .exclude(...publicPaths)
-      .forRoutes({ path: '*', method: RequestMethod.ALL });
-
     // 2) Повесим админское требование только для adminOnly маршрутов
     consumer
       .apply(authMiddleware([Role.administrator]))

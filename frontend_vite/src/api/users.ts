@@ -5,5 +5,5 @@ export const authAPI = {
     register: (data: RegisterData) => api.post('/users/registration', data),
     login: (data: LoginData) => api.post('/users/login', data),
     logout: () => api.post('/users/logout'),
-    refresh: () => api.get('/refresh'),
+    refresh: () => api.get('/users/refresh'),
 };

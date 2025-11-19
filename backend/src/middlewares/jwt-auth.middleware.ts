@@ -15,6 +15,10 @@ type JwtAny = Record<string, any>;
 export function authMiddleware(requiredRoles: Role[]) {
   return (req: Request, res: Response, next: () => void) => {
     try {
+      if (req.path.startsWith('/users/refresh')) {
+        return next();
+      }
+
       if (req.path.startsWith('/payments/webhook')) {
         return next();
       }

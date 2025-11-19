@@ -28,53 +28,82 @@ const processQueue = (error: any, token: string | null = null) => {
 };
 
 api.interceptors.response.use(
-
     (response) => response,
     async (error) => {
         const originalRequest = error.config;
+        console.log('🔄 Interceptor triggered:', {
+            url: originalRequest?.url,
+            status: error.response?.status,
+            _retry: originalRequest?._retry
+        });
 
-        if (!originalRequest || originalRequest.url?.includes('/refresh') || originalRequest.url?.includes('/users/login') || originalRequest.method === 'options') {
+        if (!originalRequest ||
+            originalRequest.url?.includes('/refresh') ||
+            originalRequest.url?.includes('/users/login') ||
+            originalRequest.method === 'options' ||
+            originalRequest._retry) {
+            console.log('🚫 Interceptor skipped - excluded route or already retried');
             return Promise.reject(error);
         }
 
-        if (!error.response) {
-            return Promise.reject(new Error('No response from server. Please try again later.'));
-        }
+        if (error.response?.status === 401 && !originalRequest._retry) {
+            console.log('🔐 401 detected, attempting refresh...');
+            originalRequest._retry = true;
 
-        if (error.response.status === 401 && !originalRequest._retry) {
             if (isRefreshing) {
+                console.log('⏳ Refresh in progress, queuing request...');
                 return new Promise((resolve, reject) => {
                     failedQueue.push({ resolve, reject });
                 })
                     .then((token) => {
+                        console.log('✅ Queued request resolved with new token');
                         originalRequest.headers.Authorization = `Bearer ${token}`;
                         return api(originalRequest);
                     })
-                    .catch((err) => Promise.reject(err));
+                    .catch((err) => {
+                        console.error('❌ Queued request failed:', err);
+                        return Promise.reject(err);
+                    });
             }
 
-            originalRequest._retry = true;
             isRefreshing = true;
+            console.log('🔄 Starting token refresh...');
 
             try {
-                // вызов /refresh без тела — кука отправится автоматически благодаря withCredentials
                 const refreshResponse = await api.get('/refresh');
                 const newAccessToken = refreshResponse.data.accessToken;
-                localStorage.setItem('accessToken', newAccessToken);
-                api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
-                processQueue(null, newAccessToken);
-                return api(originalRequest);
+                console.log('✅ Refresh successful, new token:', newAccessToken ? 'received' : 'missing');
+
+                if (newAccessToken) {
+                    localStorage.setItem('accessToken', newAccessToken);
+                    api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
+                    processQueue(null, newAccessToken);
+
+                    originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+                    console.log('🔄 Retrying original request with new token');
+                    return api(originalRequest);
+                } else {
+                    throw new Error('No access token in refresh response');
+                }
             } catch (err) {
+                console.error('❌ Refresh failed:', err);
                 processQueue(err, null);
                 localStorage.removeItem('accessToken');
-                // не трогаем httpOnly cookie, бек сам может очистить куку на logout
-                window.location.href = '/login';
+
+                // ВМЕСТО ПЕРЕНАПРАВЛЕНИЯ НА /login - сбрасываем состояние и остаемся на текущей странице
+                console.log('🔐 Authentication failed, resetting auth state');
+
+                // Создаем кастомное событие для уведомления AuthContext о необходимости сброса
+                window.dispatchEvent(new CustomEvent('authRefreshFailed'));
+
                 return Promise.reject(err);
             } finally {
                 isRefreshing = false;
+                console.log('🏁 Refresh process completed');
             }
         }
 
+        console.log('📨 Passing through non-401 error');
         return Promise.reject(error);
     }
 );

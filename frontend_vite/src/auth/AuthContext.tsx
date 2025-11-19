@@ -30,38 +30,51 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    // AuthContext.tsx (фрагмент)
+    useEffect(() => {
+        const handleAuthRefreshFailed = () => {
+            console.log('🔐 Auth refresh failed event received');
+            localStorage.removeItem('accessToken');
+            setIsAuthenticated(false);
+            setRole(null);
+            setRoleId(null);
+            // НЕ ПЕРЕНАПРАВЛЯЕМ на /login - остаемся на текущей странице
+        };
+
+        window.addEventListener('authRefreshFailed', handleAuthRefreshFailed);
+
+        return () => {
+            window.removeEventListener('authRefreshFailed', handleAuthRefreshFailed);
+        };
+    }, []);
+
     useEffect(() => {
         const checkAuth = async () => {
             setIsLoading(true);
             try {
                 const token = localStorage.getItem('accessToken');
+                console.log('🔍 Initial auth check - token:', token);
+
                 if (token) {
                     try {
                         const payload = jwtDecode<DecodedToken>(token);
-                        setIsAuthenticated(true);
-                        setRole(payload.role || null);
-                        setRoleId(payload.id || null);
-                        return;
-                    } catch {
-                        localStorage.removeItem('accessToken');
-                    }
-                }
+                        const currentTime = Date.now() / 1000;
 
-                // Только ОДНА попытка refresh — подавляем ошибку (401) и не прокидываем её дальше
-                try {
-                    const res = await authAPI.refresh();
-                    const newToken = res.data?.accessToken;
-                    if (newToken) {
-                        localStorage.setItem('accessToken', newToken);
-                        const payload = jwtDecode<DecodedToken>(newToken);
-                        setIsAuthenticated(true);
-                        setRole(payload.role || null);
-                        setRoleId(payload.id || null);
+                        if (payload.exp && payload.exp < currentTime) {
+                            console.log('⏰ Token expired, attempting refresh...');
+                            await attemptRefresh();
+                        } else {
+                            console.log('✅ Token valid');
+                            setIsAuthenticated(true);
+                            setRole(payload.role || null);
+                            setRoleId(payload.id || null);
+                        }
+                    } catch (decodeError) {
+                        console.error('❌ Token decode error, attempting refresh...');
+                        await attemptRefresh();
                     }
-                } catch (refreshErr) {
-                    // refresh вернул 401 или другую ошибку — просто считаем пользователя неаутентифицированным
-                    console.info('Refresh did not succeed (no active session).', refreshErr);
+                } else {
+                    console.log('❌ No token, attempting refresh...');
+                    await attemptRefresh();
                 }
             } catch (err) {
                 console.error('Auth check failed', err);
@@ -70,10 +83,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             }
         };
 
+        const attemptRefresh = async () => {
+            try {
+                console.log('🔄 Attempting token refresh...');
+                const response = await authAPI.refresh();
+                const newAccessToken = response.data.accessToken;
+
+                if (newAccessToken) {
+                    console.log('✅ Refresh successful');
+                    localStorage.setItem('accessToken', newAccessToken);
+                    const payload = jwtDecode<DecodedToken>(newAccessToken);
+                    setIsAuthenticated(true);
+                    setRole(payload.role || null);
+                    setRoleId(payload.id || null);
+                }
+            } catch (error) {
+                console.log('❌ Refresh failed - user not authenticated');
+                setIsAuthenticated(false);
+                setRole(null);
+                setRoleId(null);
+            }
+        };
+
         checkAuth();
     }, []);
-
-
 
     const login = async (data: LoginData) => {
         try {

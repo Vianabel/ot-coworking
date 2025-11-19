@@ -109,29 +109,23 @@ export class UsersController {
 
   @Get('/refresh')
   @ApiOperation({ summary: 'Обновление токена' })
-  @ApiResponse({ status: 200, description: 'Токены успешно обновлены' })
-  @ApiResponse({
-    status: 400,
-    description: 'Невалидный или отсутствующий токен',
-  })
-  @ApiResponse({ status: 404, description: 'Пользователь не найден' })
-  @ApiBearerAuth()
   async getRefresh(@Req() req: express.Request, @Res() res: express.Response) {
     const refreshToken: string = req.cookies?.refreshToken;
     if (!refreshToken) {
       throw new UnauthorizedException('Refresh token отсутствует');
     }
-    const userData: {
-      user: UserPayloadDto;
-      accessToken: string;
-      refreshToken: string;
-    } = await this.usersService.getRefresh(refreshToken);
+    const userData = await this.usersService.getRefresh(refreshToken);
     res.cookie('refreshToken', userData.refreshToken, {
       maxAge:
         Number(process.env.REFRESH_TOKEN_LIVE_TIME) * Number(process.env.DAY),
       httpOnly: true,
+      sameSite: 'lax',
     });
-    return res.json(userData);
+
+    return res.json({
+      accessToken: userData.accessToken,
+      user: userData.user,
+    });
   }
 
   @Get('/activate/:link')

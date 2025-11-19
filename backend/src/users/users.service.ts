@@ -110,10 +110,13 @@ export class UsersService {
     if (!refreshToken) {
       throw new UnauthorizedException('Невалидный токен');
     }
+
     const userData: string | JwtPayload =
       await this.tokenService.validateRefreshToken(refreshToken);
+
     const tokenFromDb: AuthToken | null =
       await this.tokenService.findToken(refreshToken);
+
     if (!userData || !tokenFromDb) {
       throw new HttpException('Токен не найден', HttpStatus.BAD_REQUEST);
     }
@@ -121,16 +124,16 @@ export class UsersService {
     const user: User | null = await this.userRepository.findUserById(
       userData['id'],
     );
+
     if (!user) {
       throw new NotFoundException('Пользователь не найден');
     }
+
     const userDto = new UserPayloadDto(user);
-    const tokens: {
-      accessToken: string;
-      refreshToken: string;
-    } = await this.tokenService.generateTokens({ ...userDto });
+    const tokens = await this.tokenService.generateTokens({ ...userDto });
 
     await this.tokenService.saveToken(userDto.id, tokens.refreshToken);
+
     return { ...tokens, user: userDto };
   }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { TextField } from '@mui/material';
 import { useAuth } from '../../auth/AuthContext';
 import AuthForm from '../../components/AuthForm';
@@ -14,8 +14,9 @@ interface DecodedToken {
 
 export const LoginPage = () => {
     const [loginData, setLoginData] = useState({ email: '', password: '' });
-    const { login, error, isLoading, role } = useAuth();
+    const { login, error, isLoading } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -27,10 +28,22 @@ export const LoginPage = () => {
             if (!token) throw new Error('No access token found');
             const decoded = jwtDecode<DecodedToken>(token);
             const userRole = decoded.role?.toLowerCase();
-            if (userRole === 'administrator') {
-                navigate('/admin/dashboard');
+
+            // Проверяем, был ли пользователь перенаправлен с защищенной страницы
+            const from = location.state?.from?.pathname;
+
+            if (from) {
+                // Если был перенаправлен - возвращаем на ту же страницу
+                console.log('✅ Login successful, redirecting back to:', from);
+                navigate(from, { replace: true });
             } else {
-                navigate('/coworkings');
+                // Если зашел напрямую на логин - редиректим по роли
+                console.log('✅ Login successful, redirecting by role:', userRole);
+                if (userRole === 'administrator') {
+                    navigate('/admin/dashboard');
+                } else {
+                    navigate('/coworkings');
+                }
             }
         } catch (err) {
             console.error('Login error:', err);
@@ -44,7 +57,7 @@ export const LoginPage = () => {
             title="Логин"
             onSubmit={handleSubmit}
             submitButtonLabel="Войти в аккаунт"
-            isLoading={isLoading}
+            isLoading={isLoading || isSubmitting}
             error={error}
             footerText="Нет аккаунта? "
             footerLink="/register"
