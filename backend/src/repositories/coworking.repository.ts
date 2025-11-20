@@ -134,4 +134,11 @@ export class CoworkingRepository {
       data: facilities,
     });
   }
+
+  async getByIdTime(id: number) {
+    return this.prisma.coworking.findUnique({
+      where: { id: id },
+      select: { openingTime: true, closingTime: true },
+    });
+  }
 }

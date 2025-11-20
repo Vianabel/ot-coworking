@@ -1,56 +1,106 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
 import { CreatePaymentDto } from '../dto/payments.dto';
 import { HttpService } from '@nestjs/axios';
 import { lastValueFrom } from 'rxjs';
 import * as crypto from 'crypto';
 import { NotificationService } from './notifications.service';
+import { PaymentRepository } from '../repositories/payment.repository';
+import { CoworkingRepository } from '../repositories/coworking.repository';
+import { UserRepository } from '../repositories/user.repository';
 
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
-
   private readonly authString: string;
 
   constructor(
-    private readonly prisma: PrismaService,
     private readonly httpService: HttpService,
-    readonly notificationService: NotificationService,
+    private readonly notificationService: NotificationService,
+    private readonly paymentRepository: PaymentRepository,
+    private readonly coworkingRepository: CoworkingRepository,
+    private readonly userRepository: UserRepository,
   ) {
     this.authString = Buffer.from(
       `${process.env.YOOKASSA_SHOP_ID}:${process.env.YOOKASSA_SECRET_KEY}`,
     ).toString('base64');
   }
 
+  private async makeYookassaRequest(
+    url: string,
+    data: any,
+    idempotenceKey?: string,
+  ) {
+    const headers = {
+      'Idempotence-Key': idempotenceKey || crypto.randomUUID(),
+      Authorization: `Basic ${this.authString}`,
+      'Content-Type': 'application/json',
+    };
+
+    return lastValueFrom(this.httpService.post(url, data, { headers }));
+  }
+
+  private generateAccessCode(
+    paymentId: string,
+    rentalRecordId: number,
+    timeStart: Date,
+    timeEnd: Date,
+  ): string {
+    const dataString = `${paymentId}-${rentalRecordId}-${timeStart.getTime()}-${timeEnd.getTime()}`;
+    const hash = crypto
+      .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
+      .update(dataString)
+      .digest('hex');
+    const numericHash = parseInt(hash.substring(0, 6), 16);
+    return (numericHash % 1000000).toString().padStart(6, '0');
+  }
+
+  private generateQRCodeData(
+    paymentId: string,
+    rentalRecordId: number,
+    coworkingId: number,
+    userId: string,
+    accessCode: string,
+    timeStart: Date,
+    timeEnd: Date,
+  ): string {
+    const qrPayload = {
+      paymentId,
+      rentalRecordId,
+      coworkingId,
+      userId,
+      accessCode,
+      timestamp: new Date().toISOString(),
+      timeStart,
+      timeEnd,
+    };
+
+    const signature = crypto
+      .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
+      .update(JSON.stringify(qrPayload))
+      .digest('hex');
+
+    return JSON.stringify({ ...qrPayload, signature });
+  }
+
   private async createYookassaReceipt(
     paymentId: string,
     type: 'payment' | 'refund' = 'payment',
   ) {
-    const payment = await this.prisma.payment.findUnique({
-      where: { paymentId },
-      include: {
-        RentalRecord: {
-          include: {
-            User: true,
-            Coworking: true,
-          },
-        },
-      },
-    });
-
-    if (!payment) throw new Error('Payment not found');
+    const payment = await this.paymentRepository.findPaymentById(paymentId);
+    if (!payment) throw new NotFoundException('Платёж не найден');
 
     const receiptData = {
       type,
       payment_id: paymentId,
-      customer: {
-        email: payment.RentalRecord.User.email,
-      },
+      customer: { email: payment.RentalRecord.User.email },
       items: [
         {
           description: `Аренда коворкинга "${payment.RentalRecord.Coworking.name}"`,
@@ -76,196 +126,23 @@ export class PaymentsService {
       send: true,
     };
 
-    const response = await lastValueFrom(
-      this.httpService.post(
-        'https://api.yookassa.ru/v3/receipts',
-        receiptData,
-        {
-          headers: {
-            'Idempotence-Key': crypto.randomUUID(),
-            Authorization: `Basic ${this.authString}`,
-            'Content-Type': 'application/json',
-          },
-        },
-      ),
+    const response = await this.makeYookassaRequest(
+      'https://api.yookassa.ru/v3/receipts',
+      receiptData,
     );
-
     return response.data;
   }
 
   async handleWebhook(webhookData: any): Promise<void> {
     this.logger.log('Webhook received:', JSON.stringify(webhookData));
+
     try {
       const event = webhookData;
 
       if (event.event === 'refund.succeeded') {
-        const refund = event.object;
-        const payment = await this.prisma.payment.findFirst({
-          where: { paymentId: refund.payment_id },
-          include: {
-            RentalRecord: {
-              include: {
-                Coworking: true,
-                User: true,
-              },
-            },
-          },
-        });
-
-        if (!payment) {
-          this.logger.error(
-            `[REFUND ERROR] Payment not found: ${refund.payment_id}`,
-          );
-          throw new BadRequestException('Payment not found');
-        }
-
-        try {
-          const receipt = await this.createYookassaReceipt(
-            refund.payment_id,
-            'refund',
-          );
-          await this.prisma.payment.update({
-            where: { id: payment.id },
-            data: { receiptId: receipt.id },
-          });
-        } catch (receiptError) {
-          this.logger.error('Refund receipt error:', receiptError);
-        }
-
-        await this.prisma.$transaction([
-          this.prisma.payment.update({
-            where: { id: payment.id },
-            data: { paymentStatus: 'refunded' },
-          }),
-          this.prisma.rentalRecord.update({
-            where: { id: payment.rentalRecordId },
-            data: { status: 'refunded' },
-          }),
-        ]);
+        await this.handleRefundWebhook(event.object);
       } else {
-        const paymentId = event.object.id;
-        const payment = await this.prisma.payment.findUnique({
-          where: { paymentId },
-          include: {
-            RentalRecord: {
-              include: {
-                Coworking: true,
-                User: true,
-              },
-            },
-          },
-        });
-
-        if (!payment) {
-          this.logger.error(`[PAYMENT ERROR] Payment not found: ${paymentId}`);
-          throw new BadRequestException('Payment not found');
-        }
-
-        if (payment.paymentStatus !== event.object.status) {
-          await this.prisma.payment.update({
-            where: { id: payment.id },
-            data: { paymentStatus: event.object.status },
-          });
-        }
-
-        switch (event.object.status) {
-          case 'succeeded':
-            if (!payment.qrCodeData || !payment.accessCode) {
-              const accessCode = this.generateDeterministicAccessCode(
-                payment.paymentId,
-                payment.rentalRecordId,
-                payment.RentalRecord.time_start,
-                payment.RentalRecord.time_end,
-              );
-
-              const qrPayload = {
-                paymentId: payment.paymentId,
-                rentalRecordId: payment.rentalRecordId,
-                coworkingId: payment.RentalRecord.coworkingId,
-                userId: payment.RentalRecord.userId,
-                accessCode,
-                timestamp: new Date().toISOString(),
-                timeStart: payment.RentalRecord.time_start,
-                timeEnd: payment.RentalRecord.time_end,
-              };
-
-              const signature = crypto
-                .createHmac(
-                  'sha256',
-                  process.env.QR_CODE_SECRET || 'default-secret',
-                )
-                .update(JSON.stringify(qrPayload))
-                .digest('hex');
-
-              const qrCodeData = JSON.stringify({
-                ...qrPayload,
-                signature,
-              });
-
-              await this.prisma.payment.update({
-                where: { id: payment.id },
-                data: {
-                  qrCodeData,
-                  accessCode,
-                },
-              });
-            }
-
-            try {
-              const receipt = await this.createYookassaReceipt(paymentId);
-              await this.prisma.payment.update({
-                where: { id: payment.id },
-                data: { receiptId: receipt.id },
-              });
-            } catch (receiptError) {
-              this.logger.error('Receipt error:', receiptError);
-            }
-
-            if (
-              payment.RentalRecord?.id &&
-              payment.RentalRecord.status !== 'completed'
-            ) {
-              await this.prisma.rentalRecord.update({
-                where: { id: payment.RentalRecord.id },
-                data: { status: 'completed' },
-              });
-            }
-            break;
-
-          case 'canceled':
-            await this.prisma.$transaction([
-              this.prisma.payment.update({
-                where: { id: payment.id },
-                data: {
-                  paymentStatus: 'canceled',
-                  qrCodeData: null,
-                  accessCode: null,
-                },
-              }),
-              this.prisma.rentalRecord.update({
-                where: { id: payment.rentalRecordId },
-                data: { status: 'canceled' },
-              }),
-            ]);
-            break;
-
-          case 'failed':
-            await this.prisma.$transaction([
-              this.prisma.payment.update({
-                where: { id: payment.id },
-                data: {
-                  paymentStatus: 'failed',
-                  qrCodeData: null,
-                  accessCode: null,
-                },
-              }),
-              this.prisma.rentalRecord.update({
-                where: { id: payment.rentalRecordId },
-                data: { status: 'failed' },
-              }),
-            ]);
-            break;
-        }
+        await this.handlePaymentWebhook(event.object);
       }
     } catch (error) {
       this.logger.error(`[WEBHOOK ERROR] ${error.message}`);
@@ -273,62 +150,150 @@ export class PaymentsService {
     }
   }
 
-  async cancelPayment(clientId: string, paymentId: string) {
-    const payment = await this.prisma.payment.findFirst({
-      where: {
-        paymentId,
-        RentalRecord: { userId: clientId },
-      },
-      include: {
-        RentalRecord: {
-          include: {
-            User: true,
-            Coworking: true,
-          },
-        },
-      },
-    });
-
-    if (!payment) throw new BadRequestException('Payment not found');
-
-    const rentalDate = new Date(payment.RentalRecord.date_of_rent);
-    const today = new Date();
-
-    const rentalDateOnly = new Date(
-      rentalDate.getFullYear(),
-      rentalDate.getMonth(),
-      rentalDate.getDate(),
+  private async handleRefundWebhook(refund: any) {
+    const payment = await this.paymentRepository.findPaymentByYookassaId(
+      refund.payment_id,
     );
-    const todayOnly = new Date(
-      today.getFullYear(),
-      today.getMonth(),
-      today.getDate(),
-    );
+    if (!payment) {
+      this.logger.error(
+        `[REFUND ERROR] Payment not found: ${refund.payment_id}`,
+      );
+      throw new NotFoundException('Платёж не найден');
+    }
 
-    if (rentalDateOnly <= todayOnly) {
-      throw new BadRequestException(
-        'Время отмены аренды уже истекло (можно отменить аренду, если день аренды ещё не наступил)',
+    try {
+      const receipt = await this.createYookassaReceipt(
+        refund.payment_id,
+        'refund',
+      );
+      await this.paymentRepository.updateReceiptId(payment.id, receipt.id);
+    } catch (receiptError) {
+      this.logger.error('Refund receipt error:', receiptError);
+    }
+
+    await this.paymentRepository.updatePaymentAndRentalStatus(
+      payment.id,
+      payment.rentalRecordId,
+      'refunded',
+    );
+  }
+
+  private async handlePaymentWebhook(paymentObject: any) {
+    const payment = await this.paymentRepository.findPaymentById(
+      paymentObject.id,
+    );
+    if (!payment) {
+      this.logger.error(
+        `[PAYMENT ERROR] Payment not found: ${paymentObject.id}`,
+      );
+      throw new NotFoundException('Платёж не найден');
+    }
+
+    if (payment.paymentStatus !== paymentObject.status) {
+      await this.paymentRepository.updatePaymentStatus(
+        payment.id,
+        paymentObject.status,
       );
     }
 
-    const paymentPayload = {
-      amount: {
-        value: payment.amount.toFixed(2),
-        currency: 'RUB',
-      },
+    await this.processPaymentStatus(payment, paymentObject.status);
+  }
+
+  private async processPaymentStatus(payment: any, status: string) {
+    switch (status) {
+      case 'succeeded':
+        await this.handleSuccessfulPayment(payment);
+        break;
+      case 'canceled':
+      case 'failed':
+        await this.paymentRepository.updatePaymentAndRentalStatus(
+          payment.id,
+          payment.rentalRecordId,
+          status,
+        );
+        break;
+    }
+  }
+
+  private async handleSuccessfulPayment(payment: any) {
+    if (!payment.qrCodeData || !payment.accessCode) {
+      const accessCode = this.generateAccessCode(
+        payment.paymentId,
+        payment.rentalRecordId,
+        payment.RentalRecord.time_start,
+        payment.RentalRecord.time_end,
+      );
+
+      const qrCodeData = this.generateQRCodeData(
+        payment.paymentId,
+        payment.rentalRecordId,
+        payment.RentalRecord.coworkingId,
+        payment.RentalRecord.userId,
+        accessCode,
+        payment.RentalRecord.time_start,
+        payment.RentalRecord.time_end,
+      );
+
+      await this.paymentRepository.updateQRCodeData(
+        payment.id,
+        qrCodeData,
+        accessCode,
+      );
+    }
+
+    try {
+      const receipt = await this.createYookassaReceipt(payment.paymentId);
+      await this.paymentRepository.updateReceiptId(payment.id, receipt.id);
+    } catch (receiptError) {
+      this.logger.error('Receipt error:', receiptError);
+    }
+
+    if (
+      payment.RentalRecord?.id &&
+      payment.RentalRecord.status !== 'completed'
+    ) {
+      await this.paymentRepository.updateRentalStatus(
+        payment.RentalRecord.id,
+        'completed',
+      );
+    }
+
+    await this.sendImmediateNotificationIfNeeded(payment.RentalRecord);
+  }
+
+  private async sendImmediateNotificationIfNeeded(rentalRecord: any) {
+    const rentalStart = new Date(rentalRecord.time_start);
+    const now = new Date();
+    const oneHourFromNow = new Date(now.getTime() + 60 * 60 * 1000);
+
+    if (rentalStart <= oneHourFromNow) {
+      this.notificationService
+        .sendImmediateStartNotification(rentalRecord.id)
+        .catch((error) =>
+          this.logger.error('Immediate notification failed:', error),
+        );
+    }
+  }
+
+  async cancelPayment(userId: string, paymentId: string) {
+    const payment = await this.paymentRepository.findUserPayment(
+      paymentId,
+      userId,
+    );
+    if (!payment) throw new NotFoundException('Платёж не найден');
+
+    this.validateCancellationTime(payment.RentalRecord.date_of_rent);
+
+    const refundPayload = {
+      amount: { value: payment.amount.toFixed(2), currency: 'RUB' },
       payment_id: payment.paymentId,
       receipt: {
-        customer: {
-          email: payment.RentalRecord.User.email,
-        },
+        customer: { email: payment.RentalRecord.User.email },
         items: [
           {
             description: `Возврат за аренду коворкинга ${payment.RentalRecord.Coworking.name}`,
             quantity: 1,
-            amount: {
-              value: payment.amount.toFixed(2),
-              currency: 'RUB',
-            },
+            amount: { value: payment.amount.toFixed(2), currency: 'RUB' },
             vat_code: 1,
             payment_subject: 'service',
             payment_mode: 'full_payment',
@@ -338,227 +303,123 @@ export class PaymentsService {
       },
     };
 
-    const response = await lastValueFrom(
-      this.httpService.post(
-        'https://api.yookassa.ru/v3/refunds',
-        paymentPayload,
-        {
-          headers: {
-            'Idempotence-Key': crypto.randomUUID(),
-            Authorization: `Basic ${this.authString}`,
-            'Content-Type': 'application/json',
-          },
-        },
-      ),
+    await this.makeYookassaRequest(
+      'https://api.yookassa.ru/v3/refunds',
+      refundPayload,
     );
 
-    await this.prisma.$transaction([
-      this.prisma.payment.update({
-        where: { id: payment.id },
-        data: {
-          paymentStatus: 'canceled',
-          qrCodeData: null,
-          accessCode: null,
-        },
-      }),
-      this.prisma.rentalRecord.update({
-        where: { id: payment.rentalRecordId },
-        data: { status: 'canceled' },
-      }),
-    ]);
+    await this.paymentRepository.updatePaymentAndRentalStatus(
+      payment.id,
+      payment.rentalRecordId,
+      'canceled',
+    );
 
     try {
       const receipt = await this.createYookassaReceipt(paymentId, 'refund');
-      await this.prisma.payment.update({
-        where: { id: payment.id },
-        data: { receiptId: receipt.id },
-      });
-    } catch (e) {
-      console.error('Ошибка создания чека возврата:', e);
+      await this.paymentRepository.updateReceiptId(payment.id, receipt.id);
+    } catch (error) {
+      this.logger.error('Ошибка создания чека возврата:', error);
     }
 
     return { message: 'Payment canceled' };
   }
 
+  private validateCancellationTime(rentalDate: Date) {
+    const rentalDateOnly = new Date(
+      rentalDate.getFullYear(),
+      rentalDate.getMonth(),
+      rentalDate.getDate(),
+    );
+    const todayOnly = new Date(
+      new Date().getFullYear(),
+      new Date().getMonth(),
+      new Date().getDate(),
+    );
+
+    if (rentalDateOnly <= todayOnly) {
+      throw new BadRequestException(
+        'Время отмены аренды истекло (можно отменить только до дня аренды)',
+      );
+    }
+  }
+
   async createPayment(
-    roleId: string,
+    userId: string,
     dto: CreatePaymentDto,
     coworkingId: number,
   ) {
     try {
-      const existingRental = await this.prisma.rentalRecord.findFirst({
-        where: {
-          userId: roleId,
-          coworkingId,
-          status: 'pending',
-        },
-        include: { Payment: true },
-      });
+      await this.cleanupPendingPayment(userId, coworkingId);
 
-      if (existingRental?.Payment) {
-        try {
-          const paymentResponse = await lastValueFrom(
-            this.httpService.get(
-              `https://api.yookassa.ru/v3/payments/${existingRental.Payment.paymentId}`,
-              { headers: { Authorization: `Basic ${this.authString}` } },
-            ),
-          );
+      const [coworking, user] = await Promise.all([
+        this.coworkingRepository.getById(coworkingId),
+        this.userRepository.findUserById(userId),
+      ]);
 
-          if (paymentResponse.data.status === 'pending') {
-            await this.cancelExistingPayment(existingRental.Payment);
-          }
-        } catch (e) {
-          this.logger.error('Ошибка отмены платежа:', e);
-        }
+      this.validateUserAndCoworking(coworking, user);
 
-        await this.prisma.$transaction([
-          this.prisma.payment.delete({
-            where: { id: existingRental.Payment.id },
-          }),
-          this.prisma.rentalRecord.delete({ where: { id: existingRental.id } }),
-        ]);
+      if (!coworking) {
+        throw new NotFoundException('Коворкинг не найден');
       }
 
-      const coworking = await this.prisma.coworking.findUnique({
-        where: { id: coworkingId },
-      });
-
-      const client = await this.prisma.user.findUnique({
-        where: { id: roleId },
-      });
-
-      if (!coworking || !client) {
-        throw new BadRequestException('Данные не найдены');
+      if (!user) {
+        throw new NotFoundException('Пользователь не найден');
       }
 
-      if (coworking.status !== true) {
-        throw new BadRequestException('Коворкинг закрыт на текущий момент!');
-      }
-
-      if (!client.isActivated) {
-        throw new BadRequestException(
-          'Почта не активирована, зайдите на почту и перейдите по ссылке для активации',
-        );
-      }
-
-      if (client.email === null || client.email === '') {
-        throw new BadRequestException('Укажите email чтобы совершить аренду');
-      }
-
-      const durationHours =
-        (new Date(dto.timeEnd).getTime() - new Date(dto.timeStart).getTime()) /
-        3_600_000;
-      const amount = parseFloat((durationHours * coworking.price).toFixed(2));
-
-      const paymentPayload = {
-        amount: {
-          value: amount.toFixed(2),
-          currency: 'RUB',
-        },
-        capture: true,
-        confirmation: {
-          type: 'redirect',
-          return_url: 'http://localhost:5173/coworkings',
-        },
-        description: `Аренда коворкинга ${coworking.name}`,
-        receipt: {
-          customer: { email: client.email },
-          items: [
-            {
-              description: `Аренда "${coworking.name}"`,
-              quantity: 1,
-              amount: {
-                value: amount.toFixed(2),
-                currency: 'RUB',
-              },
-              vat_code: 1,
-              payment_subject: 'service',
-            },
-          ],
-        },
-      };
-
-      const response = await lastValueFrom(
-        this.httpService.post(
-          'https://api.yookassa.ru/v3/payments',
-          paymentPayload,
-          {
-            headers: {
-              'Idempotence-Key': crypto.randomUUID(),
-              Authorization: `Basic ${this.authString}`,
-              'Content-Type': 'application/json',
-            },
-          },
-        ),
+      const amount = this.calculatePaymentAmount(
+        coworking.price,
+        dto.timeStart,
+        dto.timeEnd,
       );
 
-      const paymentData = response.data;
+      const paymentPayload = this.buildPaymentPayload(
+        amount,
+        coworking.name,
+        user.email,
+      );
+      const paymentResponse = await this.makeYookassaRequest(
+        'https://api.yookassa.ru/v3/payments',
+        paymentPayload,
+      );
 
-      const rentalRecord = await this.prisma.rentalRecord.create({
-        data: {
-          userId: roleId,
-          coworkingId,
-          date_of_rent: new Date(dto.timeStart),
-          time_start: dto.timeStart,
-          time_end: dto.timeEnd,
-          status: 'pending_payment',
-        },
-      });
+      const paymentData = paymentResponse.data;
+      const rentalRecord = await this.paymentRepository.createRentalRecord(
+        userId,
+        coworkingId,
+        dto,
+      );
 
-      const accessCode = this.generateDeterministicAccessCode(
+      const accessCode = this.generateAccessCode(
         paymentData.id,
         rentalRecord.id,
         dto.timeStart,
         dto.timeEnd,
       );
 
-      const qrPayload = {
-        paymentId: paymentData.id,
-        rentalRecordId: rentalRecord.id,
-        coworkingId: coworkingId,
-        userId: roleId,
+      const qrCodeData = this.generateQRCodeData(
+        paymentData.id,
+        rentalRecord.id,
+        coworkingId,
+        userId,
         accessCode,
-        timestamp: new Date().toISOString(),
-        timeStart: dto.timeStart,
-        timeEnd: dto.timeEnd,
-      };
+        dto.timeStart,
+        dto.timeEnd,
+      );
 
-      const signature = crypto
-        .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
-        .update(JSON.stringify(qrPayload))
-        .digest('hex');
-
-      const qrCodeData = JSON.stringify({
-        ...qrPayload,
-        signature,
-      });
-
-      await this.prisma.payment.create({
-        data: {
-          rentalRecordId: rentalRecord.id,
-          paymentId: paymentData.id,
-          paymentStatus: paymentData.status,
-          amount,
-          qrCodeData,
-          accessCode,
-        },
-      });
+      await this.paymentRepository.createPaymentRecord(
+        rentalRecord.id,
+        paymentData.id,
+        paymentData.status,
+        amount,
+        qrCodeData,
+        accessCode,
+      );
 
       if (paymentData.status === 'succeeded') {
         await this.createYookassaReceipt(paymentData.id);
       }
 
-      const rentalStart = new Date(dto.timeStart);
-      const now = new Date();
-      const oneHourFromNow = new Date(now.getTime() + 60 * 60 * 1000);
-
-      if (rentalStart <= oneHourFromNow) {
-        this.notificationService
-          .sendImmediateStartNotification(rentalRecord.id)
-          .catch((error) =>
-            this.logger.error('Immediate notification failed:', error),
-          );
-      }
+      await this.sendImmediateNotificationIfNeeded(rentalRecord);
 
       return {
         confirmationUrl: paymentData.confirmation.confirmation_url,
@@ -567,17 +428,46 @@ export class PaymentsService {
     } catch (error) {
       this.logger.error('Ошибка создания платежа:', error);
       throw new InternalServerErrorException({
-        error: 'Ошибка создания платежа, не введён email в профиле',
+        error: 'Ошибка создания платежа',
         details: error.response?.data || error.message,
       });
     }
   }
 
-  private async cancelExistingPayment(payment: any) {
+  private async cleanupPendingPayment(userId: string, coworkingId: number) {
+    const existingRental = await this.paymentRepository.findPendingRental(
+      userId,
+      coworkingId,
+    );
+
+    if (existingRental?.Payment) {
+      try {
+        const paymentResponse = await lastValueFrom(
+          this.httpService.get(
+            `https://api.yookassa.ru/v3/payments/${existingRental.Payment.paymentId}`,
+            { headers: { Authorization: `Basic ${this.authString}` } },
+          ),
+        );
+
+        if (paymentResponse.data.status === 'pending') {
+          await this.cancelYookassaPayment(existingRental.Payment.paymentId);
+        }
+      } catch (error) {
+        this.logger.error('Ошибка отмены платежа:', error);
+      }
+
+      await this.paymentRepository.deletePaymentAndRental(
+        existingRental.Payment.id,
+        existingRental.id,
+      );
+    }
+  }
+
+  private async cancelYookassaPayment(paymentId: string) {
     try {
       await lastValueFrom(
         this.httpService.post(
-          `https://api.yookassa.ru/v3/payments/${payment.paymentId}/cancel`,
+          `https://api.yookassa.ru/v3/payments/${paymentId}/cancel`,
           null,
           {
             headers: {
@@ -588,50 +478,86 @@ export class PaymentsService {
           },
         ),
       );
-    } catch (e) {
+    } catch (error) {
       this.logger.error(
         'Ошибка отмены платежа:',
-        e.response?.data || e.message,
+        error.response?.data || error.message,
       );
       throw new InternalServerErrorException('Не удалось отменить платеж');
     }
   }
 
-  async getClientPayments(
-    roleId: string,
+  private validateUserAndCoworking(coworking: any, user: any) {
+    if (!coworking || !user) {
+      throw new NotFoundException(
+        'Данные коворкинга или пользователя не найдены',
+      );
+    }
+
+    if (coworking.status !== true) {
+      throw new ForbiddenException('Коворкинг закрыт на текущий момент');
+    }
+
+    if (!user.isActivated) {
+      throw new UnauthorizedException('Почта не активирована');
+    }
+
+    if (!user.email) {
+      throw new BadRequestException('Укажите email для совершения аренды');
+    }
+  }
+
+  private calculatePaymentAmount(
+    price: number,
+    timeStart: Date,
+    timeEnd: Date,
+  ): number {
+    const durationHours =
+      (new Date(timeEnd).getTime() - new Date(timeStart).getTime()) / 3_600_000;
+    return parseFloat((durationHours * price).toFixed(2));
+  }
+
+  private buildPaymentPayload(
+    amount: number,
+    coworkingName: string,
+    email: string,
+  ) {
+    return {
+      amount: { value: amount.toFixed(2), currency: 'RUB' },
+      capture: true,
+      confirmation: {
+        type: 'redirect',
+        return_url: 'http://localhost:5173/coworkings',
+      },
+      description: `Аренда коворкинга ${coworkingName}`,
+      receipt: {
+        customer: { email },
+        items: [
+          {
+            description: `Аренда "${coworkingName}"`,
+            quantity: 1,
+            amount: { value: amount.toFixed(2), currency: 'RUB' },
+            vat_code: 1,
+            payment_subject: 'service',
+          },
+        ],
+      },
+    };
+  }
+
+  async getUserPayments(
+    userId: string,
     page: number = 1,
     pageSize: number = 12,
   ) {
-    const client = await this.prisma.user.findUnique({
-      where: { id: roleId },
-    });
+    const user = await this.userRepository.findUserById(userId);
+    if (!user) throw new NotFoundException('Пользователь не найден');
 
-    if (!client) {
-      throw new BadRequestException('Client not found');
-    }
-
-    const payments = await this.prisma.payment.findMany({
-      where: {
-        paymentStatus: 'succeeded',
-        RentalRecord: { userId: roleId },
-      },
-      include: {
-        RentalRecord: {
-          include: {
-            Coworking: {
-              select: {
-                name: true,
-              },
-            },
-          },
-        },
-      },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+    const payments = await this.paymentRepository.findUserPayments(
+      userId,
+      page,
+      pageSize,
+    );
 
     return payments.map((payment) => ({
       coworkingName: payment.RentalRecord.Coworking.name,
@@ -643,40 +569,40 @@ export class PaymentsService {
     }));
   }
 
-  async checkAvailability(
-    coworkingId: number,
-    start: Date,
-    end: Date,
-  ): Promise<{
-    availableSlots: Array<{ startHour: number; endHour: number }>;
-    workHours: { open: number; close: number };
-  }> {
-    const cw = await this.prisma.coworking.findUnique({
-      where: { id: coworkingId },
-      select: { openingTime: true, closingTime: true },
-    });
-    if (!cw) throw new BadRequestException('Коворкинг не найден');
+  async checkAvailability(coworkingId: number, start: Date, end: Date) {
+    const coworking = await this.coworkingRepository.getByIdTime(coworkingId);
+    if (!coworking) throw new NotFoundException('Коворкинг не найден');
 
-    const workStart = new Date(cw.openingTime).getUTCHours() + 3;
-    const workEnd = new Date(cw.closingTime).getUTCHours() + 3;
+    const workStart = new Date(coworking.openingTime).getUTCHours() + 3;
+    const workEnd = new Date(coworking.closingTime).getUTCHours() + 3;
 
-    const bookings = await this.prisma.rentalRecord.findMany({
-      where: {
-        coworkingId,
-        status: { not: 'canceled' },
-        date_of_rent: {
-          gte: start,
-          lte: end,
-        },
-      },
-      select: { time_start: true, time_end: true },
-    });
-
-    const busySlots = bookings.map((b) => ({
-      start: new Date(b.time_start).getUTCHours() + 3,
-      end: new Date(b.time_end).getUTCHours() + 3,
+    const rentals = await this.paymentRepository.findActiveRentals(
+      coworkingId,
+      start,
+      end,
+    );
+    const busySlots = rentals.map((rental) => ({
+      start: new Date(rental.time_start).getUTCHours() + 3,
+      end: new Date(rental.time_end).getUTCHours() + 3,
     }));
 
+    const availableSlots = this.calculateAvailableSlots(
+      workStart,
+      workEnd,
+      busySlots,
+    );
+
+    return {
+      availableSlots,
+      workHours: { open: workStart, close: workEnd },
+    };
+  }
+
+  private calculateAvailableSlots(
+    workStart: number,
+    workEnd: number,
+    busySlots: Array<{ start: number; end: number }>,
+  ) {
     const freeSlots: Array<{ startHour: number; endHour: number }> = [];
     let currentStart = workStart;
 
@@ -684,45 +610,25 @@ export class PaymentsService {
       .sort((a, b) => a.start - b.start)
       .forEach((slot) => {
         if (currentStart < slot.start) {
-          freeSlots.push({
-            startHour: currentStart,
-            endHour: slot.start,
-          });
+          freeSlots.push({ startHour: currentStart, endHour: slot.start });
         }
         currentStart = Math.max(currentStart, slot.end);
       });
 
     if (currentStart < workEnd) {
-      freeSlots.push({
-        startHour: currentStart,
-        endHour: workEnd,
-      });
+      freeSlots.push({ startHour: currentStart, endHour: workEnd });
     }
 
-    const result = {
-      availableSlots: freeSlots,
-      workHours: { open: workStart, close: workEnd },
-    };
-
-    console.log('Результат:', result);
-    return result;
+    return freeSlots;
   }
 
-  async getReceipt(paymentId: string, clientId: string) {
-    const payment = await this.prisma.payment.findFirst({
-      where: {
-        paymentId,
-        RentalRecord: { userId: clientId },
-      },
-    });
-
-    if (!payment) {
-      throw new BadRequestException('Payment not found');
-    }
-
-    if (!payment.receiptId) {
-      throw new BadRequestException('Receipt not available');
-    }
+  async getReceipt(paymentId: string, userId: string) {
+    const payment = await this.paymentRepository.findPaymentForReceipt(
+      paymentId,
+      userId,
+    );
+    if (!payment) throw new NotFoundException('Платёж не найден');
+    if (!payment.receiptId) throw new NotFoundException('Чек не найден');
 
     try {
       const response = await lastValueFrom(
@@ -741,81 +647,35 @@ export class PaymentsService {
     }
   }
 
-  async getCoworkingId(paymentId: string, clientId: string) {
-    const coworkingId: number | undefined = (
-      await this.prisma.payment.findFirst({
-        where: {
-          paymentId,
-          RentalRecord: { userId: clientId },
-        },
-        select: {
-          RentalRecord: { select: { coworkingId: true } },
-        },
-      })
-    )?.RentalRecord?.coworkingId;
-
-    if (!coworkingId) {
-      throw new BadRequestException('Coworking not found');
-    }
-
+  async getCoworkingByPayment(paymentId: string, userId: string) {
+    const coworkingId = await this.paymentRepository.findCoworkingIdByPayment(
+      paymentId,
+      userId,
+    );
+    if (!coworkingId) throw new NotFoundException('Коворкинг не найден');
     return coworkingId;
   }
 
-  async getQRCode(paymentId: string, clientId: string) {
-    const payment = await this.prisma.payment.findFirst({
-      where: {
-        paymentId,
-        RentalRecord: { userId: clientId },
-      },
-      include: {
-        RentalRecord: {
-          include: {
-            Coworking: true,
-          },
-        },
-      },
-    });
+  async getQRCode(paymentId: string, userId: string) {
+    const payment = await this.paymentRepository.findPaymentWithDetails(
+      paymentId,
+      userId,
+    );
 
-    if (!payment) {
-      throw new BadRequestException('Payment not found');
-    }
-
+    if (!payment) throw new NotFoundException('Платёж не найден');
     if (payment.paymentStatus !== 'succeeded') {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'QR-код доступен только для успешных платежей',
       );
     }
-
     if (!payment.qrCodeData || !payment.accessCode) {
-      throw new BadRequestException(
-        'QR-код еще не сгенерирован для этого платежа',
-      );
+      throw new NotFoundException('QR-код еще не сгенерирован');
     }
 
     return {
       signedData: payment.qrCodeData,
       accessCode: payment.accessCode,
     };
-  }
-
-  private generateDeterministicAccessCode(
-    paymentId: string,
-    rentalRecordId: number,
-    timeStart: Date,
-    timeEnd: Date,
-  ): string {
-    const dataString = `${paymentId}-${rentalRecordId}-${timeStart.getTime()}-${timeEnd.getTime()}`;
-
-    const hash = crypto
-      .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
-      .update(dataString)
-      .digest('hex');
-
-    const numericHash = parseInt(hash.substring(0, 6), 16);
-
-    const sixDigitCode = (numericHash % 1000000).toString().padStart(6, '0');
-
-    return sixDigitCode;
   }
 
   async validateQRCode(signedData: string) {
@@ -828,16 +688,14 @@ export class PaymentsService {
         .digest('hex');
 
       if (data.signature !== expectedSignature) {
-        throw new BadRequestException('Invalid signature');
+        throw new UnauthorizedException('Неверная подпись');
       }
 
-      const rental = await this.prisma.rentalRecord.findUnique({
-        where: { id: data.rentalRecordId },
-        include: { Coworking: true, Payment: true, User: true },
-      });
-
+      const rental = await this.paymentRepository.findRentalWithDetails(
+        data.rentalRecordId,
+      );
       if (!rental || rental.status !== 'completed') {
-        throw new BadRequestException('Rental is not active');
+        throw new ForbiddenException('Аренда не активна');
       }
 
       const now = new Date();
@@ -845,7 +703,7 @@ export class PaymentsService {
       const endTime = new Date(rental.time_end);
 
       if (now < startTime || now > endTime) {
-        throw new BadRequestException('Rental time is not valid');
+        throw new ForbiddenException('Время аренды не корректно');
       }
 
       return {
@@ -858,29 +716,19 @@ export class PaymentsService {
         },
       };
     } catch (error) {
-      throw new BadRequestException('Invalid QR code');
+      throw new NotFoundException('QR‑код отсутствует или некорректен');
     }
   }
 
   async validateAccessCode(accessCode: string) {
     try {
-      const activeRentals = await this.prisma.rentalRecord.findMany({
-        where: {
-          status: 'completed',
-          time_start: { lte: new Date() },
-          time_end: { gte: new Date() },
-        },
-        include: {
-          Coworking: true,
-          User: true,
-          Payment: true,
-        },
-      });
+      const activeRentals =
+        await this.paymentRepository.findActiveRentalsWithDetails();
 
       for (const rental of activeRentals) {
         if (!rental.Payment) continue;
 
-        const expectedCode = this.generateDeterministicAccessCode(
+        const expectedCode = this.generateAccessCode(
           rental.Payment.paymentId,
           rental.id,
           rental.time_start,
@@ -901,12 +749,10 @@ export class PaymentsService {
         }
       }
 
-      throw new BadRequestException('Invalid access code');
+      throw new UnauthorizedException('Код доступа неверный');
     } catch (error) {
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
-      throw new BadRequestException('Error validating access code');
+      if (error instanceof BadRequestException) throw error;
+      throw new InternalServerErrorException('Error validating access code');
     }
   }
 }

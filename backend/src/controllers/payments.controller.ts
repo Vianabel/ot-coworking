@@ -19,27 +19,27 @@ import { ApiOperation } from '@nestjs/swagger';
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
-  @Get('/')
-  @ApiOperation({ summary: 'Get payments by client id' })
-  async getClientPayments(@Req() req: any) {
-    return this.paymentsService.getClientPayments(req.user.id);
+  @Get('')
+  @ApiOperation({ summary: 'Получить платежи пользователя' })
+  async getUserPayments(@Req() req: any) {
+    return this.paymentsService.getUserPayments(req.user.id);
   }
 
   @Get('/:id/receipt')
-  @ApiOperation({ summary: 'Get payment receipt' })
+  @ApiOperation({ summary: 'Получить чек по ID платежа' })
   async getReceipt(@Param('id') paymentId: string, @Req() req: any) {
     return this.paymentsService.getReceipt(paymentId, req.user.id);
   }
 
   @Get('/:id/coworking')
-  @ApiOperation({ summary: 'Get coworkingId' })
-  async getCoworkingId(@Param('id') paymentId: string, @Req() req: any) {
-    return this.paymentsService.getCoworkingId(paymentId, req.user.id);
+  @ApiOperation({ summary: 'Получить ID коворкинга по платежу' })
+  async getCoworkingByPayment(@Param('id') paymentId: string, @Req() req: any) {
+    return this.paymentsService.getCoworkingByPayment(paymentId, req.user.id);
   }
 
   @Post('/:id')
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: 'Create payment' })
+  @ApiOperation({ summary: 'Создать платеж для коворкинга' })
   async createPayment(
     @Body() dto: CreatePaymentDto,
     @Req() req: any,
@@ -50,19 +50,18 @@ export class PaymentsController {
 
   @Post('/webhook/receive')
   async handleWebhook(@Body() webhookData: any) {
-    console.log(webhookData);
     return this.paymentsService.handleWebhook(webhookData);
   }
 
   @Patch('/:id/cancel')
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: 'Cancel rent coworking' })
+  @ApiOperation({ summary: 'Отменить платеж' })
   async cancelPayment(@Req() req: any, @Param('id') paymentId: string) {
     return this.paymentsService.cancelPayment(req.user.id, paymentId);
   }
 
   @Get('/availability/:id')
-  @ApiOperation({ summary: 'Check time availability' })
+  @ApiOperation({ summary: 'Проверить доступность коворкинга' })
   async checkAvailability(
     @Param('id', ParseIntPipe) coworkingId: number,
     @Query('start') start: string,
@@ -76,19 +75,19 @@ export class PaymentsController {
   }
 
   @Get('/:id/qr-code')
-  @ApiOperation({ summary: 'Generate QR code for payment' })
-  async generateQRCode(@Param('id') paymentId: string, @Req() req: any) {
+  @ApiOperation({ summary: 'Получить QR-код платежа' })
+  async getQRCode(@Param('id') paymentId: string, @Req() req: any) {
     return this.paymentsService.getQRCode(paymentId, req.user.id);
   }
 
   @Post('/validate-qr')
-  @ApiOperation({ summary: 'Validate QR code' })
+  @ApiOperation({ summary: 'Валидировать QR-код' })
   async validateQRCode(@Body() validationData: { signedData: string }) {
     return this.paymentsService.validateQRCode(validationData.signedData);
   }
 
   @Post('/validate-code')
-  @ApiOperation({ summary: 'Validate access code' })
+  @ApiOperation({ summary: 'Валидировать код доступа' })
   async validateAccessCode(@Body() validationData: { accessCode: string }) {
     return this.paymentsService.validateAccessCode(validationData.accessCode);
   }
