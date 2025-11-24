@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { CreateFavoriteDto, DeleteFavoriteDto } from '../dto/favorite.dto';
+import { CreateFavoriteDto } from '../dto/favorite.dto';
 import { FavoriteRepository } from '../repositories/favorite.repository';
 import { CoworkingRepository } from '../repositories/coworking.repository';
 
@@ -14,25 +14,19 @@ export class FavoriteService {
     private coworkingRepository: CoworkingRepository,
   ) {}
 
-  async getUserFavoritesPaginated(
+  async getUserFavorites(
     userId: string,
-    page: number = 1,
-    limit: number = 10,
+    page: number,
+    limit: number,
+    search: string,
   ) {
-    const skip = (page - 1) * limit;
-    return this.favoriteRepository.getUserFavoritesPaginated(
+    const result = await this.favoriteRepository.getUserFavorites(
       userId,
-      skip,
+      page,
       limit,
+      search,
     );
-  }
-
-  async getAllUserFavorites(userId: string) {
-    return this.favoriteRepository.getAllUserFavorites(userId);
-  }
-
-  async getUserFavoriteIds(userId: string): Promise<number[]> {
-    return this.favoriteRepository.getUserFavoriteIds(userId);
+    return result;
   }
 
   async addFavorite(userId: string, dto: CreateFavoriteDto) {
@@ -54,29 +48,6 @@ export class FavoriteService {
     }
 
     return this.favoriteRepository.createFavorite(userId, dto.coworkingId);
-  }
-
-  async removeFavorite(userId: string, dto: DeleteFavoriteDto) {
-    const coworking = await this.coworkingRepository.getCoworkingByIdWithAll(
-      dto.coworkingId,
-    );
-    if (!coworking) {
-      throw new NotFoundException('Коворкинг не найден');
-    }
-
-    const existingFavorite =
-      await this.favoriteRepository.getFavoriteByUserAndCoworking(
-        userId,
-        dto.coworkingId,
-      );
-
-    if (!existingFavorite) {
-      throw new NotFoundException('Коворкинг не найден в избранном');
-    }
-
-    await this.favoriteRepository.deleteFavorite(userId, dto.coworkingId);
-
-    return { message: 'Коворкинг удален из избранного' };
   }
 
   async removeFavoriteById(userId: string, coworkingId: number) {

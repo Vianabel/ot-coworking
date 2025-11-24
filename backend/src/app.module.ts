@@ -147,7 +147,6 @@ export class AppModule implements NestModule {
       { path: 'payments/:id/coworking', method: RequestMethod.GET },
 
       { path: 'favorites', method: RequestMethod.GET },
-      { path: 'favorites/ids', method: RequestMethod.GET },
       { path: 'favorites/check/:coworkingId', method: RequestMethod.GET },
       { path: 'favorites', method: RequestMethod.POST },
       { path: 'favorites/:coworkingId', method: RequestMethod.DELETE },

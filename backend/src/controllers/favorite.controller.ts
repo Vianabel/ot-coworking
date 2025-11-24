@@ -3,11 +3,13 @@ import {
   Controller,
   Delete,
   Get,
+  InternalServerErrorException,
   Param,
   ParseIntPipe,
   Post,
   Query,
   Req,
+  UnauthorizedException,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
@@ -29,38 +31,24 @@ export class FavoriteController {
 
   @Get()
   @ApiOperation({
-    summary: 'Получить избранные коворкинги пользователя с пагинацией',
+    summary: 'Получить избранные коворкинги (с поиском и пагинацией)',
   })
   @ApiResponse({ status: 200, description: 'Список избранных коворкингов' })
-  async getUserFavorites(
-    @Req() req: any,
-    @Query('page') page: number = 1,
-    @Query('limit') limit: number = 10,
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async getFavorites(
+    @Req() req,
+    @Query('page') page = 1,
+    @Query('limit') limit = 10,
+    @Query('search') search = '',
   ) {
-    return this.favoriteService.getUserFavoritesPaginated(
+    const result = await this.favoriteService.getUserFavorites(
       req.user.id,
       page,
       limit,
+      search,
     );
-  }
 
-  @Get('all')
-  @ApiOperation({
-    summary: 'Получить все избранные коворкинги пользователя (без пагинации)',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Список всех избранных коворкингов',
-  })
-  async getAllUserFavorites(@Req() req: any) {
-    return this.favoriteService.getAllUserFavorites(req.user.id);
-  }
-
-  @Get('ids') // TODO нигде не используется
-  @ApiOperation({ summary: 'Получить ID избранных коворкингов пользователя' })
-  @ApiResponse({ status: 200, description: 'Список ID избранных коворкингов' })
-  async getUserFavoriteIds(@Req() req: any) {
-    return this.favoriteService.getUserFavoriteIds(req.user.id);
+    return result;
   }
 
   @Get('check/:coworkingId')
@@ -77,7 +65,7 @@ export class FavoriteController {
     return { isFavorite };
   }
 
-  @Get('count/:coworkingId') // TODO нигде не используется
+  @Get('count/:coworkingId')
   @ApiOperation({
     summary: 'Получить количество добавлений в избранное для коворкинга',
   })

@@ -1,14 +1,37 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class FavoriteRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getUserFavoritesPaginated(userId: string, skip: number, take: number) {
-    const [favorites, totalCount] = await Promise.all([
+  async getUserFavorites(
+    userId: string,
+    page: number,
+    limit: number,
+    search: string,
+  ) {
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+
+    const skip = (pageNum - 1) * limitNum;
+
+    const whereClause: Prisma.FavoriteWhereInput = {
+      userId,
+      ...(search && {
+        Coworking: {
+          name: {
+            contains: search,
+            mode: Prisma.QueryMode.insensitive,
+          },
+        },
+      }),
+    };
+
+    const [data, total] = await Promise.all([
       this.prisma.favorite.findMany({
-        where: { userId },
+        where: whereClause,
         include: {
           Coworking: {
             include: {
@@ -18,50 +41,20 @@ export class FavoriteRepository {
             },
           },
         },
-        orderBy: {
-          createdAt: 'desc',
-        },
         skip,
-        take,
+        take: limitNum,
+        orderBy: { createdAt: 'desc' },
       }),
       this.prisma.favorite.count({
-        where: { userId },
+        where: whereClause,
       }),
     ]);
 
     return {
-      data: favorites,
-      total: totalCount,
-      page: Math.floor(skip / take) + 1,
-      totalPages: Math.ceil(totalCount / take),
+      data,
+      total,
+      totalPages: Math.ceil(total / limitNum),
     };
-  }
-
-  async getAllUserFavorites(userId: string) {
-    return this.prisma.favorite.findMany({
-      where: { userId },
-      include: {
-        Coworking: {
-          include: {
-            Pictures: true,
-            Location: true,
-            Category: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
-  }
-
-  async getFavoriteById(id: number) {
-    return this.prisma.favorite.findUnique({
-      where: { id },
-      include: {
-        Coworking: true,
-      },
-    });
   }
 
   async getFavoriteByUserAndCoworking(userId: string, coworkingId: number) {
@@ -102,15 +95,6 @@ export class FavoriteRepository {
         },
       },
     });
-  }
-
-  async getUserFavoriteIds(userId: string): Promise<number[]> {
-    const favorites = await this.prisma.favorite.findMany({
-      where: { userId },
-      select: { coworkingId: true },
-    });
-
-    return favorites.map((fav) => fav.coworkingId);
   }
 
   async getFavoriteCountByCoworking(coworkingId: number): Promise<number> {

@@ -2,28 +2,12 @@ import api from './api';
 import {
     Favorite,
     CreateFavoriteDto,
-    DeleteFavoriteDto
 } from '../types/favorite';
 
-export const fetchUserFavoritesPaginated = async (page: number = 1, limit: number = 10): Promise<{
-    data: Favorite[];
-    total: number;
-    page: number;
-    totalPages: number;
-}> => {
+export const fetchUserFavoritesPaginated = async (page = 1, limit = 10, search = '') => {
     const response = await api.get('/favorites', {
-        params: { page, limit }
+        params: { page, limit, search }
     });
-    return response.data;
-};
-
-export const fetchAllUserFavorites = async (): Promise<Favorite[]> => {
-    const response = await api.get('/favorites/all');
-    return response.data;
-};
-
-export const fetchUserFavoriteIds = async (): Promise<number[]> => {
-    const response = await api.get('/favorites/ids');
     return response.data;
 };
 

@@ -12,14 +12,17 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import CoworkingCard from '../../components/CoworkingCard';
-import { fetchUserFavoritesPaginated, fetchAllUserFavorites } from '../../api/favorite';
+import { fetchUserFavoritesPaginated } from '../../api/favorite';
 import { Coworking } from '../../types/coworking';
 
 const FavoritePage: React.FC = () => {
     const [favorites, setFavorites] = useState<Coworking[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+
     const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+
     const navigate = useNavigate();
     const { isAuthenticated, logout } = useAuth();
 
@@ -30,19 +33,35 @@ const FavoritePage: React.FC = () => {
         totalPages: 1
     });
 
-    // Загрузка пагинированных данных
-    const loadPaginatedFavorites = async (page: number = 1) => {
+    useEffect(() => {
+        const timeout = setTimeout(() => {
+            setDebouncedSearch(searchTerm.trim());
+            setPagination(prev => ({ ...prev, page: 1 })); // При поиске всё с 1 страницы
+        }, 500);
+
+        return () => clearTimeout(timeout);
+    }, [searchTerm]);
+
+    const loadFavorites = async (page: number, search: string) => {
         setLoading(true);
+
         try {
-            const { data, total, totalPages } = await fetchUserFavoritesPaginated(page, pagination.limit);
-            const coworkings = data.map(fav => fav.Coworking!).filter(Boolean);
+            const { data, total, totalPages } = await fetchUserFavoritesPaginated(
+                page,
+                pagination.limit,
+                search
+            );
+
+            const coworkings = data.map((f: { Coworking: any; }) => f.Coworking!).filter(Boolean);
             setFavorites(coworkings);
+
             setPagination(prev => ({
                 ...prev,
                 page,
                 total,
                 totalPages
             }));
+
             setError('');
         } catch (e: any) {
             console.error(e);
@@ -53,70 +72,13 @@ const FavoritePage: React.FC = () => {
         }
     };
 
-    // Поиск по всем избранным
-    const handleSearch = useCallback(async () => {
-        if (!searchTerm.trim()) {
-            loadPaginatedFavorites(1);
-            return;
-        }
-
-        setLoading(true);
-        try {
-            const allFavorites = await fetchAllUserFavorites();
-            const coworkings = allFavorites.map(fav => fav.Coworking!).filter(Boolean);
-            const filtered = coworkings.filter(cw =>
-                cw.name.toLowerCase().includes(searchTerm.toLowerCase())
-            );
-
-            setFavorites(filtered.slice(0, pagination.limit));
-            setPagination(prev => ({
-                ...prev,
-                page: 1,
-                total: filtered.length,
-                totalPages: Math.ceil(filtered.length / prev.limit)
-            }));
-            setError('');
-        } catch (e: any) {
-            console.error(e);
-            setError(e.message || 'Ошибка при поиске избранных коворкингов');
-            setFavorites([]);
-        } finally {
-            setLoading(false);
-        }
-    }, [searchTerm, pagination.limit]);
-
-    // Загрузка при изменении страницы (только если нет поиска)
     useEffect(() => {
-        if (!searchTerm) {
-            loadPaginatedFavorites(pagination.page);
-        }
-    }, [pagination.page]);
+        loadFavorites(pagination.page, debouncedSearch);
+    }, [pagination.page, debouncedSearch]);
 
-    // Обработка поиска с дебаунсом
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            if (searchTerm) {
-                handleSearch();
-            } else {
-                loadPaginatedFavorites(1);
-            }
-        }, 500);
-
-        return () => clearTimeout(timer);
-    }, [searchTerm]);
-
-    const handleProfile = () => {
-        navigate('/profiles');
-    };
-
-    const handleRentals = () => {
-        navigate('/rentals');
-    };
-
-    const handleCoworkings = () => {
-        navigate('/coworkings');
-    };
-
+    const handleProfile = () => navigate('/profiles');
+    const handleRentals = () => navigate('/rentals');
+    const handleCoworkings = () => navigate('/coworkings');
     const handleLogout = () => {
         logout();
         navigate('/login');
