@@ -6,15 +6,7 @@ import { CreatePictureDto, UpdatePictureDto } from '../dto/picture.dto';
 export class PictureRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getByCoworkingId(coworkingId: number) {
-    return this.prisma.picture.findMany({
-      where: {
-        coworkingId: coworkingId,
-      },
-    });
-  }
-
-  async getById(pictureId: number) {
+  async getPictureById(pictureId: number) {
     return this.prisma.picture.findUnique({
       where: {
         id: pictureId,
@@ -22,7 +14,7 @@ export class PictureRepository {
     });
   }
 
-  async getCountByCoworkingId(coworkingId: number) {
+  async getPictureCountByCoworkingId(coworkingId: number) {
     return this.prisma.picture.count({
       where: {
         coworkingId: coworkingId,
@@ -30,7 +22,7 @@ export class PictureRepository {
     });
   }
 
-  async create(dto: CreatePictureDto) {
+  async createPicture(dto: CreatePictureDto) {
     return this.prisma.picture.create({
       data: {
         linkToPicture: dto.linkToPicture,
@@ -39,7 +31,7 @@ export class PictureRepository {
     });
   }
 
-  async update(id: number, dto: UpdatePictureDto) {
+  async updatePicture(id: number, dto: UpdatePictureDto) {
     return this.prisma.picture.update({
       where: { id: id },
       data: {
@@ -49,7 +41,7 @@ export class PictureRepository {
     });
   }
 
-  async delete(id: number) {
+  async deletePicture(id: number) {
     return this.prisma.picture.delete({
       where: { id: id },
     });

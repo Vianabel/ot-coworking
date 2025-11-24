@@ -20,7 +20,11 @@ export class FeedbackRepository {
     });
   }
 
-  async getWithPagination(coworkingId: number, skip: number, take: number) {
+  async getFeedbacksWithPagination(
+    coworkingId: number,
+    skip: number,
+    take: number,
+  ) {
     const [feedbacks, total] = await Promise.all([
       this.prisma.feedback.findMany({
         where: { coworkingId },
@@ -29,7 +33,7 @@ export class FeedbackRepository {
         take,
         include: {
           User: {
-            select: { email: true },
+            select: { name: true },
           },
         },
       }),
@@ -39,7 +43,7 @@ export class FeedbackRepository {
     return { feedbacks, total };
   }
 
-  async create(
+  async createFeedback(
     roleId: string,
     coworkingId: number,
     feedbackText: string,
@@ -55,7 +59,11 @@ export class FeedbackRepository {
     });
   }
 
-  async update(feedbackId: number, feedbackText: string, rating: number) {
+  async updateFeedback(
+    feedbackId: number,
+    feedbackText: string,
+    rating: number,
+  ) {
     return this.prisma.feedback.update({
       where: { id: feedbackId },
       data: {

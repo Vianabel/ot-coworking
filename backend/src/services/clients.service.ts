@@ -20,7 +20,7 @@ export class ClientsService {
     return profile;
   }
 
-  async editProfile(userId: string, dto: ClientInfoDto) {
+  async updateProfile(userId: string, dto: ClientInfoDto) {
     if (dto.email) {
       const existingEmail: { id: string } | null =
         await this.clientRepository.findExistEmail(dto.email, userId);

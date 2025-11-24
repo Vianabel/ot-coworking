@@ -12,14 +12,14 @@ export class FacilityTypeService {
   constructor(private facilityTypeRepository: FacilityTypeRepository) {}
 
   async getAllFacilityTypes() {
-    return this.facilityTypeRepository.getAll();
+    return this.facilityTypeRepository.getAllFacilityTypes();
   }
 
   async getFacilityTypeById(id: number) {
-    return this.facilityTypeRepository.getById(id);
+    return this.facilityTypeRepository.getFacilityTypeById(id);
   }
 
-  async addFacilityType(dto: CreateFacilityTypeDto) {
+  async createFacilityType(dto: CreateFacilityTypeDto) {
     const facilityCategory = await this.facilityTypeRepository.findUnique(
       dto.facilityCategoryId,
     );
@@ -28,7 +28,9 @@ export class FacilityTypeService {
       throw new NotFoundException('Категория оборудования не найдена');
     }
 
-    return await this.facilityTypeRepository.create(dto.facilityCategoryId);
+    return await this.facilityTypeRepository.createFacilityType(
+      dto.facilityCategoryId,
+    );
   }
 
   async updateFacilityType(id: number, dto: UpdateFacilityTypeDto) {
@@ -39,7 +41,10 @@ export class FacilityTypeService {
       throw new NotFoundException('Тип оборудования не найден');
     }
 
-    return await this.facilityTypeRepository.update(id, dto.facilityCategoryId);
+    return await this.facilityTypeRepository.updateFacilityType(
+      id,
+      dto.facilityCategoryId,
+    );
   }
 
   async deleteFacilityType(id: number) {
@@ -50,7 +55,7 @@ export class FacilityTypeService {
       throw new NotFoundException('Тип оборудования не найден');
     }
 
-    await this.facilityTypeRepository.delete(id);
+    await this.facilityTypeRepository.deleteFacilityType(id);
 
     return { message: 'Тип оборудования удалён' };
   }
@@ -60,7 +65,7 @@ export class FacilityTypeService {
   }
 
   async updateFacilityQuantity(dto: UpdateFacilityQuantityDto) {
-    return this.facilityTypeRepository.updateQuantity(dto);
+    return this.facilityTypeRepository.updateFacilityQuantity(dto);
   }
 
   async getFacilityTypesByCoworkingId(coworkingId: number) {
@@ -81,7 +86,7 @@ export class FacilityTypeService {
       throw new NotFoundException('Оборудование не найдено в коворкинге');
     }
 
-    await this.facilityTypeRepository.deleteToCoworking(relation.id);
+    await this.facilityTypeRepository.deleteFacilityFromCoworking(relation.id);
 
     return { message: 'Оборудование удалено из коворкинга' };
   }

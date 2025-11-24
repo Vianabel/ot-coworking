@@ -7,28 +7,21 @@ import { Prisma } from '@prisma/client';
 export class CoworkingRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getAll() {
+  async getAllCoworkings() {
     return this.prisma.coworking.findMany({
       include: { Pictures: true, Location: true },
       where: { status: true },
     });
   }
 
-  async getByIdWithPicture(id: number) {
+  async getCoworkingByIdWithPicture(id: number) {
     return this.prisma.coworking.findUnique({
       where: { id: id },
       include: { Pictures: true },
     });
   }
 
-  async getById(id: number) {
-    return this.prisma.coworking.findUnique({
-      where: { id: id },
-      include: { Pictures: true },
-    });
-  }
-
-  async getByIdWithAll(id: number) {
+  async getCoworkingByIdWithAll(id: number) {
     return this.prisma.coworking.findUnique({
       where: { id },
       include: {
@@ -44,14 +37,14 @@ export class CoworkingRepository {
     });
   }
 
-  async getByIdWithLocation(id: number) {
+  async getCoworkingByIdWithLocation(id: number) {
     return this.prisma.coworking.findUnique({
       where: { id: id },
       include: { Location: true },
     });
   }
 
-  async getWithPagination(skip: number, take: number) {
+  async getCoworkingsWithPagination(skip: number, take: number) {
     const [coworkings, totalCount] = await Promise.all([
       this.prisma.coworking.findMany({
         skip,
@@ -64,7 +57,7 @@ export class CoworkingRepository {
     return { coworkings, totalCount };
   }
 
-  async create(roleId: string, dto: CreateCoworkingDto) {
+  async createCoworking(roleId: string, dto: CreateCoworkingDto) {
     return this.prisma.coworking.create({
       data: {
         name: dto.name,
@@ -82,7 +75,7 @@ export class CoworkingRepository {
     });
   }
 
-  async update(id: number, dto: UpdateCoworkingDto) {
+  async updateCoworking(id: number, dto: UpdateCoworkingDto) {
     return this.prisma.coworking.update({
       where: { id },
       data: {
@@ -100,13 +93,13 @@ export class CoworkingRepository {
     });
   }
 
-  async delete(id: number) {
+  async deleteCoworking(id: number) {
     await this.prisma.coworking.delete({
       where: { id: id },
     });
   }
 
-  async findFiltered(
+  async findFilteredCoworking(
     where: Prisma.CoworkingWhereInput,
     skip: number,
     take: number,
@@ -120,7 +113,7 @@ export class CoworkingRepository {
     return { data, total };
   }
 
-  async getByIdWithFacilities(id: number) {
+  async getCoworkingByIdWithFacilities(id: number) {
     return this.prisma.coworking.findUnique({
       where: { id: id },
       include: {
@@ -135,7 +128,7 @@ export class CoworkingRepository {
     });
   }
 
-  async getByIdTime(id: number) {
+  async getCoworkingByIdTime(id: number) {
     return this.prisma.coworking.findUnique({
       where: { id: id },
       select: { openingTime: true, closingTime: true },

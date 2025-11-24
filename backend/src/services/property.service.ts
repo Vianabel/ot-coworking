@@ -12,7 +12,7 @@ export class PropertyService {
 
   async getPropertiesByFacilityType(facilityTypeId: number) {
     const properties =
-      await this.propertyRepository.getByFacilityType(facilityTypeId);
+      await this.propertyRepository.getPropertiesByFacilityType(facilityTypeId);
 
     if (!properties || properties.length === 0) {
       throw new NotFoundException(
@@ -24,14 +24,14 @@ export class PropertyService {
   }
 
   async getPropertyById(id: number) {
-    const property = await this.propertyRepository.getById(id);
+    const property = await this.propertyRepository.getPropertyById(id);
     if (!property) {
       throw new NotFoundException(`Свойство с ID ${id} не найдено`);
     }
     return property;
   }
 
-  async addProperty(dto: CreatePropertyDto) {
+  async createProperty(dto: CreatePropertyDto) {
     const facilityType = await this.facilityTypeRepository.getTypeById(
       dto.facilityTypeId,
     );
@@ -40,27 +40,27 @@ export class PropertyService {
       throw new NotFoundException('Тип оборудования не найден');
     }
 
-    return await this.propertyRepository.create(dto);
+    return await this.propertyRepository.createProperty(dto);
   }
 
   async updateProperty(id: number, dto: UpdatePropertyDto) {
-    const existingProperty = await this.propertyRepository.getById(id);
+    const existingProperty = await this.propertyRepository.getPropertyById(id);
 
     if (!existingProperty) {
       throw new NotFoundException('Свойство не найдено');
     }
 
-    return await this.propertyRepository.update(id, dto);
+    return await this.propertyRepository.updateProperty(id, dto);
   }
 
   async deleteProperty(id: number) {
-    const existingProperty = await this.propertyRepository.getById(id);
+    const existingProperty = await this.propertyRepository.getPropertyById(id);
 
     if (!existingProperty) {
       throw new NotFoundException('Свойство не найдено');
     }
 
-    await this.propertyRepository.delete(id);
+    await this.propertyRepository.deleteProperty(id);
 
     return { message: 'Свойство удалено' };
   }

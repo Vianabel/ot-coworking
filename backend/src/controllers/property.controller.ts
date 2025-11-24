@@ -42,12 +42,12 @@ export class PropertyController {
 
   @Post()
   @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: 'Добавить новое свойство для типа оборудования' })
+  @ApiOperation({ summary: 'Создать новое свойство для типа оборудования' })
   @ApiBody({ type: CreatePropertyDto })
   @ApiResponse({ status: 201, description: 'Свойство успешно создано' })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
-  async addProperty(@Body() dto: CreatePropertyDto) {
-    return this.propertyService.addProperty(dto);
+  async createProperty(@Body() dto: CreatePropertyDto) {
+    return this.propertyService.createProperty(dto);
   }
 
   @Put('/:id')

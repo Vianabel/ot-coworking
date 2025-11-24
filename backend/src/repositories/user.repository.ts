@@ -7,21 +7,21 @@ import * as bcrypt from 'bcrypt';
 export class UserRepository {
   constructor(private prisma: PrismaService) {}
 
-  async findUserByEmail(email: string) {
+  async getUserByEmail(email: string) {
     return this.prisma.user.findUnique({ where: { email: email } });
   }
 
-  async findUserByGoogleId(googleId: string) {
+  async getUserByGoogleId(googleId: string) {
     return this.prisma.user.findUnique({ where: { googleId } });
   }
 
-  async findUserByActivationLink(activationLink: string) {
+  async getUserByActivationLink(activationLink: string) {
     return this.prisma.user.findUnique({
       where: { activationLink: activationLink },
     });
   }
 
-  async findUserById(id: string) {
+  async getUserById(id: string) {
     return this.prisma.user.findUnique({ where: { id: id } });
   }
 

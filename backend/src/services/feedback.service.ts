@@ -19,10 +19,10 @@ export class FeedbackService {
   ) {}
 
   async createFeedback(roleId: string, dto: FeedbackDto, coworkingId: number) {
-    const client = await this.userRepository.findUserById(roleId);
+    const client = await this.userRepository.getUserById(roleId);
 
     if (!client) {
-      throw new NotFoundException('Клиент не найден');
+      throw new NotFoundException('Пользователь не найден');
     }
 
     const rentalRecord =
@@ -70,7 +70,7 @@ export class FeedbackService {
       );
     }
 
-    return await this.feedbackRepository.create(
+    return await this.feedbackRepository.createFeedback(
       roleId,
       coworkingId,
       dto.feedbackText,
@@ -79,10 +79,10 @@ export class FeedbackService {
   }
 
   async updateFeedback(feedbackId: number, roleId: string, dto: FeedbackDto) {
-    const client = await this.userRepository.findUserById(roleId);
+    const client = await this.userRepository.getUserById(roleId);
 
     if (!client) {
-      throw new NotFoundException('Клиент не найден');
+      throw new NotFoundException('Пользователь не найден');
     }
 
     const feedback = await this.feedbackRepository.getFeedbackById(feedbackId);
@@ -91,7 +91,7 @@ export class FeedbackService {
       throw new ForbiddenException('Вы можете изменять только свои отзывы');
     }
 
-    return await this.feedbackRepository.update(
+    return await this.feedbackRepository.updateFeedback(
       feedbackId,
       dto.feedbackText,
       dto.rating,
@@ -108,7 +108,11 @@ export class FeedbackService {
 
     const skip = (page - 1) * limit;
     const { feedbacks, total } =
-      await this.feedbackRepository.getWithPagination(coworkingId, skip, limit);
+      await this.feedbackRepository.getFeedbacksWithPagination(
+        coworkingId,
+        skip,
+        limit,
+      );
 
     return {
       data: feedbacks.map((feedback) => ({
@@ -117,7 +121,7 @@ export class FeedbackService {
         rating: feedback.rating,
         dateOfFeedback: feedback.dateOfFeedback,
         userId: feedback.userId,
-        name: feedback.User?.email || 'Аноним',
+        name: feedback.User?.name || 'Аноним',
       })),
       total,
       page,

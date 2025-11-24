@@ -3,3 +3,18 @@
 
 экспорт данных об аренде в excel
 
+--------
+администратор 
+/users
+  GET     /
+  GET     /:id
+  PATCH   /:id
+  DELETE  /:id
+  
+заменить @Controller('coworkings') @Get('/all')
+что делать с @Get('/coworking/:id') ... в facility-type.controller.ts
+@Controller('favorites') в favorite.controller.ts
+пересмотреть методы в favorite.controller.ts
+удаление и изменение отзывов у администратора
+заменить @Get('/all') в location.controller.ts
+пересмотреть payments.controller.ts

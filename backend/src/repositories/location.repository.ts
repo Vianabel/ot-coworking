@@ -6,7 +6,7 @@ import { CreateLocationDto, UpdateLocationDto } from '../dto/location.dto';
 export class LocationRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getWithPagination(skip: number, take: number) {
+  async getLocationsWithPagination(skip: number, take: number) {
     const [locations, totalCount] = await Promise.all([
       this.prisma.location.findMany({
         skip,
@@ -22,13 +22,13 @@ export class LocationRepository {
     return this.prisma.location.findMany();
   }
 
-  async getById(id: number) {
+  async getLocationById(id: number) {
     return this.prisma.location.findUnique({
       where: { id },
     });
   }
 
-  async getFree() {
+  async getFreeLocations() {
     return this.prisma.location.findMany({
       where: {
         Coworking: null,
@@ -36,7 +36,7 @@ export class LocationRepository {
     });
   }
 
-  async findByParams(dto: CreateLocationDto) {
+  async getLocationByParams(dto: CreateLocationDto) {
     return this.prisma.location.findFirst({
       where: {
         AND: [
@@ -50,20 +50,20 @@ export class LocationRepository {
     });
   }
 
-  async create(locationDto: CreateLocationDto) {
+  async createLocation(locationDto: CreateLocationDto) {
     return this.prisma.location.create({
       data: locationDto,
     });
   }
 
-  async update(id: number, locationDto: UpdateLocationDto) {
+  async updateLocation(id: number, locationDto: UpdateLocationDto) {
     return this.prisma.location.update({
       where: { id },
       data: locationDto,
     });
   }
 
-  async delete(id: number) {
+  async deleteLocation(id: number) {
     return this.prisma.location.delete({
       where: { id },
     });

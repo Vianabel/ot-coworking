@@ -19,7 +19,7 @@ export class LocationService {
     const take: number = limit;
 
     const { locations, totalCount } =
-      await this.locationRepository.getWithPagination(skip, take);
+      await this.locationRepository.getLocationsWithPagination(skip, take);
 
     return {
       data: locations,
@@ -34,7 +34,7 @@ export class LocationService {
   }
 
   async getLocationById(id: number) {
-    const location = await this.locationRepository.getById(id);
+    const location = await this.locationRepository.getLocationById(id);
 
     if (!location) {
       throw new NotFoundException('Адрес не найден');
@@ -44,10 +44,10 @@ export class LocationService {
   }
 
   async getFreeLocations(coworkingId: number) {
-    const freeLocations = await this.locationRepository.getFree();
+    const freeLocations = await this.locationRepository.getFreeLocations();
 
     const currentCoworking =
-      await this.coworkingRepository.getByIdWithLocation(coworkingId);
+      await this.coworkingRepository.getCoworkingByIdWithLocation(coworkingId);
 
     if (!currentCoworking) {
       throw new NotFoundException('Коворкинг не найден');
@@ -66,43 +66,45 @@ export class LocationService {
   }
 
   async getFreeLocationsForNew() {
-    return this.locationRepository.getFree();
+    return this.locationRepository.getFreeLocations();
   }
 
-  async addLocation(dto: CreateLocationDto) {
-    const existingLocation = await this.locationRepository.findByParams(dto);
+  async createLocation(dto: CreateLocationDto) {
+    const existingLocation =
+      await this.locationRepository.getLocationByParams(dto);
 
     if (existingLocation) {
       throw new ConflictException('Адрес с такими параметрами уже существует');
     }
 
-    return this.locationRepository.create(dto);
+    return this.locationRepository.createLocation(dto);
   }
 
   async updateLocation(id: number, dto: UpdateLocationDto) {
-    const existingLocation = await this.locationRepository.getById(id);
+    const existingLocation = await this.locationRepository.getLocationById(id);
 
     if (!existingLocation) {
       throw new NotFoundException('Адрес не найден');
     }
 
-    const duplicateLocation = await this.locationRepository.findByParams(dto);
+    const duplicateLocation =
+      await this.locationRepository.getLocationByParams(dto);
 
     if (duplicateLocation && duplicateLocation.id !== id) {
       throw new ConflictException('Адрес с такими параметрами уже существует');
     }
 
-    return await this.locationRepository.update(id, dto);
+    return await this.locationRepository.updateLocation(id, dto);
   }
 
   async deleteLocation(id: number) {
-    const existingLocation = await this.locationRepository.getById(id);
+    const existingLocation = await this.locationRepository.getLocationById(id);
 
     if (!existingLocation) {
       throw new NotFoundException('Адрес не найден');
     }
 
-    await this.locationRepository.delete(id);
+    await this.locationRepository.deleteLocation(id);
 
     return { message: 'Адрес удалён' };
   }

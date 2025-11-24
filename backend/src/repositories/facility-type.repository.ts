@@ -9,7 +9,7 @@ import {
 export class FacilityTypeRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getAll() {
+  async getAllFacilityTypes() {
     return this.prisma.facilityType.findMany({
       include: {
         FacilityCategory: true,
@@ -18,7 +18,7 @@ export class FacilityTypeRepository {
     });
   }
 
-  async getById(id: number) {
+  async getFacilityTypeById(id: number) {
     return this.prisma.facilityType.findMany({
       where: { id: id },
       include: {
@@ -40,7 +40,7 @@ export class FacilityTypeRepository {
     });
   }
 
-  async create(id: number) {
+  async createFacilityType(id: number) {
     return this.prisma.facilityType.create({
       data: {
         facilityCategoryId: id,
@@ -48,7 +48,7 @@ export class FacilityTypeRepository {
     });
   }
 
-  async update(id: number, facilityCategoryId: number) {
+  async updateFacilityType(id: number, facilityCategoryId: number) {
     return this.prisma.facilityType.update({
       where: { id: id },
       data: {
@@ -76,7 +76,7 @@ export class FacilityTypeRepository {
     });
   }
 
-  async updateQuantity(dto: UpdateFacilityQuantityDto) {
+  async updateFacilityQuantity(dto: UpdateFacilityQuantityDto) {
     if (dto.newQuantity === 0) {
       return this.prisma.facilityToCoworking.delete({
         where: {
@@ -113,7 +113,7 @@ export class FacilityTypeRepository {
     });
   }
 
-  async delete(id: number) {
+  async deleteFacilityType(id: number) {
     return this.prisma.facilityType.delete({
       where: { id: id },
     });
@@ -127,7 +127,7 @@ export class FacilityTypeRepository {
     });
   }
 
-  async deleteToCoworking(id: number) {
+  async deleteFacilityFromCoworking(id: number) {
     return this.prisma.facilityToCoworking.delete({
       where: { id: id },
     });

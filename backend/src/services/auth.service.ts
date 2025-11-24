@@ -19,7 +19,7 @@ import express from 'express';
 dotenv.config();
 
 @Injectable()
-export class UsersService {
+export class AuthService {
   constructor(
     private emailService: EmailService,
     private tokenService: TokenService,
@@ -27,7 +27,7 @@ export class UsersService {
   ) {}
 
   async registration(dto: CreateUserDto, request: express.Request) {
-    const existingUser: User | null = await this.userRepository.findUserByEmail(
+    const existingUser: User | null = await this.userRepository.getUserByEmail(
       dto.email,
     );
     if (existingUser) {
@@ -66,7 +66,7 @@ export class UsersService {
 
   async activateEmail(activationLink: string) {
     const user: User | null =
-      await this.userRepository.findUserByActivationLink(activationLink);
+      await this.userRepository.getUserByActivationLink(activationLink);
     if (!user) {
       throw new BadRequestException('Некорректная ссылка активации');
     }
@@ -74,7 +74,7 @@ export class UsersService {
   }
 
   async login(dto: LoginUserDto, request: express.Request) {
-    const existingUser: User | null = await this.userRepository.findUserByEmail(
+    const existingUser: User | null = await this.userRepository.getUserByEmail(
       dto.email,
     );
     if (!existingUser) {
@@ -120,7 +120,7 @@ export class UsersService {
       throw new NotFoundException('Токен не найден');
     }
 
-    const user: User | null = await this.userRepository.findUserById(
+    const user: User | null = await this.userRepository.getUserById(
       userData['id'],
     );
 
@@ -144,10 +144,10 @@ export class UsersService {
     const { email, googleId } = googleUser;
 
     let user: User | null =
-      await this.userRepository.findUserByGoogleId(googleId);
+      await this.userRepository.getUserByGoogleId(googleId);
     if (user) return user;
 
-    user = await this.userRepository.findUserByEmail(email);
+    user = await this.userRepository.getUserByEmail(email);
     if (user) {
       return this.userRepository.updateUser(user.id, { googleId });
     }

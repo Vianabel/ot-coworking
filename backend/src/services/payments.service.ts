@@ -352,8 +352,8 @@ export class PaymentsService {
       await this.cleanupPendingPayment(userId, coworkingId);
 
       const [coworking, user] = await Promise.all([
-        this.coworkingRepository.getById(coworkingId),
-        this.userRepository.findUserById(userId),
+        this.coworkingRepository.getCoworkingByIdWithPicture(coworkingId),
+        this.userRepository.getUserById(userId),
       ]);
 
       this.validateUserAndCoworking(coworking, user);
@@ -550,7 +550,7 @@ export class PaymentsService {
     page: number = 1,
     pageSize: number = 12,
   ) {
-    const user = await this.userRepository.findUserById(userId);
+    const user = await this.userRepository.getUserById(userId);
     if (!user) throw new NotFoundException('Пользователь не найден');
 
     const payments = await this.paymentRepository.findUserPayments(
@@ -570,7 +570,8 @@ export class PaymentsService {
   }
 
   async checkAvailability(coworkingId: number, start: Date, end: Date) {
-    const coworking = await this.coworkingRepository.getByIdTime(coworkingId);
+    const coworking =
+      await this.coworkingRepository.getCoworkingByIdTime(coworkingId);
     if (!coworking) throw new NotFoundException('Коворкинг не найден');
 
     const workStart = new Date(coworking.openingTime).getUTCHours() + 3;

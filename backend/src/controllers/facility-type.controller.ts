@@ -50,8 +50,8 @@ export class FacilityTypeController {
   @ApiBody({ type: CreateFacilityTypeDto })
   @ApiResponse({ status: 201, description: 'Тип оборудования успешно создан' })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
-  async addFacilityType(@Body() dto: CreateFacilityTypeDto) {
-    return this.facilityTypeService.addFacilityType(dto);
+  async createFacilityType(@Body() dto: CreateFacilityTypeDto) {
+    return this.facilityTypeService.createFacilityType(dto);
   }
 
   @Put('/:id')
@@ -117,7 +117,7 @@ export class FacilityTypeController {
   })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
   @UsePipes(new ValidationPipe())
-  updateQuantity(@Body() dto: UpdateFacilityQuantityDto) {
+  updateFacilityQuantity(@Body() dto: UpdateFacilityQuantityDto) {
     return this.facilityTypeService.updateFacilityQuantity(dto);
   }
 

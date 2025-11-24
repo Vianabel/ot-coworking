@@ -10,15 +10,15 @@ import { CategoryRepository } from '../repositories/category.repository';
 export class CategoryService {
   constructor(private categoryRepository: CategoryRepository) {}
 
-  async getAllCategory() {
-    return this.categoryRepository.getAll();
+  async getAllCategories() {
+    return this.categoryRepository.getAllCategories();
   }
 
   async getCategoryById(id: number) {
     return this.categoryRepository.getCategoryById(id);
   }
 
-  async addCategory(dto: CreateCategoryDto) {
+  async createCategory(dto: CreateCategoryDto) {
     const existingCategory = await this.categoryRepository.getCategoryByName(
       dto.name,
     );

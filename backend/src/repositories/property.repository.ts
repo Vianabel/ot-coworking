@@ -6,19 +6,19 @@ import { CreatePropertyDto, UpdatePropertyDto } from '../dto/property.dto';
 export class PropertyRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getByFacilityType(facilityTypeId: number) {
+  async getPropertiesByFacilityType(facilityTypeId: number) {
     return this.prisma.property.findMany({
       where: { facilityTypeId },
     });
   }
 
-  async getById(id: number) {
+  async getPropertyById(id: number) {
     return this.prisma.property.findUnique({
       where: { id: id },
     });
   }
 
-  async create(dto: CreatePropertyDto) {
+  async createProperty(dto: CreatePropertyDto) {
     return this.prisma.property.create({
       data: {
         name: dto.name,
@@ -28,7 +28,7 @@ export class PropertyRepository {
     });
   }
 
-  async update(id: number, dto: UpdatePropertyDto) {
+  async updateProperty(id: number, dto: UpdatePropertyDto) {
     return this.prisma.property.update({
       where: { id },
       data: {
@@ -38,7 +38,7 @@ export class PropertyRepository {
     });
   }
 
-  async delete(id: number) {
+  async deleteProperty(id: number) {
     return this.prisma.property.delete({
       where: { id },
     });

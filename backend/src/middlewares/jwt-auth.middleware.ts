@@ -15,7 +15,7 @@ type JwtAny = Record<string, any>;
 export function authMiddleware(requiredRoles: Role[]) {
   return (req: Request, res: Response, next: () => void) => {
     try {
-      if (req.path.startsWith('/users/refresh')) {
+      if (req.path.startsWith('/auth/refresh')) {
         return next();
       }
 

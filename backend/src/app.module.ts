@@ -4,7 +4,6 @@ import {
   NestModule,
   RequestMethod,
 } from '@nestjs/common';
-import { UsersModule } from './modules/users.module';
 import { PassportModule } from '@nestjs/passport';
 import { ClientsModule } from './modules/clients.module';
 import { CoworkingModule } from './modules/coworking.module';
@@ -29,7 +28,6 @@ import { S3Service } from './services/s3.service';
 
 @Module({
   imports: [
-    UsersModule,
     ClientsModule,
     TokenModule,
     PassportModule.register({ defaultStrategy: 'google' }),
@@ -52,53 +50,43 @@ import { S3Service } from './services/s3.service';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    // Публичные пути (точно такие, какие приходят в запросе)
     const publicPaths = [
       { path: 'payments/webhook/receive', method: RequestMethod.POST },
 
-      // users
-      { path: 'users/registration', method: RequestMethod.POST },
-      { path: 'users/login', method: RequestMethod.POST },
-      { path: 'users/refresh', method: RequestMethod.GET },
-      { path: 'users/activate/:link', method: RequestMethod.GET },
+      { path: 'auth/registration', method: RequestMethod.POST },
+      { path: 'auth/login', method: RequestMethod.POST },
+      { path: 'auth/refresh', method: RequestMethod.GET },
+      { path: 'auth/activate/:link', method: RequestMethod.GET },
 
-      // coworkings
       { path: 'coworkings', method: RequestMethod.GET },
       { path: 'coworkings/all', method: RequestMethod.GET },
       { path: 'coworkings/filter', method: RequestMethod.GET },
       { path: 'coworkings/:id', method: RequestMethod.GET },
 
-      // categories
       { path: 'categories', method: RequestMethod.GET },
       { path: 'categories/:id', method: RequestMethod.GET },
 
-      // facility types / categories
       { path: 'facility-types', method: RequestMethod.GET },
       { path: 'facility-types/:id', method: RequestMethod.GET },
       { path: 'facility-types/coworking/:id', method: RequestMethod.GET },
       { path: 'facility-categories', method: RequestMethod.GET },
       { path: 'facility-categories/:id', method: RequestMethod.GET },
 
-      // feedback public list
       { path: 'feedback/coworking/:id', method: RequestMethod.GET },
 
-      // locations
       { path: 'locations', method: RequestMethod.GET },
       { path: 'locations/all', method: RequestMethod.GET },
       { path: 'locations/free/:coworkingId', method: RequestMethod.GET },
       { path: 'locations/free-new', method: RequestMethod.GET },
       { path: 'locations/:id', method: RequestMethod.GET },
 
-      // pictures / properties read
       { path: 'pictures/:id', method: RequestMethod.GET },
-      { path: 'pictures/by-id/:id', method: RequestMethod.GET },
       { path: 'properties/:id', method: RequestMethod.GET },
       { path: 'properties/item/:id', method: RequestMethod.GET },
 
       { path: 'favorites/count/:coworkingId', method: RequestMethod.GET },
     ];
 
-    // Админские защищённые маршруты (явно)
     const adminOnly = [
       { path: 'coworkings', method: RequestMethod.POST },
       { path: 'coworkings/:id/copy', method: RequestMethod.POST },
@@ -140,20 +128,16 @@ export class AppModule implements NestModule {
       { path: 'locations/:id', method: RequestMethod.PUT },
       { path: 'locations/:id', method: RequestMethod.DELETE },
 
-      // feedback moderation
       { path: 'feedback/:id', method: RequestMethod.PATCH },
       { path: 'feedback/:id', method: RequestMethod.DELETE },
-      // другие админские эндпоинты...
     ];
 
-    // Пользовательские защищённые маршруты (user)
     const userOnly = [
       { path: 'profiles/me', method: RequestMethod.GET },
       { path: 'profiles/me', method: RequestMethod.PATCH },
 
-      { path: 'feedback/:id', method: RequestMethod.POST }, // создание отзывов для аутентифицированных пользователей
+      { path: 'feedback/:id', method: RequestMethod.POST },
 
-      // user payments / receipts
       { path: 'payments', method: RequestMethod.GET },
       { path: 'payments/:id', method: RequestMethod.POST },
       { path: 'payments/:id/cancel', method: RequestMethod.PATCH },
@@ -166,11 +150,10 @@ export class AppModule implements NestModule {
       { path: 'favorites/ids', method: RequestMethod.GET },
       { path: 'favorites/check/:coworkingId', method: RequestMethod.GET },
       { path: 'favorites', method: RequestMethod.POST },
-      { path: 'favorites', method: RequestMethod.DELETE },
       { path: 'favorites/:coworkingId', method: RequestMethod.DELETE },
 
-      { path: 'users/logout', method: RequestMethod.POST },
-      { path: 'users/submit-password', method: RequestMethod.POST },
+      { path: 'auth/logout', method: RequestMethod.POST },
+      { path: 'auth/submit-password', method: RequestMethod.POST },
     ];
 
     consumer

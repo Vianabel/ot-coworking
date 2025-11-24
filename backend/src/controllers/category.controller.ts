@@ -28,8 +28,8 @@ export class CategoryController {
   @Get()
   @ApiOperation({ summary: 'Получить все категории' })
   @ApiResponse({ status: 200, description: 'Список категорий успешно получен' })
-  async getAllCategory() {
-    return this.categoryService.getAllCategory();
+  async getAllCategories() {
+    return this.categoryService.getAllCategories();
   }
 
   @Get('/:id')
@@ -47,8 +47,8 @@ export class CategoryController {
   @ApiBody({ type: CreateCategoryDto })
   @ApiResponse({ status: 201, description: 'Категория успешно создана' })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
-  async addCategory(@Body() dto: CreateCategoryDto) {
-    return this.categoryService.addCategory(dto);
+  async createCategory(@Body() dto: CreateCategoryDto) {
+    return this.categoryService.createCategory(dto);
   }
 
   @Put('/:id')

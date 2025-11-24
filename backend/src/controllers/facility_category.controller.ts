@@ -54,8 +54,8 @@ export class FacilityCategoryController {
     description: 'Категория оборудования успешно создана',
   })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
-  async addFacilityCategory(@Body() dto: CreateFacilityCategoryDto) {
-    return this.facilityCategoryService.addFacilityCategory(dto);
+  async createFacilityCategory(@Body() dto: CreateFacilityCategoryDto) {
+    return this.facilityCategoryService.createFacilityCategory(dto);
   }
 
   @Put('/:id')

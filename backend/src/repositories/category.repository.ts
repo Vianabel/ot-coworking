@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma.service';
 export class CategoryRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getAll() {
+  async getAllCategories() {
     return this.prisma.category.findMany();
   }
 

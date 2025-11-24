@@ -36,14 +36,6 @@ export class PictureController {
   constructor(private readonly pictureService: PictureService) {}
 
   @Get('/:id')
-  @ApiOperation({ summary: 'Получить список картинок по ID коворкинга' })
-  @ApiResponse({ status: 200, description: 'Картинки успешно получены' })
-  @ApiResponse({ status: 404, description: 'Коворкинг с таким ID не найден' })
-  async getPictures(@Param('id', ParseIntPipe) coworkingId: number) {
-    return this.pictureService.getPictures(coworkingId);
-  }
-
-  @Get('/by-id/:id')
   @ApiOperation({ summary: 'Получить картинку по её ID' })
   @ApiResponse({ status: 200, description: 'Картинка успешно найдена' })
   @ApiResponse({ status: 404, description: 'Картинка с таким ID не найдена' })
@@ -69,9 +61,7 @@ export class PictureController {
   async addPicture(
     @UploadedFile(
       new ParseFilePipe({
-        validators: [
-          new MaxFileSizeValidator({ maxSize: 2 * 1024 * 1024 }), // 2 МБ
-        ],
+        validators: [new MaxFileSizeValidator({ maxSize: 2 * 1024 * 1024 })],
       }),
     )
     file: Express.Multer.File,

@@ -12,7 +12,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { FavoriteService } from '../services/favorite.service';
-import { CreateFavoriteDto, DeleteFavoriteDto } from '../dto/favorite.dto';
+import { CreateFavoriteDto } from '../dto/favorite.dto';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -56,7 +56,7 @@ export class FavoriteController {
     return this.favoriteService.getAllUserFavorites(req.user.id);
   }
 
-  @Get('ids')
+  @Get('ids') // TODO нигде не используется
   @ApiOperation({ summary: 'Получить ID избранных коворкингов пользователя' })
   @ApiResponse({ status: 200, description: 'Список ID избранных коворкингов' })
   async getUserFavoriteIds(@Req() req: any) {
@@ -77,7 +77,7 @@ export class FavoriteController {
     return { isFavorite };
   }
 
-  @Get('count/:coworkingId')
+  @Get('count/:coworkingId') // TODO нигде не используется
   @ApiOperation({
     summary: 'Получить количество добавлений в избранное для коворкинга',
   })
@@ -98,16 +98,6 @@ export class FavoriteController {
   @ApiResponse({ status: 409, description: 'Коворкинг уже в избранном' })
   async addFavorite(@Body() dto: CreateFavoriteDto, @Req() req: any) {
     return this.favoriteService.addFavorite(req.user.id, dto);
-  }
-
-  @Delete()
-  @UsePipes(new ValidationPipe())
-  @ApiOperation({ summary: 'Удалить коворкинг из избранного' })
-  @ApiBody({ type: DeleteFavoriteDto })
-  @ApiResponse({ status: 200, description: 'Коворкинг удален из избранного' })
-  @ApiResponse({ status: 404, description: 'Коворкинг не найден в избранном' })
-  async removeFavorite(@Body() dto: DeleteFavoriteDto, @Req() req: any) {
-    return this.favoriteService.removeFavorite(req.user.id, dto);
   }
 
   @Delete(':coworkingId')

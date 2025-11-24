@@ -6,13 +6,6 @@ import {
     DeletePictureDto,
 } from '../types/picture';
 
-export const fetchPicturesByCoworkingId = async (
-    coworkingId: number
-): Promise<Picture[]> => {
-    const response = await api.get(`/pictures/${coworkingId}`);
-    return response.data;
-};
-
 export const addPicture = async (file: File, coworkingId: number): Promise<Picture> => {
     const formData = new FormData();
     formData.append('image', file);
@@ -27,7 +20,7 @@ export const addPicture = async (file: File, coworkingId: number): Promise<Pictu
 };
 
 export const fetchPictureById = async (id: number): Promise<Picture> => {
-    const response = await api.get(`/pictures/by-id/${id}`);
+    const response = await api.get(`/pictures/${id}`);
     return response.data;
 };
 

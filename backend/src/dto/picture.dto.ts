@@ -2,7 +2,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsInt, IsNotEmpty, IsOptional, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
-// DTO для создания картинки (используется в репозитории)
 export class CreatePictureDto {
   @IsInt({ message: 'ID коворкинга должен быть целым числом' })
   @Min(0, { message: 'ID коворкинга должно быть положительным числом' })
@@ -14,7 +13,6 @@ export class CreatePictureDto {
   linkToPicture: string;
 }
 
-// DTO для загрузки картинки (используется в контроллере - БЕЗ поля image)
 export class UploadPictureDto {
   @IsInt({ message: 'ID коворкинга должен быть целым числом' })
   @Min(0, { message: 'ID коворкинга должно быть положительным числом' })
@@ -23,7 +21,6 @@ export class UploadPictureDto {
   coworkingId: number;
 }
 
-// DTO для обновления картинки (используется в репозитории)
 export class UpdatePictureDto {
   @IsOptional()
   @IsInt({ message: 'ID коворкинга должен быть целым числом' })
@@ -37,7 +34,6 @@ export class UpdatePictureDto {
   linkToPicture?: string;
 }
 
-// DTO для загрузки при обновлении (используется в контроллере - БЕЗ поля image)
 export class UpdatePictureWithFileDto {
   @IsOptional()
   @IsInt({ message: 'ID коворкинга должен быть целым числом' })

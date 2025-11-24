@@ -34,8 +34,8 @@ export class ClientsController {
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
   @ApiResponse({ status: 401, description: 'Пользователь не авторизован' })
   @ApiResponse({ status: 404, description: 'Профиль не найден' })
-  async editProfile(@Body() dto: ClientInfoDto, @Req() req: any) {
+  async updateProfile(@Body() dto: ClientInfoDto, @Req() req: any) {
     const userId: string = req.user?.id;
-    return this.clientsService.editProfile(userId, dto);
+    return this.clientsService.updateProfile(userId, dto);
   }
 }

@@ -83,8 +83,8 @@ export class LocationController {
   @ApiBody({ type: CreateLocationDto })
   @ApiResponse({ status: 201, description: 'Адрес успешно создан' })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
-  async addLocation(@Body() dto: CreateLocationDto) {
-    return this.locationService.addLocation(dto);
+  async createLocation(@Body() dto: CreateLocationDto) {
+    return this.locationService.createLocation(dto);
   }
 
   @Put('/:id')

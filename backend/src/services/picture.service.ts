@@ -16,12 +16,8 @@ export class PictureService {
     private s3Service: S3Service,
   ) {}
 
-  async getPictures(coworkingId: number) {
-    return this.pictureRepository.getByCoworkingId(coworkingId);
-  }
-
   async getPictureById(pictureId: number) {
-    return this.pictureRepository.getById(pictureId);
+    return this.pictureRepository.getPictureById(pictureId);
   }
 
   async addPicture(file: Express.Multer.File, coworkingId: number) {
@@ -34,14 +30,14 @@ export class PictureService {
     }
 
     const existingCoworking =
-      await this.coworkingRepository.getById(coworkingId);
+      await this.coworkingRepository.getCoworkingByIdWithPicture(coworkingId);
 
     if (!existingCoworking) {
       throw new NotFoundException('Коворкинг не найден');
     }
 
     const imageCount =
-      await this.pictureRepository.getCountByCoworkingId(coworkingId);
+      await this.pictureRepository.getPictureCountByCoworkingId(coworkingId);
 
     if (imageCount >= 10) {
       throw new ConflictException('Коворкинг имеет 10 или более изображений');
@@ -59,7 +55,7 @@ export class PictureService {
       linkToPicture: fileUrl,
     };
 
-    return this.pictureRepository.create(createDto);
+    return this.pictureRepository.createPicture(createDto);
   }
 
   async updatePicture(
@@ -75,7 +71,7 @@ export class PictureService {
       throw new BadRequestException('Файл должен быть изображением');
     }
 
-    const existingPicture = await this.pictureRepository.getById(id);
+    const existingPicture = await this.pictureRepository.getPictureById(id);
 
     if (!existingPicture) {
       throw new NotFoundException('Изображение не найдено');
@@ -103,11 +99,11 @@ export class PictureService {
       updateDto.coworkingId = coworkingId;
     }
 
-    return this.pictureRepository.update(id, updateDto);
+    return this.pictureRepository.updatePicture(id, updateDto);
   }
 
   async deletePicture(id: number) {
-    const existingPicture = await this.pictureRepository.getById(id);
+    const existingPicture = await this.pictureRepository.getPictureById(id);
 
     if (!existingPicture) {
       throw new NotFoundException('Изображение не найдено');
@@ -120,7 +116,7 @@ export class PictureService {
       }
     }
 
-    await this.pictureRepository.delete(id);
+    await this.pictureRepository.deletePicture(id);
 
     return { message: 'Изображение удалено' };
   }

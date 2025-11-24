@@ -36,15 +36,13 @@ export class FavoriteService {
   }
 
   async addFavorite(userId: string, dto: CreateFavoriteDto) {
-    // Проверяем существует ли коворкинг
-    const coworking = await this.coworkingRepository.getByIdWithAll(
+    const coworking = await this.coworkingRepository.getCoworkingByIdWithAll(
       dto.coworkingId,
     );
     if (!coworking) {
       throw new NotFoundException('Коворкинг не найден');
     }
 
-    // Проверяем не добавлен ли уже в избранное
     const existingFavorite =
       await this.favoriteRepository.getFavoriteByUserAndCoworking(
         userId,
@@ -59,15 +57,13 @@ export class FavoriteService {
   }
 
   async removeFavorite(userId: string, dto: DeleteFavoriteDto) {
-    // Проверяем существует ли коворкинг
-    const coworking = await this.coworkingRepository.getByIdWithAll(
+    const coworking = await this.coworkingRepository.getCoworkingByIdWithAll(
       dto.coworkingId,
     );
     if (!coworking) {
       throw new NotFoundException('Коворкинг не найден');
     }
 
-    // Проверяем есть ли в избранном
     const existingFavorite =
       await this.favoriteRepository.getFavoriteByUserAndCoworking(
         userId,
@@ -84,7 +80,6 @@ export class FavoriteService {
   }
 
   async removeFavoriteById(userId: string, coworkingId: number) {
-    // Проверяем есть ли в избранном
     const existingFavorite =
       await this.favoriteRepository.getFavoriteByUserAndCoworking(
         userId,

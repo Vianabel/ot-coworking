@@ -5,29 +5,29 @@ import { PrismaService } from '../prisma.service';
 export class FacilityCategoryRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getAllCategories() {
+  async getAllFacilityCategories() {
     return this.prisma.facilityCategory.findMany();
   }
 
-  async getCategoryById(id: number) {
+  async getFacilityCategoryById(id: number) {
     return this.prisma.facilityCategory.findUnique({
       where: { id: id },
     });
   }
 
-  async getCategoriesByName(name: string) {
+  async getFacilityCategoryByName(name: string) {
     return this.prisma.facilityCategory.findUnique({
       where: { name: name },
     });
   }
 
-  async create(name: string) {
+  async createFacilityCategory(name: string) {
     return this.prisma.facilityCategory.create({
       data: { name: name },
     });
   }
 
-  async update(id: number, name: string) {
+  async updateFacilityCategory(id: number, name: string) {
     return this.prisma.facilityCategory.update({
       where: { id: id },
       data: {
@@ -36,7 +36,7 @@ export class FacilityCategoryRepository {
     });
   }
 
-  async delete(id: number) {
+  async deleteFacilityCategory(id: number) {
     return this.prisma.facilityCategory.delete({
       where: { id: id },
     });

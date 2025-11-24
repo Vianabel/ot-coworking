@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -21,7 +20,7 @@ export class CoworkingService {
     const take = limit;
 
     const { coworkings, totalCount } =
-      await this.coworkingRepository.getWithPagination(skip, take);
+      await this.coworkingRepository.getCoworkingsWithPagination(skip, take);
 
     return {
       data: coworkings,
@@ -32,11 +31,12 @@ export class CoworkingService {
   }
 
   async getAllCoworkingsWithoutPagination() {
-    return this.coworkingRepository.getAll();
+    return this.coworkingRepository.getAllCoworkings();
   }
 
   async getCoworkingById(id: number) {
-    const coworking = await this.coworkingRepository.getByIdWithPicture(id);
+    const coworking =
+      await this.coworkingRepository.getCoworkingByIdWithPicture(id);
 
     if (!coworking) {
       throw new NotFoundException('Коворкинг не найден');
@@ -45,19 +45,19 @@ export class CoworkingService {
     return coworking;
   }
 
-  async addCoworking(roleId: string, dto: CreateCoworkingDto) {
-    return await this.coworkingRepository.create(roleId, dto);
+  async createCoworking(roleId: string, dto: CreateCoworkingDto) {
+    return await this.coworkingRepository.createCoworking(roleId, dto);
   }
 
   async copyCoworking(id: number, locationId: number) {
     const originalCoworking =
-      await this.coworkingRepository.getByIdWithFacilities(id);
+      await this.coworkingRepository.getCoworkingByIdWithFacilities(id);
 
     if (!originalCoworking) {
       throw new NotFoundException('Коворкинг не найден');
     }
 
-    const freeLocations = await this.locationRepository.getFree();
+    const freeLocations = await this.locationRepository.getFreeLocations();
     const isLocationFree = freeLocations.some((loc) => loc.id === locationId);
     if (!isLocationFree) {
       throw new ConflictException('Выбранный адрес занят');
@@ -77,7 +77,7 @@ export class CoworkingService {
       locationId: locationId,
     };
 
-    const copiedCoworking = await this.coworkingRepository.create(
+    const copiedCoworking = await this.coworkingRepository.createCoworking(
       originalCoworking.userId,
       copyData,
     );
@@ -95,26 +95,30 @@ export class CoworkingService {
       await this.coworkingRepository.copyFacilities(facilityCopies);
     }
 
-    return this.coworkingRepository.getById(copiedCoworking.id);
+    return this.coworkingRepository.getCoworkingByIdWithPicture(
+      copiedCoworking.id,
+    );
   }
 
   async updateCoworking(id: number, dto: UpdateCoworkingDto) {
-    const existingCoworking = await this.coworkingRepository.getById(id);
+    const existingCoworking =
+      await this.coworkingRepository.getCoworkingByIdWithPicture(id);
 
     if (!existingCoworking) {
       throw new NotFoundException('Коворкинг не найден');
     }
-    return await this.coworkingRepository.update(id, dto);
+    return await this.coworkingRepository.updateCoworking(id, dto);
   }
 
   async deleteCoworking(id: number) {
-    const existingCoworking = await this.coworkingRepository.getById(id);
+    const existingCoworking =
+      await this.coworkingRepository.getCoworkingByIdWithPicture(id);
 
     if (!existingCoworking) {
       throw new NotFoundException('Коворкинг не найден');
     }
 
-    await this.coworkingRepository.delete(id);
+    await this.coworkingRepository.deleteCoworking(id);
 
     return { message: 'Coworking successfully deleted' };
   }
@@ -209,13 +213,14 @@ export class CoworkingService {
       Feedback: filters.sort === 'rating_desc' ? true : false,
     };
 
-    const { data, total } = await this.coworkingRepository.findFiltered(
-      where,
-      skip,
-      take,
-      orderBy,
-      include,
-    );
+    const { data, total } =
+      await this.coworkingRepository.findFilteredCoworking(
+        where,
+        skip,
+        take,
+        orderBy,
+        include,
+      );
 
     return {
       data,

@@ -17,7 +17,7 @@ export const editProfile = async (data: EditProfileData) => {
 
 export const submitPassword = async (password: string): Promise<boolean> => {
     try {
-        const response = await api.post('/users/submit-password', { password });
+        const response = await api.post('/auth/submit-password', { password });
         return response.data.isValid;
     } catch (error) {
         console.error('Ошибка проверки пароля', error);

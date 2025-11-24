@@ -42,11 +42,6 @@ export const addFavorite = async (dto: CreateFavoriteDto): Promise<Favorite> => 
     return response.data;
 };
 
-export const removeFavorite = async (dto: DeleteFavoriteDto): Promise<{ message: string }> => {
-    const response = await api.delete('/favorites', { data: dto });
-    return response.data;
-};
-
 export const removeFavoriteById = async (coworkingId: number): Promise<{ message: string }> => {
     const response = await api.delete(`/favorites/${coworkingId}`);
     return response.data;

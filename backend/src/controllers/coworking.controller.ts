@@ -71,7 +71,7 @@ export class CoworkingController {
     );
   }
 
-  @Get('/')
+  @Get()
   @ApiOperation({ summary: 'Получить список коворкингов с пагинацией' })
   @ApiResponse({
     status: 200,
@@ -106,7 +106,7 @@ export class CoworkingController {
     return this.coworkingService.getCoworkingById(id);
   }
 
-  @Post('/')
+  @Post()
   @UsePipes(new ValidationPipe({ transform: true }))
   @ApiOperation({ summary: 'Добавить новый коворкинг' })
   @ApiBody({ type: CreateCoworkingDto })
@@ -119,9 +119,9 @@ export class CoworkingController {
     status: 403,
     description: 'Недостаточно прав для создания коворкинга',
   })
-  async addCoworking(@Req() req: any, @Body() dto: CreateCoworkingDto) {
+  async createCoworking(@Req() req: any, @Body() dto: CreateCoworkingDto) {
     const roleId = req.user.id;
-    return this.coworkingService.addCoworking(roleId, dto);
+    return this.coworkingService.createCoworking(roleId, dto);
   }
 
   @Post('/:id/copy')
