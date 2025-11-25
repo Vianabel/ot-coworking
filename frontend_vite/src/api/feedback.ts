@@ -4,10 +4,16 @@ import { Feedback, FeedbackDto, FeedbackPagination } from '../types/feedback';
 export const fetchFeedbacks = async (
     coworkingId: number,
     page: number = 1,
-    limit: number = 10
+    limit: number = 10,
+    search?: string,
+    userName?: string,
 ): Promise<FeedbackPagination> => {
+    const params: any = { page, limit };
+    if (search) params.search = search;
+    if (userName) params.userName = userName;
+
     const response = await api.get(`/feedback/coworking/${coworkingId}`, {
-        params: { page, limit }
+        params
     });
     return response.data;
 };

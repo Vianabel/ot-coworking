@@ -28,11 +28,15 @@ export class FeedbackController {
     @Param('id') coworkingId: number,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 10,
+    @Query('search') search?: string,
+    @Query('userName') userName?: string,
   ) {
     return this.feedbackService.getFeedbacksByCoworking(
       coworkingId,
       page,
       limit,
+      search,
+      userName,
     );
   }
 
@@ -72,7 +76,13 @@ export class FeedbackController {
     @Req() req: any,
   ) {
     const userId: string = req.user.id;
-    return this.feedbackService.updateFeedback(feedbackId, userId, dto);
+    const userRole: string = req.user.role;
+    return this.feedbackService.updateFeedback(
+      feedbackId,
+      userId,
+      userRole,
+      dto,
+    );
   }
 
   @Delete('/:id')
@@ -85,6 +95,7 @@ export class FeedbackController {
   })
   async deleteFeedback(@Param('id') feedbackId: number, @Req() req: any) {
     const userId: string = req.user.id;
-    return this.feedbackService.deleteFeedback(feedbackId, userId);
+    const userRole: string = req.user.role;
+    return this.feedbackService.deleteFeedback(feedbackId, userId, userRole);
   }
 }

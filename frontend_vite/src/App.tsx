@@ -27,6 +27,7 @@ import ClientPaymentsPage from "./pages/Client/ClientPaymentsPage";
 import {CompareProvider} from "./CompareContext";
 import { ComparePanel } from './components/ComparePanel';
 import FavoritePage from "./pages/Client/FavoritePage";
+import AdminFeedbacksPage from "./pages/Admin/AdminFeedbacksPage";
 
 function App() {
     return (
@@ -53,6 +54,7 @@ function App() {
                             <Route path="/admin/coworkings" element={<AdminCoworkingPage/>}/>
                             <Route path="/admin/coworkings/add" element={<AdminCoworkingForm/>}/>
                             <Route path="/admin/coworkings/edit/:id" element={<AdminCoworkingForm/>}/>
+                            <Route path="/admin/coworkings/feedback/:id" element={<AdminFeedbacksPage/>}/>
                             <Route path="/admin/categories" element={<AdminCategoryPage/>}/>
                             <Route path="/admin/categories/add" element={<AdminCategoryForm/>}/>
                             <Route path="/admin/categories/edit/:id" element={<AdminCategoryForm/>}/>

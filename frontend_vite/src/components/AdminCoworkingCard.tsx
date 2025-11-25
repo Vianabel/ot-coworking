@@ -99,6 +99,10 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
         setCopyDialogOpen(false);
     };
 
+    const handleFeedbacks = () => {
+        navigate(`/admin/coworkings/feedback/${coworking.id}`);
+    };
+
     const mainImage = pictures.length > 0
         ? `${pictures[0].linkToPicture}`
         : '/Image-not-found.png';
@@ -213,6 +217,10 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
 
                     <Button size="small" color="inherit" onClick={() => navigate(`/admin/coworkings/${coworking.id}/facilities`)}>
                         Оборудование
+                    </Button>
+
+                    <Button size="small" color="primary" onClick={handleFeedbacks}>
+                        Отзывы
                     </Button>
 
                     <Button size="small" color="error" onClick={handleDelete}>

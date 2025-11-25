@@ -9,6 +9,7 @@ import { FeedbackDto } from '../dto/feedback.dto';
 import { FeedbackRepository } from '../repositories/feedback.repository';
 import { UserRepository } from '../repositories/user.repository';
 import { RentalRepository } from '../repositories/rental.repository';
+import { Role } from '@prisma/client';
 
 @Injectable()
 export class FeedbackService {
@@ -18,16 +19,51 @@ export class FeedbackService {
     private rentalRepository: RentalRepository,
   ) {}
 
-  async createFeedback(roleId: string, dto: FeedbackDto, coworkingId: number) {
-    const client = await this.userRepository.getUserById(roleId);
+  async getFeedbacksByCoworking(
+    coworkingId: number,
+    page: number = 1,
+    limit: number = 10,
+    search?: string,
+    userName?: string,
+  ) {
+    if (isNaN(page) || page < 1) page = 1;
+    if (isNaN(limit) || limit < 1) limit = 10;
 
-    if (!client) {
+    const skip = (page - 1) * limit;
+    const { feedbacks, total } =
+      await this.feedbackRepository.getFeedbacksWithPagination(
+        coworkingId,
+        skip,
+        limit,
+        search,
+        userName,
+      );
+
+    return {
+      data: feedbacks.map((feedback) => ({
+        id: feedback.id,
+        feedbackText: feedback.feedbackText,
+        rating: feedback.rating,
+        dateOfFeedback: feedback.dateOfFeedback,
+        userId: feedback.userId,
+        name: feedback.User?.name || 'Аноним',
+      })),
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  async createFeedback(userId: string, dto: FeedbackDto, coworkingId: number) {
+    const user = await this.userRepository.getUserById(userId);
+
+    if (!user) {
       throw new NotFoundException('Пользователь не найден');
     }
 
     const rentalRecord =
       await this.rentalRepository.getCompletedByUserAndCoworking(
-        roleId,
+        userId,
         coworkingId,
       );
 
@@ -62,7 +98,7 @@ export class FeedbackService {
     }
 
     const existingFeedback =
-      await this.feedbackRepository.getByUserAndCoworking(roleId, coworkingId);
+      await this.feedbackRepository.getByUserAndCoworking(userId, coworkingId);
 
     if (existingFeedback) {
       throw new ConflictException(
@@ -71,23 +107,32 @@ export class FeedbackService {
     }
 
     return await this.feedbackRepository.createFeedback(
-      roleId,
+      userId,
       coworkingId,
       dto.feedbackText,
       dto.rating,
     );
   }
 
-  async updateFeedback(feedbackId: number, roleId: string, dto: FeedbackDto) {
-    const client = await this.userRepository.getUserById(roleId);
+  async updateFeedback(
+    feedbackId: number,
+    userId: string,
+    userRole: string,
+    dto: FeedbackDto,
+  ) {
+    const user = await this.userRepository.getUserById(userId);
 
-    if (!client) {
+    if (!user) {
       throw new NotFoundException('Пользователь не найден');
     }
 
     const feedback = await this.feedbackRepository.getFeedbackById(feedbackId);
 
-    if (!feedback || feedback.userId !== roleId) {
+    if (!feedback) {
+      throw new NotFoundException('Отзыв не найден');
+    }
+
+    if (feedback.userId !== userId && userRole !== Role.administrator) {
       throw new ForbiddenException('Вы можете изменять только свои отзывы');
     }
 
@@ -98,41 +143,14 @@ export class FeedbackService {
     );
   }
 
-  async getFeedbacksByCoworking(
-    coworkingId: number,
-    page: number = 1,
-    limit: number = 10,
-  ) {
-    if (isNaN(page) || page < 1) page = 1;
-    if (isNaN(limit) || limit < 1) limit = 10;
-
-    const skip = (page - 1) * limit;
-    const { feedbacks, total } =
-      await this.feedbackRepository.getFeedbacksWithPagination(
-        coworkingId,
-        skip,
-        limit,
-      );
-
-    return {
-      data: feedbacks.map((feedback) => ({
-        id: feedback.id,
-        feedbackText: feedback.feedbackText,
-        rating: feedback.rating,
-        dateOfFeedback: feedback.dateOfFeedback,
-        userId: feedback.userId,
-        name: feedback.User?.name || 'Аноним',
-      })),
-      total,
-      page,
-      totalPages: Math.ceil(total / limit),
-    };
-  }
-
-  async deleteFeedback(feedbackId: number, roleId: string) {
+  async deleteFeedback(feedbackId: number, userId: string, userRole: string) {
     const feedback = await this.feedbackRepository.getFeedbackById(feedbackId);
 
-    if (!feedback || feedback.userId !== roleId) {
+    if (!feedback) {
+      throw new NotFoundException('Отзыв не найден');
+    }
+
+    if (feedback.userId !== userId && userRole !== Role.administrator) {
       throw new ForbiddenException('Вы можете удалять только свои отзывы');
     }
 

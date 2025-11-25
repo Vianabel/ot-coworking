@@ -24,10 +24,30 @@ export class FeedbackRepository {
     coworkingId: number,
     skip: number,
     take: number,
+    search?: string,
+    userName?: string,
   ) {
+    const where: any = { coworkingId };
+
+    if (search && search.trim() !== '') {
+      where.feedbackText = {
+        contains: search,
+        mode: 'insensitive',
+      };
+    }
+
+    if (userName && userName.trim() !== '') {
+      where.User = {
+        name: {
+          contains: userName,
+          mode: 'insensitive',
+        },
+      };
+    }
+
     const [feedbacks, total] = await Promise.all([
       this.prisma.feedback.findMany({
-        where: { coworkingId },
+        where,
         orderBy: { dateOfFeedback: 'desc' },
         skip,
         take,
@@ -37,21 +57,21 @@ export class FeedbackRepository {
           },
         },
       }),
-      this.prisma.feedback.count({ where: { coworkingId } }),
+      this.prisma.feedback.count({ where }),
     ]);
 
     return { feedbacks, total };
   }
 
   async createFeedback(
-    roleId: string,
+    userId: string,
     coworkingId: number,
     feedbackText: string,
     rating: number,
   ) {
     return this.prisma.feedback.create({
       data: {
-        userId: roleId,
+        userId: userId,
         coworkingId: coworkingId,
         feedbackText: feedbackText,
         rating: rating,
