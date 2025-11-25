@@ -59,8 +59,6 @@ export class AppModule implements NestModule {
       { path: 'auth/activate/:link', method: RequestMethod.GET },
 
       { path: 'coworkings', method: RequestMethod.GET },
-      { path: 'coworkings/all', method: RequestMethod.GET },
-      { path: 'coworkings/filter', method: RequestMethod.GET },
       { path: 'coworkings/:id', method: RequestMethod.GET },
 
       { path: 'categories', method: RequestMethod.GET },
@@ -75,7 +73,6 @@ export class AppModule implements NestModule {
       { path: 'feedback/coworking/:id', method: RequestMethod.GET },
 
       { path: 'locations', method: RequestMethod.GET },
-      { path: 'locations/all', method: RequestMethod.GET },
       { path: 'locations/free/:coworkingId', method: RequestMethod.GET },
       { path: 'locations/free-new', method: RequestMethod.GET },
       { path: 'locations/:id', method: RequestMethod.GET },

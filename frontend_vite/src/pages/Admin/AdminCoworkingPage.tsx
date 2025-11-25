@@ -9,8 +9,8 @@ import {
     Grid
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import { fetchCoworkings, deleteCoworking, fetchFilteredCoworkings } from '../../api/coworking';
-import {fetchAllLocations} from '../../api/location';
+import { deleteCoworking, fetchFilteredCoworkings } from '../../api/coworking';
+import {fetchCitiesForFilter} from '../../api/location';
 import {fetchCategories} from '../../api/category';
 import { fetchFacilityTypes } from '../../api/facilityType';
 import {Coworking} from '../../types/coworking';
@@ -49,7 +49,7 @@ const AdminCoworkingPage: React.FC = () => {
             try {
                 const [cats, locs, facs] = await Promise.all([
                     fetchCategories(),
-                    fetchAllLocations(),
+                    fetchCitiesForFilter(),
                     fetchFacilityTypes()
                 ]);
                 setCategories(cats);

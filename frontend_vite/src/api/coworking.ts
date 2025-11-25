@@ -1,19 +1,6 @@
 import api from './api';
 import {Coworking, CreateCoworkingDto, UpdateCoworkingDto} from '../types/coworking';
 
-export const fetchCoworkings = async (page: number = 1, limit: number = 12) => {
-    const response = await api.get(`/coworkings`, {
-        params: { page, limit }
-    });
-    return response.data;
-};
-
-export const fetchAllCoworkings = async () => {
-    const response = await api.get(`/coworkings/all`);
-    console.log(response.data)
-    return response.data;
-};
-
 export const fetchFilteredCoworkings = async (filters: any, page: number, limit: number) => {
     const params: Record<string, string> = {};
 
@@ -48,7 +35,7 @@ export const fetchFilteredCoworkings = async (filters: any, page: number, limit:
     params.limit = limit.toString();
 
     try {
-        const response = await api.get(`/coworkings/filter`, { params });
+        const response = await api.get(`/coworkings`, { params });
         console.log(response);
         console.log(filters);
         console.log(params);

@@ -1,20 +1,35 @@
 import api from './api';
 import { Location, CreateLocationDto, UpdateLocationDto } from '../types/location';
 
-export const fetchLocations = async (page: number = 1, limit: number = 8): Promise<{
+export const fetchLocations = async (
+    page: number = 1,
+    limit: number = 8,
+    search?: string
+): Promise<{
     data: Location[];
     total: number;
     page: number;
     totalPages: number;
 }> => {
     const response = await api.get('/locations', {
-        params: { page, limit }
+        params: {
+            page,
+            limit,
+            search: search?.trim() || undefined
+        }
     });
     return response.data;
 };
 
-export const fetchAllLocations = async (): Promise<Location[]> => {
-    const response = await api.get('/locations/all');
+export const fetchLocationsForMap = async (bounds?: string) => {
+    const response = await api.get(`/locations/map`, {
+        params: bounds ? { bounds } : {}
+    });
+    return response.data;
+};
+
+export const fetchCitiesForFilter = async () => {
+    const response = await api.get(`/locations/cities`);
     return response.data;
 };
 

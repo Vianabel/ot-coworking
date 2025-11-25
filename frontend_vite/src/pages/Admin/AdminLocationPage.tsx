@@ -10,7 +10,7 @@ import {
     Stack
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import { fetchLocations, deleteLocation, fetchAllLocations } from '../../api/location';
+import { fetchLocations, deleteLocation } from '../../api/location';
 import { Location } from '../../types/location';
 import AdminLocationCard from '../../components/AdminLocationCard';
 import ConfirmDeleteDialog from '../../components/ConfirmDeleteDialog';
@@ -25,6 +25,8 @@ const AdminLocationPage: React.FC = () => {
     const [locationToDelete, setLocationToDelete] = useState<number | null>(null);
 
     const [searchQuery, setSearchQuery] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+
     const [pagination, setPagination] = useState({
         page: 1,
         limit: 8,
@@ -32,10 +34,25 @@ const AdminLocationPage: React.FC = () => {
         totalPages: 1
     });
 
-    const loadPaginatedLocations = async (page: number = 1) => {
+    // Debounce для поиска
+    useEffect(() => {
+        const timeout = setTimeout(() => {
+            setDebouncedSearch(searchQuery.trim());
+            setPagination(prev => ({ ...prev, page: 1 })); // Сбрасываем на первую страницу при поиске
+        }, 500);
+
+        return () => clearTimeout(timeout);
+    }, [searchQuery]);
+
+    const loadLocations = useCallback(async (page: number = 1, search: string = '') => {
         setLoading(true);
         try {
-            const { data, total, totalPages } = await fetchLocations(page, pagination.limit);
+            const { data, total, totalPages } = await fetchLocations(
+                page,
+                pagination.limit,
+                search
+            );
+
             setLocations(data);
             setPagination(prev => ({
                 ...prev,
@@ -43,75 +60,27 @@ const AdminLocationPage: React.FC = () => {
                 total,
                 totalPages
             }));
+            setError('');
         } catch (err) {
             setError('Failed to load locations');
+            console.error(err);
         } finally {
             setLoading(false);
         }
-    };
+    }, [pagination.limit]);
 
-    const handleSearch = useCallback(async () => {
-        if (!searchQuery.trim()) {
-            loadPaginatedLocations(1);
-            return;
-        }
-
-        setLoading(true);
-        try {
-            const allLocations = await fetchAllLocations();
-            const filtered = allLocations.filter(location => {
-                const searchString = `
-                    ${location.country?.toLowerCase() || ''}
-                    ${location.city?.toLowerCase() || ''}
-                    ${location.street?.toLowerCase() || ''}
-                    ${location.addres?.toLowerCase() || ''}
-                `.replace(/\s+/g, ' ');
-
-                return searchString.includes(searchQuery.toLowerCase().trim());
-            });
-
-            setLocations(filtered.slice(0, pagination.limit));
-            setPagination(prev => ({
-                ...prev,
-                page: 1,
-                total: filtered.length,
-                totalPages: Math.ceil(filtered.length / prev.limit)
-            }));
-        } catch (err) {
-            setError('Failed to search locations');
-        } finally {
-            setLoading(false);
-        }
-    }, [searchQuery, pagination.limit]);
-
+    // Загрузка данных при изменении страницы или поискового запроса
     useEffect(() => {
-        if (!searchQuery) {
-            loadPaginatedLocations(pagination.page);
-        }
-    }, [pagination.page]);
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            if (searchQuery) {
-                handleSearch();
-            } else {
-                loadPaginatedLocations(1);
-            }
-        }, 500);
-
-        return () => clearTimeout(timer);
-    }, [searchQuery]);
+        loadLocations(pagination.page, debouncedSearch);
+    }, [pagination.page, debouncedSearch, loadLocations]);
 
     const handleDeleteConfirm = async (confirm: boolean) => {
         setDeleteDialogOpen(false);
         if (confirm && locationToDelete !== null) {
             try {
                 await deleteLocation(locationToDelete);
-                if (searchQuery) {
-                    await handleSearch();
-                } else {
-                    await loadPaginatedLocations(pagination.page);
-                }
+                // Перезагружаем данные с текущими параметрами
+                await loadLocations(pagination.page, debouncedSearch);
             } catch (err) {
                 setError('Failed to delete location');
             }
@@ -119,9 +88,9 @@ const AdminLocationPage: React.FC = () => {
         setLocationToDelete(null);
     };
 
-    const handleBack = () =>{
+    const handleBack = () => {
         navigate('/admin/dashboard');
-    }
+    };
 
     return (
         <Container sx={{ mt: 4 }}>
@@ -142,15 +111,20 @@ const AdminLocationPage: React.FC = () => {
             </Typography>
 
             <Box textAlign="left" mb={2}>
-                <Button variant="contained" color="success" onClick={() => navigate('/admin/locations/add')}>
+                <Button
+                    variant="contained"
+                    color="success"
+                    onClick={() => navigate('/admin/locations/add')}
+                >
                     Добавить адрес
                 </Button>
             </Box>
 
+            {/* Поле поиска */}
             <Box sx={{ mb: 3 }}>
                 <TextField
                     fullWidth
-                    label="Поиск по городу улице или описанию"
+                    label="Поиск по стране, городу, улице или адресу"
                     variant="outlined"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -161,11 +135,18 @@ const AdminLocationPage: React.FC = () => {
             </Box>
 
             {loading ? (
-                <Typography align="center">Loading locations...</Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+                    <CircularProgress />
+                </Box>
             ) : (
                 <>
-                    {error && <Typography color="error" align="center">{error}</Typography>}
+                    {error && (
+                        <Typography color="error" align="center" sx={{ mb: 2 }}>
+                            {error}
+                        </Typography>
+                    )}
 
+                    {/* Сетка карточек */}
                     <div style={{
                         display: 'grid',
                         gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
@@ -173,8 +154,11 @@ const AdminLocationPage: React.FC = () => {
                         width: '100%'
                     }}>
                         {locations.length === 0 ? (
-                            <Typography align="center" gridColumn="1/-1">
-                                {searchQuery ? 'Подходящих локаций не найдено' : 'Локации недоступны'}
+                            <Typography align="center" gridColumn="1/-1" sx={{ mt: 3 }}>
+                                {debouncedSearch
+                                    ? 'Подходящих локаций не найдено'
+                                    : 'Локации недоступны'
+                                }
                             </Typography>
                         ) : (
                             locations.map((location) => (
@@ -190,9 +174,10 @@ const AdminLocationPage: React.FC = () => {
                         )}
                     </div>
 
+                    {/* Пагинация */}
                     {pagination.totalPages > 1 && (
                         <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-                            <Stack spacing={2}>
+                            <Stack spacing={2} alignItems="center">
                                 <Pagination
                                     count={pagination.totalPages}
                                     page={pagination.page}
@@ -201,13 +186,15 @@ const AdminLocationPage: React.FC = () => {
                                     showFirstButton
                                     showLastButton
                                 />
-                                <Typography align="center">
+                                <Typography>
                                     Страница {pagination.page} из {pagination.totalPages}
+                                    {pagination.total > 0 && ` (Всего: ${pagination.total})`}
                                 </Typography>
                             </Stack>
                         </Box>
                     )}
 
+                    {/* Диалог подтверждения удаления */}
                     <ConfirmDeleteDialog
                         open={deleteDialogOpen}
                         itemName={locations.find(l => l.id === locationToDelete)?.addres || 'эту локацию'}

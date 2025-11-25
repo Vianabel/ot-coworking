@@ -11,7 +11,7 @@ import CoworkingSearchBar from '../../components/CoworkingSearchBar';
 import FilterSidebar from '../../components/FilterSidebar';
 import { fetchFilteredCoworkings } from '../../api/coworking';
 import { fetchCategories } from '../../api/category';
-import { fetchAllLocations } from '../../api/location';
+import {fetchCitiesForFilter} from '../../api/location';
 import { fetchFacilityTypes } from '../../api/facilityType';
 import { Coworking } from '../../types/coworking';
 import { Category } from '../../types/category';
@@ -53,7 +53,7 @@ const UserCoworkingPage: React.FC = () => {
             try {
                 const [cats, locs, facs] = await Promise.all([
                     fetchCategories(),
-                    fetchAllLocations(),
+                    fetchCitiesForFilter(),
                     fetchFacilityTypes(),
                 ]);
                 setCategories(cats);

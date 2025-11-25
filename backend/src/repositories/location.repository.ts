@@ -6,20 +6,77 @@ import { CreateLocationDto, UpdateLocationDto } from '../dto/location.dto';
 export class LocationRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getLocationsWithPagination(skip: number, take: number) {
+  async getLocationsWithPagination(
+    skip: number,
+    take: number,
+    search?: string,
+  ) {
+    const whereClause: any = {};
+
+    if (search && search.trim() !== '') {
+      whereClause.OR = [
+        { country: { contains: search, mode: 'insensitive' } },
+        { city: { contains: search, mode: 'insensitive' } },
+        { street: { contains: search, mode: 'insensitive' } },
+        { addres: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
     const [locations, totalCount] = await Promise.all([
       this.prisma.location.findMany({
+        where: whereClause,
         skip,
         take,
+        orderBy: { id: 'desc' },
       }),
-      this.prisma.location.count(),
+      this.prisma.location.count({ where: whereClause }),
     ]);
 
     return { locations, totalCount };
   }
 
-  async getAll() {
-    return this.prisma.location.findMany();
+  async getLocationsForMap(bounds?: string) {
+    const whereClause: any = { status: true };
+
+    if (bounds) {
+      const [southWestLat, southWestLng, northEastLat, northEastLng] = bounds
+        .split(',')
+        .map(Number);
+
+      whereClause.Location = {
+        latitude: {
+          gte: southWestLat,
+          lte: northEastLat,
+        },
+        longitude: {
+          gte: southWestLng,
+          lte: northEastLng,
+        },
+      };
+    }
+
+    return this.prisma.coworking.findMany({
+      where: whereClause,
+      select: {
+        id: true,
+        name: true,
+        Location: {
+          select: {
+            id: true,
+            latitude: true,
+            longitude: true,
+            addres: true,
+            city: true,
+          },
+        },
+      },
+    });
+  }
+
+  async getCities() {
+    return this.prisma.location.findMany({
+      select: { city: true },
+    });
   }
 
   async getLocationById(id: number) {

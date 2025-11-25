@@ -20,7 +20,7 @@ import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
 export class CoworkingController {
   constructor(private readonly coworkingService: CoworkingService) {}
 
-  @Get('/filter')
+  @Get()
   @ApiOperation({
     summary: 'Получить список коворкингов с фильтрами и пагинацией',
   })
@@ -69,33 +69,6 @@ export class CoworkingController {
       parsedFilters.page,
       parsedFilters.limit,
     );
-  }
-
-  @Get()
-  @ApiOperation({ summary: 'Получить список коворкингов с пагинацией' })
-  @ApiResponse({
-    status: 200,
-    description: 'Список коворкингов успешно получен',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Ошибка валидации параметров пагинации',
-  })
-  async getAllCoworkings(
-    @Query('page', ParseIntPipe) page: number = 1,
-    @Query('limit', ParseIntPipe) limit: number = 12,
-  ) {
-    return this.coworkingService.getAllCoworkings(page, limit);
-  }
-
-  @Get('/all')
-  @ApiOperation({ summary: 'Получить все коворкинги (для поиска)' })
-  @ApiResponse({
-    status: 200,
-    description: 'Список коворкингов успешно получен',
-  })
-  async getAllCoworkingsWithoutPagination() {
-    return this.coworkingService.getAllCoworkingsWithoutPagination();
   }
 
   @Get('/:id')

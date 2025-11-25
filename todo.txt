@@ -12,7 +12,5 @@
   PATCH   /:id
   DELETE  /:id
   
-заменить @Controller('coworkings') @Get('/all')
 что делать с @Get('/coworking/:id') ... в facility-type.controller.ts
-заменить @Get('/all') в location.controller.ts
 пересмотреть payments.controller.ts

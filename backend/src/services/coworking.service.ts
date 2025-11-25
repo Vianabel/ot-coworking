@@ -15,25 +15,6 @@ export class CoworkingService {
     private locationRepository: LocationRepository,
   ) {}
 
-  async getAllCoworkings(page: number = 1, limit: number = 12) {
-    const skip = (page - 1) * limit;
-    const take = limit;
-
-    const { coworkings, totalCount } =
-      await this.coworkingRepository.getCoworkingsWithPagination(skip, take);
-
-    return {
-      data: coworkings,
-      total: totalCount,
-      page,
-      totalPages: Math.ceil(totalCount / limit),
-    };
-  }
-
-  async getAllCoworkingsWithoutPagination() {
-    return this.coworkingRepository.getAllCoworkings();
-  }
-
   async getCoworkingById(id: number) {
     const coworking =
       await this.coworkingRepository.getCoworkingByIdWithPicture(id);

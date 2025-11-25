@@ -21,27 +21,39 @@ export class LocationController {
   constructor(private readonly locationService: LocationService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Получить список адресов с пагинацией' })
+  @ApiOperation({
+    summary: 'Получить список адресов с пагинацией и поиском',
+    description: 'Поиск по стране, городу, улице и полному адресу',
+  })
   @ApiResponse({ status: 200, description: 'Список адресов успешно получен' })
   @ApiResponse({
     status: 400,
     description: 'Ошибка валидации параметров пагинации',
   })
-  async getAllLocations(
+  async getLocationsWithPagination(
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 8,
+    @Query('search') search?: string,
   ) {
-    return this.locationService.getAllLocations(page, limit);
+    return this.locationService.getLocationsWithPagination(page, limit, search);
   }
 
-  @Get('/all')
-  @ApiOperation({ summary: 'Получить все адреса (для поиска)' })
-  @ApiResponse({
-    status: 200,
-    description: 'Список всех адресов успешно получен',
+  @Get('/map')
+  @ApiOperation({
+    summary: 'Получить минимальные данные коворкингов для карты',
   })
-  async getAllLocationsWithoutPagination() {
-    return this.locationService.getAllLocationsWithoutPagination();
+  @ApiResponse({ status: 200, description: 'Данные для карты' })
+  async getLocationsForMap(@Query('bounds') bounds?: string) {
+    return this.locationService.getLocationsForMap(bounds);
+  }
+
+  @Get('/cities')
+  @ApiOperation({
+    summary: 'Получить города для фильтра',
+  })
+  @ApiResponse({ status: 200, description: 'Данные для фильтра' })
+  async getCities() {
+    return this.locationService.getCities();
   }
 
   @Get('/free/:coworkingId')
