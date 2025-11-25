@@ -11,7 +11,6 @@ export const fetchPropertiesByFacilityType = async (facilityTypeId: number): Pro
         const response = await api.get(`/properties/${facilityTypeId}`);
         return response.data;
     } catch (error) {
-        // Если получаем 400 и это означает "нет свойств", возвращаем пустой массив
         if (axios.isAxiosError(error) && error.response?.status === 400) {
             return [];
         }

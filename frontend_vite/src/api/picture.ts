@@ -6,6 +6,11 @@ import {
     DeletePictureDto,
 } from '../types/picture';
 
+export const fetchPictureById = async (id: number): Promise<Picture> => {
+    const response = await api.get(`/pictures/${id}`);
+    return response.data;
+};
+
 export const addPicture = async (file: File, coworkingId: number): Promise<Picture> => {
     const formData = new FormData();
     formData.append('image', file);
@@ -16,11 +21,6 @@ export const addPicture = async (file: File, coworkingId: number): Promise<Pictu
             'Content-Type': 'multipart/form-data',
         },
     });
-    return response.data;
-};
-
-export const fetchPictureById = async (id: number): Promise<Picture> => {
-    const response = await api.get(`/pictures/${id}`);
     return response.data;
 };
 
