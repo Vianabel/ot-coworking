@@ -36,7 +36,7 @@ export class FeedbackController {
     );
   }
 
-  @Post('/:id')
+  @Post('/coworking/:id')
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Добавить отзыв к коворкингу по ID' })
   @ApiBody({ type: FeedbackDto })

@@ -16,7 +16,7 @@ export const createFeedback = async (
     coworkingId: number,
     dto: FeedbackDto
 ): Promise<Feedback> => {
-    const response = await api.post(`/feedback/${coworkingId}`, dto);
+    const response = await api.post(`/feedback/coworking/${coworkingId}`, dto);
     return response.data;
 };
 

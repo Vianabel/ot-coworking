@@ -125,15 +125,17 @@ export class AppModule implements NestModule {
       { path: 'locations/:id', method: RequestMethod.PUT },
       { path: 'locations/:id', method: RequestMethod.DELETE },
 
-      { path: 'feedback/:id', method: RequestMethod.PATCH },
-      { path: 'feedback/:id', method: RequestMethod.DELETE },
+      // { path: 'feedback/:id', method: RequestMethod.PATCH },
+      // { path: 'feedback/:id', method: RequestMethod.DELETE },
     ];
 
     const userOnly = [
       { path: 'profiles/me', method: RequestMethod.GET },
       { path: 'profiles/me', method: RequestMethod.PATCH },
 
-      { path: 'feedback/:id', method: RequestMethod.POST },
+      { path: 'feedback/coworking/:id', method: RequestMethod.POST },
+      { path: 'feedback/:id', method: RequestMethod.PATCH },
+      { path: 'feedback/:id', method: RequestMethod.DELETE },
 
       { path: 'payments', method: RequestMethod.GET },
       { path: 'payments/:id', method: RequestMethod.POST },

@@ -3,7 +3,7 @@ export interface Feedback {
     feedbackText: string;
     rating: number;
     dateOfFeedback: Date;
-    clientId: string;
+    userId: string;
     coworkingId: number;
     name?: string;
 }

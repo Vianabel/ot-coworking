@@ -23,6 +23,7 @@ import { useAuth } from '../../auth/AuthContext';
 import MuiPagination from '@mui/material/Pagination';
 import {CompareButton} from "../../components/CompareButton";
 import {CompareToggleBtn} from "../../components/CompareToggleBtn";
+import ConfirmDeleteDialog from "../../components/ConfirmDeleteDialog";
 
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
@@ -68,6 +69,15 @@ const CoworkingDetailPage: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [category, setCategory] = useState<Category | null>(null);
     const [location, setLocation] = useState<AppLocation | null>(null);
+    const [deleteDialog, setDeleteDialog] = useState<{
+        open: boolean;
+        feedbackId: number | null;
+        itemName: string;
+    }>({
+        open: false,
+        feedbackId: null,
+        itemName: ''
+    });
     const navigate = useNavigate();
 
     const loadFeedbacks = async (page: number = 1) => {
@@ -115,14 +125,27 @@ const CoworkingDetailPage: React.FC = () => {
         setEditingFeedbackId(feedback.id);
     };
 
-    const handleDeleteFeedback = async (feedbackId: number) => {
-        if (window.confirm('Удалить отзыв?')) {
-            try {
-                await deleteFeedback(feedbackId);
-                loadFeedbacks(feedbacks.page);
-            } catch (err) {
-                setError('Не удалось удалить отзыв');
-            }
+    const handleOpenDeleteDialog = (feedbackId: number) => {
+        setDeleteDialog({
+            open: true,
+            feedbackId,
+            itemName: 'отзыв'
+        });
+    };
+
+    const handleCloseDeleteDialog = (confirm: boolean) => {
+        if (confirm && deleteDialog.feedbackId) {
+            performDeleteFeedback(deleteDialog.feedbackId);
+        }
+        setDeleteDialog({ open: false, feedbackId: null, itemName: '' });
+    };
+
+    const performDeleteFeedback = async (feedbackId: number) => {
+        try {
+            await deleteFeedback(feedbackId);
+            loadFeedbacks(feedbacks.page);
+        } catch (err) {
+            setError('Не удалось удалить отзыв');
         }
     };
 
@@ -430,12 +453,12 @@ const CoworkingDetailPage: React.FC = () => {
                                     {new Date(feedback.dateOfFeedback).toLocaleDateString('ru-RU')}
                                 </Typography>
                             </div>
-                            {roleId === feedback.clientId && (
+                            {roleId === feedback.userId && (
                                 <div>
                                     <IconButton onClick={() => handleEditFeedback(feedback)}>
                                         <EditIcon />
                                     </IconButton>
-                                    <IconButton onClick={() => handleDeleteFeedback(feedback.id)}>
+                                    <IconButton onClick={() => handleOpenDeleteDialog(feedback.id)}>
                                         <DeleteIcon />
                                     </IconButton>
                                 </div>
@@ -462,6 +485,13 @@ const CoworkingDetailPage: React.FC = () => {
                     </Box>
                 )}
             </FeedbacksContainer>
+
+            <ConfirmDeleteDialog
+                open={deleteDialog.open}
+                itemName={deleteDialog.itemName}
+                onClose={handleCloseDeleteDialog}
+            />
+
         </Container>
     );
 };

@@ -103,6 +103,12 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
         ? `${pictures[0].linkToPicture}`
         : '/Image-not-found.png';
 
+    const shortDesc = coworking.description
+        ? coworking.description.length > 50
+            ? `${coworking.description.slice(0, 50)}...`
+            : coworking.description
+        : '';
+
     return (
         <>
             <Card sx={{ mb: 4 }}>
@@ -120,7 +126,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                 />
                 <CardContent>
                     <Typography variant="h5">{coworking.name}</Typography>
-                    <Typography variant="body2">{coworking.description}</Typography>
+                    <Typography variant="body2">{shortDesc}</Typography>
 
                     <Typography variant="subtitle1" sx={{ mt: 2 }}>
                         Изображения:
