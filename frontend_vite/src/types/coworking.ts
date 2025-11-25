@@ -15,6 +15,8 @@ export interface Coworking {
     price: number;
     locationId: number;
     categoryId: number;
+    avgRating: number;
+    ratingCount: number;
     Pictures?: Picture[];
     Location?: CoworkingLocation;
 }

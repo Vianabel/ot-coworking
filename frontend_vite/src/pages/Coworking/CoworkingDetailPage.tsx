@@ -24,6 +24,7 @@ import MuiPagination from '@mui/material/Pagination';
 import {CompareButton} from "../../components/CompareButton";
 import {CompareToggleBtn} from "../../components/CompareToggleBtn";
 import ConfirmDeleteDialog from "../../components/ConfirmDeleteDialog";
+import StarIcon from "@mui/icons-material/Star";
 
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
@@ -206,6 +207,11 @@ const CoworkingDetailPage: React.FC = () => {
         navigate(`/coworkings`);
     };
 
+    const avgRating = coworking.avgRating || 0;
+    const ratingCount = coworking.ratingCount || 0;
+
+    const hasRating = ratingCount > 0 && avgRating > 0;
+
     return (
         <Container maxWidth="lg" sx={{ py: 4 }}>
             <Button onClick={handleBack} color='inherit' variant="contained">
@@ -342,6 +348,24 @@ const CoworkingDetailPage: React.FC = () => {
                                 {coworking.price} рублей / час
                             </Typography>
                         </DetailItem>
+
+                        {hasRating && (
+                            <DetailItem>
+                                <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
+                                    Рейтинг:
+                                </Typography>
+                                <Typography>
+                                    {coworking.avgRating.toFixed(1)}
+                                </Typography>
+                                <StarIcon
+                                    sx={{
+                                        color: '#FFD700',
+                                        fontSize: '1.2rem',
+                                        filter: 'drop-shadow(0px 1px 1px rgba(0,0,0,0.2))'
+                                    }}
+                                />
+                            </DetailItem>
+                        )}
 
                         <DetailItem>
                             <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>

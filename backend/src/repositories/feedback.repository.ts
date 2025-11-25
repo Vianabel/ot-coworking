@@ -69,7 +69,7 @@ export class FeedbackRepository {
     feedbackText: string,
     rating: number,
   ) {
-    return this.prisma.feedback.create({
+    const feedback = await this.prisma.feedback.create({
       data: {
         userId: userId,
         coworkingId: coworkingId,
@@ -77,6 +77,9 @@ export class FeedbackRepository {
         rating: rating,
       },
     });
+
+    await this.updateCoworkingRating(coworkingId);
+    return feedback;
   }
 
   async updateFeedback(
@@ -84,18 +87,55 @@ export class FeedbackRepository {
     feedbackText: string,
     rating: number,
   ) {
-    return this.prisma.feedback.update({
+    const feedback = await this.prisma.feedback.update({
       where: { id: feedbackId },
       data: {
         feedbackText: feedbackText,
         rating: rating,
       },
     });
+
+    const coworkingIdFromFeedback = await this.prisma.feedback.findUnique({
+      where: { id: feedbackId },
+      select: { coworkingId: true },
+    });
+
+    if (coworkingIdFromFeedback?.coworkingId != null) {
+      await this.updateCoworkingRating(coworkingIdFromFeedback.coworkingId);
+    }
+
+    return feedback;
   }
 
   async deleteFeedback(feedbackId: number) {
-    return this.prisma.feedback.delete({
+    const feedback = await this.prisma.feedback.delete({
       where: { id: feedbackId },
+    });
+
+    const coworkingIdFromFeedback = await this.prisma.feedback.findUnique({
+      where: { id: feedbackId },
+      select: { coworkingId: true },
+    });
+
+    if (coworkingIdFromFeedback?.coworkingId != null) {
+      await this.updateCoworkingRating(coworkingIdFromFeedback.coworkingId);
+    }
+    return feedback;
+  }
+
+  private async updateCoworkingRating(coworkingId: number) {
+    const aggregate = await this.prisma.feedback.aggregate({
+      where: { coworkingId },
+      _avg: { rating: true },
+      _count: { rating: true },
+    });
+
+    await this.prisma.coworking.update({
+      where: { id: coworkingId },
+      data: {
+        avgRating: aggregate._avg.rating || 0,
+        ratingCount: aggregate._count.rating || 0,
+      },
     });
   }
 }

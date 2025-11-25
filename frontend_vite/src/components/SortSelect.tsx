@@ -21,7 +21,7 @@ const SortSelect: React.FC<SortSelectProps> = ({ value, onChange }) => {
                 onChange={handleChange}
             >
                 <MenuItem value="">Не сортировать</MenuItem>
-                {/*<MenuItem value="rating_desc">По рейтингу (убыв.)</MenuItem>*/}
+                <MenuItem value="rating_desc">По рейтингу (убыв.)</MenuItem>
                 <MenuItem value="capacity_desc">По вместимости (убыв.)</MenuItem>
                 <MenuItem value="price_asc">По цене (возр.)</MenuItem>
                 <MenuItem value="price_desc">По цене (убыв.)</MenuItem>

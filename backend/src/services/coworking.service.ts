@@ -163,9 +163,7 @@ export class CoworkingService {
     let orderBy: any = {};
     switch (filters.sort) {
       case 'rating_desc':
-        orderBy = {
-          Feedback: { _avg: { rating: 'desc' } },
-        };
+        orderBy = { avgRating: 'desc' };
         break;
       case 'capacity_desc':
         orderBy = { capacity: 'desc' };
@@ -182,16 +180,6 @@ export class CoworkingService {
 
     const include = {
       Pictures: true,
-      Location: true,
-      Category: true,
-      Facilities: {
-        include: {
-          FacilityType: {
-            include: { FacilityCategory: true, Properties: true },
-          },
-        },
-      },
-      Feedback: filters.sort === 'rating_desc' ? true : false,
     };
 
     const { data, total } =

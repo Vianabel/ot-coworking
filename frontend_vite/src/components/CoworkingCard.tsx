@@ -5,12 +5,11 @@ import { useNavigate } from 'react-router-dom';
 import {Category} from "../types/category";
 import {CompareButton} from "./CompareButton";
 import FavoriteHeart from "../components/FavoriteHeart";
+import StarIcon from '@mui/icons-material/Star';
 
 interface CoworkingCardProps {
     coworking: Coworking;
 }
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
 
 const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
     const [category, setCategory] = useState<Category | null>(null);
@@ -38,6 +37,11 @@ const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
             : coworking.description
         : '';
 
+    const rating = coworking.avgRating || 0;
+    const ratingCount = coworking.ratingCount || 0;
+
+    const hasRating = ratingCount > 0 && rating > 0;
+
     return (
         <Card sx={{ maxWidth: 400, m: 2 }}>
             <CardActionArea onClick={handleClick}>
@@ -60,14 +64,43 @@ const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
                         Часы работы: {opening} - {closing}
                     </Typography>
 
-                    <Box mt={2} display="flex" justifyContent="flex-end">
+                    <Box mt={2} display="flex" justifyContent={hasRating ? "space-between" : "flex-end"} alignItems="center">
+                        {hasRating && (
+                            <Box display="flex" alignItems="center" gap={0.5}>
+                                <Box display="flex" alignItems="center" gap={0.5}>
+                                    <Typography
+                                        variant="h6"
+                                        fontWeight="bold"
+                                        sx={{ color: 'primary.main' }}
+                                    >
+                                        {rating.toFixed(1)}
+                                    </Typography>
+                                    <StarIcon
+                                        sx={{
+                                            color: '#FFD700',
+                                            fontSize: '1.2rem',
+                                            filter: 'drop-shadow(0px 1px 1px rgba(0,0,0,0.2))'
+                                        }}
+                                    />
+                                </Box>
+                                <Typography
+                                    variant="body2"
+                                    color="text.secondary"
+                                    sx={{ ml: 0.5 }}
+                                >
+                                    ({ratingCount})
+                                </Typography>
+                            </Box>
+                        )}
+
+                        {/* Цена */}
                         <Typography variant="h6" color="primary" fontWeight="bold">
                             {coworking.price.toLocaleString('ru-RU')} ₽ / час
                         </Typography>
                     </Box>
                 </CardContent>
             </CardActionArea>
-            <Box>
+            <Box display="flex" justifyContent="space-between" alignItems="center" p={1}>
                 <CompareButton id={coworking.id} />
                 <FavoriteHeart
                     coworkingId={coworking.id}
@@ -77,8 +110,6 @@ const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
                 />
             </Box>
         </Card>
-
-
     );
 };
 

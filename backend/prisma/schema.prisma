@@ -87,6 +87,8 @@ model Coworking {
   Category      Category              @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   userId        String
   User          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  avgRating     Float                 @default(0)
+  ratingCount   Int                   @default(0)
   Pictures      Picture[]
   Facilities    FacilityToCoworking[]
   RentalRecords RentalRecord[]
