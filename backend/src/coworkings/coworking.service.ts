@@ -1,0 +1,206 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { CreateCoworkingDto, UpdateCoworkingDto } from '../dto/coworking.dto';
+import { Prisma } from '@prisma/client';
+import { CoworkingRepository } from './coworking.repository';
+import { LocationRepository } from '../locations/location.repository';
+import { CoworkingWithPicture } from '../types/coworking.types';
+
+@Injectable()
+export class CoworkingService {
+  constructor(
+    private readonly coworkingRepository: CoworkingRepository,
+    private locationRepository: LocationRepository,
+  ) {}
+
+  async getFilteredCoworkings(
+    filters: {
+      capacity?: number;
+      minPrice?: number;
+      maxPrice?: number;
+      city?: string;
+      categoryId?: number;
+      facilityTypeIds?: number[];
+      status?: boolean;
+      sort?: string;
+    },
+    page = 1,
+    limit = 12,
+  ) {
+    if (isNaN(page) || page < 1) page = 1;
+    if (isNaN(limit) || limit < 1) limit = 12;
+
+    const skip = (page - 1) * limit;
+    const take = limit;
+
+    const where: Prisma.CoworkingWhereInput = {};
+
+    if (filters.capacity && filters.capacity > 0) {
+      where.capacity = { gte: filters.capacity };
+    }
+
+    if (filters.city) {
+      where.Location = {
+        city: {
+          equals: filters.city,
+          mode: 'insensitive',
+        },
+      };
+    }
+
+    if (filters.categoryId && filters.categoryId > 0) {
+      where.categoryId = filters.categoryId;
+    }
+
+    if (filters.minPrice != null || filters.maxPrice != null) {
+      where.price = {
+        ...(filters.minPrice != null && { gte: filters.minPrice }),
+        ...(filters.maxPrice != null && { lte: filters.maxPrice }),
+      };
+    }
+
+    if (filters.facilityTypeIds?.length) {
+      where.AND = filters.facilityTypeIds.map((ftId) => ({
+        Facilities: { some: { facilityTypeId: ftId } },
+      }));
+    }
+
+    if (filters.status !== undefined) {
+      where.status = filters.status;
+    }
+
+    let orderBy: any = {};
+    switch (filters.sort) {
+      case 'rating_desc':
+        orderBy = { avgRating: 'desc' };
+        break;
+      case 'capacity_desc':
+        orderBy = { capacity: 'desc' };
+        break;
+      case 'price_asc':
+        orderBy = { price: 'asc' };
+        break;
+      case 'price_desc':
+        orderBy = { price: 'desc' };
+        break;
+      default:
+        orderBy = {};
+    }
+
+    const include = {
+      Pictures: {
+        take: 1,
+      },
+    };
+
+    const { data, total } =
+      await this.coworkingRepository.findFilteredCoworking(
+        where,
+        skip,
+        take,
+        orderBy,
+        include,
+      );
+
+    return {
+      data,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  async getCoworkingById(id: number) {
+    const coworking =
+      await this.coworkingRepository.getCoworkingByIdWithPicturesAndFacilities(
+        id,
+      );
+
+    if (!coworking) {
+      throw new NotFoundException('Коворкинг не найден');
+    }
+
+    return coworking;
+  }
+
+  async createCoworking(roleId: string, dto: CreateCoworkingDto) {
+    return await this.coworkingRepository.createCoworking(roleId, dto);
+  }
+
+  async copyCoworking(id: number, locationId: number) {
+    const originalCoworking =
+      await this.coworkingRepository.getCoworkingByIdWithFacilities(id);
+
+    if (!originalCoworking) {
+      throw new NotFoundException('Коворкинг не найден');
+    }
+
+    const freeLocations = await this.locationRepository.getFreeLocations();
+    const isLocationFree = freeLocations.some((loc) => loc.id === locationId);
+    if (!isLocationFree) {
+      throw new ConflictException('Выбранный адрес занят');
+    }
+
+    const copyData = {
+      name: `${originalCoworking.name} (копия)`,
+      capacity: originalCoworking.capacity,
+      openingTime: originalCoworking.openingTime,
+      closingTime: originalCoworking.closingTime,
+      description: originalCoworking.description,
+      dateWhenOpen: originalCoworking.dateWhenOpen,
+      status: originalCoworking.status,
+      price: originalCoworking.price,
+      categoryId: originalCoworking.categoryId,
+      userId: originalCoworking.userId,
+      locationId: locationId,
+    };
+
+    const copiedCoworking = await this.coworkingRepository.createCoworking(
+      originalCoworking.userId,
+      copyData,
+    );
+
+    if (
+      originalCoworking.Facilities &&
+      originalCoworking.Facilities.length > 0
+    ) {
+      const facilityCopies = originalCoworking.Facilities.map((facility) => ({
+        coworkingId: copiedCoworking.id,
+        facilityTypeId: facility.facilityTypeId,
+        quantity: facility.quantity,
+      }));
+
+      await this.coworkingRepository.copyFacilities(facilityCopies);
+    }
+
+    return this.coworkingRepository.getCoworkingByIdWithPicture(
+      copiedCoworking.id,
+    );
+  }
+
+  async updateCoworking(id: number, dto: UpdateCoworkingDto) {
+    const existingCoworking =
+      await this.coworkingRepository.coworkingExists(id);
+
+    if (!existingCoworking) {
+      throw new NotFoundException('Коворкинг не найден');
+    }
+    return await this.coworkingRepository.updateCoworking(id, dto);
+  }
+
+  async deleteCoworking(id: number) {
+    const existingCoworking =
+      await this.coworkingRepository.coworkingExists(id);
+
+    if (!existingCoworking) {
+      throw new NotFoundException('Коворкинг не найден');
+    }
+
+    await this.coworkingRepository.deleteCoworking(id);
+
+    return { message: 'Coworking successfully deleted' };
+  }
+}

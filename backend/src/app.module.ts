@@ -5,27 +5,27 @@ import {
   RequestMethod,
 } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
-import { ClientsModule } from './modules/clients.module';
-import { CoworkingModule } from './modules/coworking.module';
-import { PictureModule } from './modules/picture.module';
-import { CategoryModule } from './modules/category.module';
-import { FacilityTypeModule } from './modules/facility-type.module';
-import { FacilityCategoryModule } from './modules/facility_category.module';
-import { PropertyModule } from './modules/property.module';
-import { LocationModule } from './modules/location.module';
-import { PaymentsModule } from './modules/payments.module';
-import { FeedbackModule } from './modules/feedback.module';
-import { EmailModule } from './modules/email.module';
-import { TokenModule } from './modules/token.module';
-import { AuthModule } from './modules/auth.module';
-import { AuthController } from './controllers/auth.controller';
-import { GoogleStrategy } from './oauth/google.strategy';
+import { ClientsModule } from './clients/clients.module';
+import { CoworkingModule } from './coworkings/coworking.module';
+import { PictureModule } from './pictures/picture.module';
+import { CategoryModule } from './categories/category.module';
+import { FacilityTypeModule } from './facility-type/facility-type.module';
+import { FacilityCategoryModule } from './facility_category/facility_category.module';
+import { PropertyModule } from './properties/property.module';
+import { LocationModule } from './locations/location.module';
+import { PaymentsModule } from './payments/payments.module';
+import { FeedbackModule } from './feedbacks/feedback.module';
+import { EmailModule } from './email/email.module';
+import { TokenModule } from './auth/tokens/token.module';
+import { AuthModule } from './auth/auth.module';
+import { AuthController } from './auth/auth.controller';
+import { GoogleStrategy } from './auth/google.strategy';
 import { Role } from '@prisma/client';
 import { authMiddleware } from './middlewares/jwt-auth.middleware';
-import { FavoriteModule } from './modules/favorite.module';
-import { NotificationModule } from './modules/notifications.module';
-import { S3Service } from './services/s3.service';
-import { QrCodeModule } from './modules/qr-code.module';
+import { FavoriteModule } from './favorite/favorite.module';
+import { NotificationModule } from './payments/notifications/notifications.module';
+import { S3Service } from './pictures/s3.service';
+import { QrCodeModule } from './qr-codes/qr-code.module';
 
 @Module({
   imports: [
