@@ -93,8 +93,8 @@ export class CoworkingController {
     description: 'Недостаточно прав для создания коворкинга',
   })
   async createCoworking(@Req() req: any, @Body() dto: CreateCoworkingDto) {
-    const roleId = req.user.id;
-    return this.coworkingService.createCoworking(roleId, dto);
+    const userId = req.user.id;
+    return this.coworkingService.createCoworking(userId, dto);
   }
 
   @Post('/:id/copy')

@@ -13,8 +13,8 @@ import { FacilityCategoryRepository } from '../repositories/facility_category.re
 export class FacilityCategoryService {
   constructor(private facilityCategoryRepository: FacilityCategoryRepository) {}
 
-  async getAllFacilityCategories() {
-    return this.facilityCategoryRepository.getAllFacilityCategories();
+  async getFacilityCategories() {
+    return this.facilityCategoryRepository.getFacilityCategories();
   }
 
   async getFacilityCategoryById(id: number) {

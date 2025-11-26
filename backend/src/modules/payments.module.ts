@@ -7,6 +7,7 @@ import { NotificationModule } from './notifications.module';
 import { PaymentRepository } from '../repositories/payment.repository';
 import { CoworkingRepository } from '../repositories/coworking.repository';
 import { UserRepository } from '../repositories/user.repository';
+import { QrCodeService } from '../services/qr-code.service';
 
 @Module({
   imports: [HttpModule, NotificationModule],
@@ -14,6 +15,7 @@ import { UserRepository } from '../repositories/user.repository';
   providers: [
     PaymentsService,
     PrismaService,
+    QrCodeService,
     PaymentRepository,
     CoworkingRepository,
     UserRepository,

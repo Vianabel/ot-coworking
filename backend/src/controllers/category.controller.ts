@@ -28,8 +28,8 @@ export class CategoryController {
   @Get()
   @ApiOperation({ summary: 'Получить все категории' })
   @ApiResponse({ status: 200, description: 'Список категорий успешно получен' })
-  async getAllCategories() {
-    return this.categoryService.getAllCategories();
+  async getCategories() {
+    return this.categoryService.getCategories();
   }
 
   @Get('/:id')

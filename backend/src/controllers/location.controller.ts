@@ -30,12 +30,12 @@ export class LocationController {
     status: 400,
     description: 'Ошибка валидации параметров пагинации',
   })
-  async getLocationsWithPagination(
+  async getLocations(
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 8,
     @Query('search') search?: string,
   ) {
-    return this.locationService.getLocationsWithPagination(page, limit, search);
+    return this.locationService.getLocations(page, limit, search);
   }
 
   @Get('/map')

@@ -52,7 +52,6 @@ export class S3Service {
 
     await this.s3Client.send(command);
 
-    // Возвращаем публичный URL к файлу
     return `${process.env.S3_URL}/${this.bucketName}/${key}`;
   }
 
@@ -65,7 +64,6 @@ export class S3Service {
     await this.s3Client.send(command);
   }
 
-  // Генерация уникального имени файла
   generateFileName(originalName: string): string {
     const randomName = Array(32)
       .fill(null)

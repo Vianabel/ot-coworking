@@ -11,8 +11,8 @@ import { FacilityTypeRepository } from '../repositories/facility-type.repository
 export class FacilityTypeService {
   constructor(private facilityTypeRepository: FacilityTypeRepository) {}
 
-  async getAllFacilityTypes() {
-    return this.facilityTypeRepository.getAllFacilityTypes();
+  async getFacilityTypes() {
+    return this.facilityTypeRepository.getFacilityTypes();
   }
 
   async getFacilityTypeById(id: number) {
@@ -61,7 +61,7 @@ export class FacilityTypeService {
   }
 
   async addFacilityToCoworking(dto: AddFacilityToCoworkingDto) {
-    return this.facilityTypeRepository.addToCoworking(dto);
+    return this.facilityTypeRepository.addFacilityToCoworking(dto);
   }
 
   async updateFacilityQuantity(dto: UpdateFacilityQuantityDto) {

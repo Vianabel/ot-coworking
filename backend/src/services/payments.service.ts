@@ -15,6 +15,7 @@ import { NotificationService } from './notifications.service';
 import { PaymentRepository } from '../repositories/payment.repository';
 import { CoworkingRepository } from '../repositories/coworking.repository';
 import { UserRepository } from '../repositories/user.repository';
+import { QrCodeService } from './qr-code.service';
 
 @Injectable()
 export class PaymentsService {
@@ -27,6 +28,7 @@ export class PaymentsService {
     private readonly paymentRepository: PaymentRepository,
     private readonly coworkingRepository: CoworkingRepository,
     private readonly userRepository: UserRepository,
+    private readonly qrCodeService: QrCodeService,
   ) {
     this.authString = Buffer.from(
       `${process.env.YOOKASSA_SHOP_ID}:${process.env.YOOKASSA_SECRET_KEY}`,
@@ -45,49 +47,6 @@ export class PaymentsService {
     };
 
     return lastValueFrom(this.httpService.post(url, data, { headers }));
-  }
-
-  private generateAccessCode(
-    paymentId: string,
-    rentalRecordId: number,
-    timeStart: Date,
-    timeEnd: Date,
-  ): string {
-    const dataString = `${paymentId}-${rentalRecordId}-${timeStart.getTime()}-${timeEnd.getTime()}`;
-    const hash = crypto
-      .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
-      .update(dataString)
-      .digest('hex');
-    const numericHash = parseInt(hash.substring(0, 6), 16);
-    return (numericHash % 1000000).toString().padStart(6, '0');
-  }
-
-  private generateQRCodeData(
-    paymentId: string,
-    rentalRecordId: number,
-    coworkingId: number,
-    userId: string,
-    accessCode: string,
-    timeStart: Date,
-    timeEnd: Date,
-  ): string {
-    const qrPayload = {
-      paymentId,
-      rentalRecordId,
-      coworkingId,
-      userId,
-      accessCode,
-      timestamp: new Date().toISOString(),
-      timeStart,
-      timeEnd,
-    };
-
-    const signature = crypto
-      .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
-      .update(JSON.stringify(qrPayload))
-      .digest('hex');
-
-    return JSON.stringify({ ...qrPayload, signature });
   }
 
   private async createYookassaReceipt(
@@ -217,14 +176,14 @@ export class PaymentsService {
 
   private async handleSuccessfulPayment(payment: any) {
     if (!payment.qrCodeData || !payment.accessCode) {
-      const accessCode = this.generateAccessCode(
+      const accessCode = this.qrCodeService.generateAccessCode(
         payment.paymentId,
         payment.rentalRecordId,
         payment.RentalRecord.time_start,
         payment.RentalRecord.time_end,
       );
 
-      const qrCodeData = this.generateQRCodeData(
+      const qrCodeData = this.qrCodeService.generateQRCodeData(
         payment.paymentId,
         payment.rentalRecordId,
         payment.RentalRecord.coworkingId,
@@ -389,14 +348,14 @@ export class PaymentsService {
         dto,
       );
 
-      const accessCode = this.generateAccessCode(
+      const accessCode = this.qrCodeService.generateAccessCode(
         paymentData.id,
         rentalRecord.id,
         dto.timeStart,
         dto.timeEnd,
       );
 
-      const qrCodeData = this.generateQRCodeData(
+      const qrCodeData = this.qrCodeService.generateQRCodeData(
         paymentData.id,
         rentalRecord.id,
         coworkingId,
@@ -655,105 +614,5 @@ export class PaymentsService {
     );
     if (!coworkingId) throw new NotFoundException('Коворкинг не найден');
     return coworkingId;
-  }
-
-  async getQRCode(paymentId: string, userId: string) {
-    const payment = await this.paymentRepository.findPaymentWithDetails(
-      paymentId,
-      userId,
-    );
-
-    if (!payment) throw new NotFoundException('Платёж не найден');
-    if (payment.paymentStatus !== 'succeeded') {
-      throw new ForbiddenException(
-        'QR-код доступен только для успешных платежей',
-      );
-    }
-    if (!payment.qrCodeData || !payment.accessCode) {
-      throw new NotFoundException('QR-код еще не сгенерирован');
-    }
-
-    return {
-      signedData: payment.qrCodeData,
-      accessCode: payment.accessCode,
-    };
-  }
-
-  async validateQRCode(signedData: string) {
-    try {
-      const data = JSON.parse(signedData);
-
-      const expectedSignature = crypto
-        .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
-        .update(JSON.stringify({ ...data, signature: undefined }))
-        .digest('hex');
-
-      if (data.signature !== expectedSignature) {
-        throw new UnauthorizedException('Неверная подпись');
-      }
-
-      const rental = await this.paymentRepository.findRentalWithDetails(
-        data.rentalRecordId,
-      );
-      if (!rental || rental.status !== 'completed') {
-        throw new ForbiddenException('Аренда не активна');
-      }
-
-      const now = new Date();
-      const startTime = new Date(rental.time_start);
-      const endTime = new Date(rental.time_end);
-
-      if (now < startTime || now > endTime) {
-        throw new ForbiddenException('Время аренды не корректно');
-      }
-
-      return {
-        valid: true,
-        rental: {
-          coworkingName: rental.Coworking.name,
-          timeStart: rental.time_start,
-          timeEnd: rental.time_end,
-          userName: rental.User.name,
-        },
-      };
-    } catch (error) {
-      throw new NotFoundException('QR‑код отсутствует или некорректен');
-    }
-  }
-
-  async validateAccessCode(accessCode: string) {
-    try {
-      const activeRentals =
-        await this.paymentRepository.findActiveRentalsWithDetails();
-
-      for (const rental of activeRentals) {
-        if (!rental.Payment) continue;
-
-        const expectedCode = this.generateAccessCode(
-          rental.Payment.paymentId,
-          rental.id,
-          rental.time_start,
-          rental.time_end,
-        );
-
-        if (expectedCode === accessCode) {
-          return {
-            valid: true,
-            rental: {
-              coworkingName: rental.Coworking.name,
-              timeStart: rental.time_start,
-              timeEnd: rental.time_end,
-              userName: rental.User.name,
-              paymentId: rental.Payment.paymentId,
-            },
-          };
-        }
-      }
-
-      throw new UnauthorizedException('Код доступа неверный');
-    } catch (error) {
-      if (error instanceof BadRequestException) throw error;
-      throw new InternalServerErrorException('Error validating access code');
-    }
   }
 }

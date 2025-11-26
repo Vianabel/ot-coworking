@@ -14,20 +14,12 @@ export class LocationService {
     private coworkingRepository: CoworkingRepository,
   ) {}
 
-  async getLocationsWithPagination(
-    page: number = 1,
-    limit: number = 8,
-    search?: string,
-  ) {
+  async getLocations(page: number = 1, limit: number = 8, search?: string) {
     const skip: number = (page - 1) * limit;
     const take: number = limit;
 
     const { locations, totalCount } =
-      await this.locationRepository.getLocationsWithPagination(
-        skip,
-        take,
-        search,
-      );
+      await this.locationRepository.getLocations(skip, take, search);
 
     return {
       data: locations,

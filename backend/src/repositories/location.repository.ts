@@ -6,11 +6,7 @@ import { CreateLocationDto, UpdateLocationDto } from '../dto/location.dto';
 export class LocationRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getLocationsWithPagination(
-    skip: number,
-    take: number,
-    search?: string,
-  ) {
+  async getLocations(skip: number, take: number, search?: string) {
     const whereClause: any = {};
 
     if (search && search.trim() !== '') {

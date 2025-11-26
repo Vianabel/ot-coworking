@@ -25,6 +25,7 @@ import { authMiddleware } from './middlewares/jwt-auth.middleware';
 import { FavoriteModule } from './modules/favorite.module';
 import { NotificationModule } from './modules/notifications.module';
 import { S3Service } from './services/s3.service';
+import { QrCodeModule } from './modules/qr-code.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { S3Service } from './services/s3.service';
     PropertyModule,
     LocationModule,
     PaymentsModule,
+    QrCodeModule,
     FeedbackModule,
     EmailModule,
     FavoriteModule,
@@ -142,7 +144,7 @@ export class AppModule implements NestModule {
       { path: 'payments/:id/cancel', method: RequestMethod.PATCH },
       { path: 'payments/availability/:id', method: RequestMethod.GET },
       { path: 'payments/:id/receipt', method: RequestMethod.GET },
-      { path: 'payments/:id/qr-code', method: RequestMethod.GET },
+      { path: 'qr-code/:id', method: RequestMethod.GET },
       { path: 'payments/:id/coworking', method: RequestMethod.GET },
 
       { path: 'favorites', method: RequestMethod.GET },

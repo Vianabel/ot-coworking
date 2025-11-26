@@ -30,8 +30,8 @@ export class FacilityCategoryController {
     status: 200,
     description: 'Список категорий оборудования успешно получен',
   })
-  async getAllFacilityCategories() {
-    return this.facilityCategoryService.getAllFacilityCategories();
+  async getFacilityCategories() {
+    return this.facilityCategoryService.getFacilityCategories();
   }
 
   @Get('/:id')

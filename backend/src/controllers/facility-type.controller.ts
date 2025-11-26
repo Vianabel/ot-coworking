@@ -29,8 +29,8 @@ export class FacilityTypeController {
     status: 200,
     description: 'Список типов оборудования успешно получен',
   })
-  async getAllFacilityTypes() {
-    return this.facilityTypeService.getAllFacilityTypes();
+  async getFacilityTypes() {
+    return this.facilityTypeService.getFacilityTypes();
   }
 
   @Get('/:id')
@@ -91,7 +91,7 @@ export class FacilityTypeController {
     status: 200,
     description: 'Список типов оборудования для коворкинга успешно получен',
   })
-  getByCoworkingId(@Param('id', ParseIntPipe) id: number) {
+  getFacilityTypesByCoworkingId(@Param('id', ParseIntPipe) id: number) {
     return this.facilityTypeService.getFacilityTypesByCoworkingId(id);
   }
 
@@ -104,7 +104,7 @@ export class FacilityTypeController {
     description: 'Тип оборудования успешно добавлен к коворкингу',
   })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
-  addToCoworking(@Body() dto: AddFacilityToCoworkingDto) {
+  addFacilityToCoworking(@Body() dto: AddFacilityToCoworkingDto) {
     return this.facilityTypeService.addFacilityToCoworking(dto);
   }
 

@@ -9,7 +9,7 @@ import {
 export class FacilityTypeRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getAllFacilityTypes() {
+  async getFacilityTypes() {
     return this.prisma.facilityType.findMany({
       include: {
         FacilityCategory: true,
@@ -57,7 +57,7 @@ export class FacilityTypeRepository {
     });
   }
 
-  async addToCoworking(dto: AddFacilityToCoworkingDto) {
+  async addFacilityToCoworking(dto: AddFacilityToCoworkingDto) {
     return this.prisma.facilityToCoworking.upsert({
       where: {
         coworkingId_facilityTypeId: {

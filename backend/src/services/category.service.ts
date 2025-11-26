@@ -10,8 +10,8 @@ import { CategoryRepository } from '../repositories/category.repository';
 export class CategoryService {
   constructor(private categoryRepository: CategoryRepository) {}
 
-  async getAllCategories() {
-    return this.categoryRepository.getAllCategories();
+  async getCategories() {
+    return this.categoryRepository.getCategories();
   }
 
   async getCategoryById(id: number) {
