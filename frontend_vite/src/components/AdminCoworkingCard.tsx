@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, {useState} from 'react';
 import {
     Card,
     CardContent,
@@ -7,9 +7,9 @@ import {
     CardActions,
     Button,
 } from '@mui/material';
-import { Coworking, Picture } from '../types/coworking';
-import { useNavigate } from 'react-router-dom';
-import { deletePicture } from "../api/picture";
+import {Coworking, Picture} from '../types/coworking';
+import {useNavigate} from 'react-router-dom';
+import {deletePicture} from "../api/picture";
 import ConfirmDeleteDialog from './ConfirmDeleteDialog';
 import {copyCoworking} from "../api/coworking";
 import LocationSelectDialog from "../components/LocationSelectDialog";
@@ -19,16 +19,12 @@ interface AdminCoworkingCardProps {
     onDelete: (id: number) => void;
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
-
-const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDelete }) => {
+const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({coworking, onDelete}) => {
     const navigate = useNavigate();
     const [pictures, setPictures] = useState<Picture[]>(coworking.Pictures || []);
 
     const [copyDialogOpen, setCopyDialogOpen] = useState(false);
     const [copying, setCopying] = useState(false);
-
-    const [deleteCoworkingDialogOpen, setDeleteCoworkingDialogOpen] = useState(false);
 
     const [deletePictureDialogOpen, setDeletePictureDialogOpen] = useState(false);
     const [pictureToDelete, setPictureToDelete] = useState<number | null>(null);
@@ -38,14 +34,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
     };
 
     const handleDelete = () => {
-        setDeleteCoworkingDialogOpen(true);
-    };
-
-    const handleCoworkingDeleteDialogClose = (confirm: boolean) => {
-        setDeleteCoworkingDialogOpen(false);
-        if (confirm) {
-            onDelete(coworking.id);
-        }
+        onDelete(coworking.id);
     };
 
     const handleAddPicture = () => {
@@ -115,7 +104,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
 
     return (
         <>
-            <Card sx={{ mb: 4 }}>
+            <Card sx={{mb: 4}}>
                 <CardMedia
                     component="img"
                     image={mainImage}
@@ -132,7 +121,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                     <Typography variant="h5">{coworking.name}</Typography>
                     <Typography variant="body2">{shortDesc}</Typography>
 
-                    <Typography variant="subtitle1" sx={{ mt: 2 }}>
+                    <Typography variant="subtitle1" sx={{mt: 2}}>
                         Изображения:
                     </Typography>
                     <div
@@ -156,7 +145,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                                     <img
                                         src={`${pic.linkToPicture}`}
                                         alt={`Pic ${pic.id}`}
-                                        style={{ width: '80px', height: '80px' }}
+                                        style={{width: '80px', height: '80px'}}
                                     />
                                     <div
                                         style={{
@@ -167,20 +156,12 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                                             flexDirection: 'column',
                                         }}
                                     >
-                                        {/*<Button*/}
-                                        {/*    size="small"*/}
-                                        {/*    variant="outlined"*/}
-                                        {/*    onClick={() => handleEditPicture(pic.id)}*/}
-                                        {/*    sx={{ minWidth: 'unset', padding: '2px' }}*/}
-                                        {/*>*/}
-                                        {/*    Изменить*/}
-                                        {/*</Button>*/}
                                         <Button
                                             size="small"
                                             variant="contained"
                                             color="error"
                                             onClick={() => handleDeletePicture(pic.id)}
-                                            sx={{ minWidth: 'unset', padding: '2px', mt: '2px' }}
+                                            sx={{minWidth: 'unset', padding: '2px', mt: '2px'}}
                                         >
                                             Удалить
                                         </Button>
@@ -195,7 +176,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                         size="small"
                         variant="outlined"
                         onClick={handleAddPicture}
-                        sx={{ mt: 1 }}
+                        sx={{mt: 1}}
                     >
                         Добавить изображение
                     </Button>
@@ -215,7 +196,8 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                     </Button>
 
 
-                    <Button size="small" color="inherit" onClick={() => navigate(`/admin/coworkings/${coworking.id}/facilities`)}>
+                    <Button size="small" color="inherit"
+                            onClick={() => navigate(`/admin/coworkings/${coworking.id}/facilities`)}>
                         Оборудование
                     </Button>
 
@@ -233,12 +215,6 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({ coworking, onDe
                 open={copyDialogOpen}
                 onClose={handleCopyDialogClose}
                 onConfirm={handleCopyConfirm}
-            />
-
-            <ConfirmDeleteDialog
-                open={deleteCoworkingDialogOpen}
-                itemName={coworking.name}
-                onClose={handleCoworkingDeleteDialogClose}
             />
 
             <ConfirmDeleteDialog
