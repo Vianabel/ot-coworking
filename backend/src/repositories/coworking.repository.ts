@@ -10,20 +10,16 @@ export class CoworkingRepository {
   async getCoworkingByIdWithPicture(id: number) {
     return this.prisma.coworking.findUnique({
       where: { id: id },
-      include: { Pictures: true },
-    });
-  }
-
-  async getCoworkingByIdWithAll(id: number) {
-    return this.prisma.coworking.findUnique({
-      where: { id },
       include: {
         Pictures: true,
-        Location: true,
-        Category: true,
         Facilities: {
           include: {
-            FacilityType: true,
+            FacilityType: {
+              include: {
+                FacilityCategory: true,
+                Properties: true,
+              },
+            },
           },
         },
       },

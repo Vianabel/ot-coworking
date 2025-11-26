@@ -30,7 +30,7 @@ export class FavoriteService {
   }
 
   async addFavorite(userId: string, dto: CreateFavoriteDto) {
-    const coworking = await this.coworkingRepository.getCoworkingByIdWithAll(
+    const coworking = await this.coworkingRepository.getCoworkingByIdWithPicture(
       dto.coworkingId,
     );
     if (!coworking) {

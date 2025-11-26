@@ -299,6 +299,118 @@ const CoworkingDetailPage: React.FC = () => {
                         {coworking.description}
                     </Typography>
 
+                    {/* Оборудование - компактный табличный вид */}
+                    {coworking.Facilities && coworking.Facilities.length > 0 && (
+                        <Box sx={{ mt: 4 }}>
+                            <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
+                                Оборудование
+                            </Typography>
+
+                            <Box
+                                sx={{
+                                    border: '1px solid',
+                                    borderColor: 'divider',
+                                    borderRadius: 2,
+                                    overflow: 'hidden'
+                                }}
+                            >
+                                {/* Заголовки таблицы */}
+                                <Box
+                                    sx={{
+                                        display: 'flex',
+                                        p: 2,
+                                        backgroundColor: 'grey.50',
+                                        borderBottom: '1px solid',
+                                        borderColor: 'divider',
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    <Box sx={{ flex: '2 1 0%', minWidth: 0 }}>
+                                        <Typography variant="subtitle1" fontWeight={600}>
+                                            Название
+                                        </Typography>
+                                    </Box>
+                                    <Box sx={{ flex: '1 1 0%', minWidth: 0, textAlign: 'center' }}>
+                                        <Typography variant="subtitle1" fontWeight={600}>
+                                            Количество
+                                        </Typography>
+                                    </Box>
+                                    <Box sx={{ flex: '2 1 0%', minWidth: 0 }}>
+                                        <Typography variant="subtitle1" fontWeight={600}>
+                                            Характеристики
+                                        </Typography>
+                                    </Box>
+                                </Box>
+
+                                {/* Строки с оборудованием */}
+                                {coworking.Facilities.map((facility, index) => (
+                                    <Box
+                                        key={facility.id}
+                                        sx={{
+                                            display: 'flex',
+                                            p: 2,
+                                            alignItems: 'center',
+                                            borderBottom: index < (coworking.Facilities!.length) - 1 ? '1px solid' : 'none',
+                                            borderColor: 'divider',
+                                            '&:hover': {
+                                                backgroundColor: 'grey.50'
+                                            }
+                                        }}
+                                    >
+                                        {/* Название и категория */}
+                                        <Box sx={{ flex: '2 1 0%', minWidth: 0, pr: 2 }}>
+                                            <Typography variant="body1" fontWeight={500}>
+                                                {facility.FacilityType.name}
+                                            </Typography>
+                                            <Typography variant="body2" color="text.secondary">
+                                                {facility.FacilityType.FacilityCategory.name}
+                                            </Typography>
+                                        </Box>
+
+                                        {/* Количество */}
+                                        <Box sx={{ flex: '1 1 0%', minWidth: 0, textAlign: 'center' }}>
+                                            <Chip
+                                                label={`${facility.quantity} шт.`}
+                                                color="primary"
+                                                variant="outlined"
+                                                size="medium"
+                                            />
+                                        </Box>
+
+                                        {/* Характеристики */}
+                                        <Box sx={{ flex: '2 1 0%', minWidth: 0 }}>
+                                            {facility.FacilityType.Properties && facility.FacilityType.Properties.length > 0 ? (
+                                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                                    {facility.FacilityType.Properties.map((property) => (
+                                                        <Box
+                                                            key={property.id}
+                                                            sx={{
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                backgroundColor: 'primary.50',
+                                                                borderRadius: 1,
+                                                                px: 1,
+                                                                py: 0.5
+                                                            }}
+                                                        >
+                                                            <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
+                                                                <strong>{property.name}:</strong> {property.value}
+                                                            </Typography>
+                                                        </Box>
+                                                    ))}
+                                                </Box>
+                                            ) : (
+                                                <Typography variant="body2" color="text.secondary" fontStyle="italic">
+                                                    Нет характеристик
+                                                </Typography>
+                                            )}
+                                        </Box>
+                                    </Box>
+                                ))}
+                            </Box>
+                        </Box>
+                    )}
+
                     <DetailItem sx={{ mt: 3 }}>
                         <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
                             Аренда:

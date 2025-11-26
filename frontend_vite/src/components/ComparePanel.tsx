@@ -5,7 +5,9 @@ import {
     IconButton,
     Typography,
     Backdrop,
-    CircularProgress
+    CircularProgress,
+    Chip,
+    Tooltip
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -72,6 +74,74 @@ export const ComparePanel: React.FC = () => {
 
     if (!open) return null;
 
+    // Функция для форматирования оборудования
+    const formatFacilities = (coworking: Coworking) => {
+        if (!coworking.Facilities || coworking.Facilities.length === 0) {
+            return '—';
+        }
+
+        return (
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, maxWidth: '100%' }}>
+                {coworking.Facilities.slice(0, 4).map((facility, index) => (
+                    <Tooltip
+                        key={facility.id}
+                        title={
+                            <Box>
+                                <Typography variant="subtitle2">
+                                    {facility.FacilityType.FacilityCategory.name}
+                                </Typography>
+                                {facility.FacilityType.Properties && facility.FacilityType.Properties.length > 0 && (
+                                    <Box sx={{ mt: 0.5 }}>
+                                        {facility.FacilityType.Properties.map(prop => (
+                                            <Typography key={prop.id} variant="caption" display="block">
+                                                {prop.name}: {prop.value}
+                                            </Typography>
+                                        ))}
+                                    </Box>
+                                )}
+                            </Box>
+                        }
+                        arrow
+                    >
+                        <Chip
+                            label={`${facility.FacilityType.FacilityCategory.name} (${facility.quantity})`}
+                            size="small"
+                            variant="outlined"
+                            sx={{
+                                maxWidth: '100%',
+                                '& .MuiChip-label': {
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap'
+                                }
+                            }}
+                        />
+                    </Tooltip>
+                ))}
+                {coworking.Facilities.length > 4 && (
+                    <Tooltip
+                        title={
+                            <Box>
+                                {coworking.Facilities.slice(4).map(facility => (
+                                    <Typography key={facility.id} variant="body2" display="block">
+                                        {facility.FacilityType.FacilityCategory.name} ({facility.quantity})
+                                    </Typography>
+                                ))}
+                            </Box>
+                        }
+                        arrow
+                    >
+                        <Chip
+                            label={`+${coworking.Facilities.length - 4}`}
+                            size="small"
+                            color="primary"
+                        />
+                    </Tooltip>
+                )}
+            </Box>
+        );
+    };
+
     const params = [
         { key: 'name', label: 'Название', render: (c: Coworking) => c.name || '—' },
         { key: 'description', label: 'Описание', render: (c: Coworking) => c.description || '—' },
@@ -86,6 +156,12 @@ export const ComparePanel: React.FC = () => {
         { key: 'category', label: 'Категория', render: (c: Coworking) => (c.categoryId && categoriesMap[c.categoryId] ? categoriesMap[c.categoryId].name : (c.categoryId ? `#${c.categoryId}` : '—')) },
         { key: 'location', label: 'Адрес', render: (c: Coworking) => (c.locationId && locationsMap[c.locationId] ? formatLocation(locationsMap[c.locationId]) : (c.locationId ? `#${c.locationId}` : '—')) },
         { key: 'price', label: 'Цена в час', render: (c: Coworking) => `${c.price.toLocaleString('ru-RU')} ₽` },
+        // Новая строка с оборудованием
+        {
+            key: 'facilities',
+            label: 'Оборудование',
+            render: (c: Coworking) => formatFacilities(c)
+        },
     ];
 
     // Рассчитываем общую ширину таблицы с учетом отступов между карточками
@@ -224,8 +300,8 @@ export const ComparePanel: React.FC = () => {
                                             display: 'flex',
                                             borderBottom: '1px solid',
                                             borderColor: 'divider',
-                                            minHeight: '60px',
-                                            alignItems: 'stretch'
+                                            minHeight: param.key === 'facilities' ? '80px' : '60px', // Больше места для оборудования
+                                            alignItems: param.key === 'facilities' ? 'flex-start' : 'stretch'
                                         }}
                                     >
                                         {/* Ячейка с названием параметра */}
@@ -238,7 +314,7 @@ export const ComparePanel: React.FC = () => {
                                                 p: 1.5,
                                                 bgcolor: 'background.paper',
                                                 display: 'flex',
-                                                alignItems: 'flex-start'
+                                                alignItems: param.key === 'facilities' ? 'flex-start' : 'flex-start'
                                             }}
                                         >
                                             <Typography sx={{ fontWeight: 600 }}>{param.label}</Typography>
@@ -252,18 +328,23 @@ export const ComparePanel: React.FC = () => {
                                                     sx={{
                                                         width: 300,
                                                         flexShrink: 0,
-                                                        p: 1.5,
+                                                        p: param.key === 'facilities' ? 1 : 1.5, // Меньше отступов для оборудования
                                                         display: 'flex',
-                                                        alignItems: 'flex-start'
+                                                        alignItems: param.key === 'facilities' ? 'flex-start' : 'flex-start'
                                                     }}
                                                 >
-                                                    <Typography sx={{
-                                                        whiteSpace: 'normal',
-                                                        wordBreak: 'break-word',
-                                                        width: '100%'
-                                                    }}>
-                                                        {param.render(c)}
-                                                    </Typography>
+                                                    {param.key === 'facilities' ? (
+                                                        // Специальный рендер для оборудования
+                                                        param.render(c)
+                                                    ) : (
+                                                        <Typography sx={{
+                                                            whiteSpace: 'normal',
+                                                            wordBreak: 'break-word',
+                                                            width: '100%'
+                                                        }}>
+                                                            {param.render(c)}
+                                                        </Typography>
+                                                    )}
                                                 </Box>
                                             ))}
                                         </Box>

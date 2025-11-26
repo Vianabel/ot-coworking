@@ -19,6 +19,7 @@ export interface Coworking {
     ratingCount: number;
     Pictures?: Picture[];
     Location?: CoworkingLocation;
+    Facilities?: FacilityToCoworking[];
 }
 
 export interface CoworkingLocation {
@@ -42,6 +43,33 @@ export interface CreateCoworkingDto {
     price: number;
     locationId: number;
     categoryId: number;
+}
+
+
+export interface FacilityToCoworking {
+    id: number;
+    quantity: number;
+    facilityTypeId: number;
+    FacilityType: FacilityType;
+}
+
+export interface FacilityType {
+    id: number;
+    name: string;
+    FacilityCategory: FacilityCategory;
+    Properties: Property[];
+}
+
+export interface FacilityCategory {
+    id: number;
+    name: string;
+}
+
+export interface Property {
+    id: number;
+    name: string;
+    value: string;
+    facilityTypeId: number;
 }
 
 export interface UpdateCoworkingDto extends CreateCoworkingDto {}
