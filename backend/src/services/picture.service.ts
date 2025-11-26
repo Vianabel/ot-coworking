@@ -30,7 +30,7 @@ export class PictureService {
     }
 
     const existingCoworking =
-      await this.coworkingRepository.getCoworkingByIdWithPicture(coworkingId);
+      await this.coworkingRepository.coworkingExists(coworkingId);
 
     if (!existingCoworking) {
       throw new NotFoundException('Коворкинг не найден');

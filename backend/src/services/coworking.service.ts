@@ -17,7 +17,9 @@ export class CoworkingService {
 
   async getCoworkingById(id: number) {
     const coworking =
-      await this.coworkingRepository.getCoworkingByIdWithPicture(id);
+      await this.coworkingRepository.getCoworkingByIdWithPicturesAndFacilities(
+        id,
+      );
 
     if (!coworking) {
       throw new NotFoundException('Коворкинг не найден');
@@ -83,7 +85,7 @@ export class CoworkingService {
 
   async updateCoworking(id: number, dto: UpdateCoworkingDto) {
     const existingCoworking =
-      await this.coworkingRepository.getCoworkingByIdWithPicture(id);
+      await this.coworkingRepository.coworkingExists(id);
 
     if (!existingCoworking) {
       throw new NotFoundException('Коворкинг не найден');
@@ -93,7 +95,7 @@ export class CoworkingService {
 
   async deleteCoworking(id: number) {
     const existingCoworking =
-      await this.coworkingRepository.getCoworkingByIdWithPicture(id);
+      await this.coworkingRepository.coworkingExists(id);
 
     if (!existingCoworking) {
       throw new NotFoundException('Коворкинг не найден');

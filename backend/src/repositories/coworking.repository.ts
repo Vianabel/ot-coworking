@@ -7,7 +7,24 @@ import { Prisma } from '@prisma/client';
 export class CoworkingRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getCoworkingByIdWithPicture(id: number) {
+  async coworkingExists(coworkingId: number): Promise<boolean> {
+    const result = await this.prisma.coworking.findUnique({
+      where: { id: coworkingId },
+      select: { id: true },
+    });
+    return result !== null;
+  }
+
+  async getCoworkingByIdWithPicture(coworkingId: number) {
+    return this.prisma.coworking.findUnique({
+      where: { id: coworkingId },
+      include: {
+        Pictures: true,
+      },
+    });
+  }
+
+  async getCoworkingByIdWithPicturesAndFacilities(id: number) {
     return this.prisma.coworking.findUnique({
       where: { id: id },
       include: {

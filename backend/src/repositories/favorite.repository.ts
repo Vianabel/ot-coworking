@@ -74,15 +74,6 @@ export class FavoriteRepository {
         userId,
         coworkingId,
       },
-      include: {
-        Coworking: {
-          include: {
-            Pictures: true,
-            Location: true,
-            Category: true,
-          },
-        },
-      },
     });
   }
 
