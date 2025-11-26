@@ -28,6 +28,7 @@ import {CompareProvider} from "./CompareContext";
 import { ComparePanel } from './components/ComparePanel';
 import FavoritePage from "./pages/Client/FavoritePage";
 import AdminFeedbacksPage from "./pages/Admin/AdminFeedbacksPage";
+import {GoogleSuccessHandler} from "./components/GoogleSuccessHandler";
 
 function App() {
     return (
@@ -37,6 +38,7 @@ function App() {
                     <Routes>
                         <Route path="/login" element={<LoginPage/>}/>
                         <Route path="/register" element={<RegisterPage/>}/>
+                        <Route path="/login/success" element={<GoogleSuccessHandler />} />
                         <Route path="/coworkings" element={<CoworkingPage/>}/>
                         <Route path="/coworkings/:id" element={<CoworkingDetailPage/>}/>
                         <Route path="/profiles" element={<ProfilePage/>}/>

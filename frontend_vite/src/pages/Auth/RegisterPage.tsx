@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TextField } from '@mui/material';
+import {Button, TextField} from '@mui/material';
 import { useAuth } from '../../auth/AuthContext';
 import AuthForm from '../../components/AuthForm';
 import { RegisterData } from '../../types/auth';
+import GoogleIcon from "@mui/icons-material/Google";
 
 export const RegisterPage = () => {
     const [registerData, setRegisterData] = useState<RegisterData>({
@@ -13,6 +14,7 @@ export const RegisterPage = () => {
     const [passwordError, setPasswordError] = useState('');
     const { register, error, isLoading } = useAuth();
     const navigate = useNavigate();
+    const { googleLogin } = useAuth();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -61,6 +63,16 @@ export const RegisterPage = () => {
                 }
                 required
             />
+
+            <Button
+                fullWidth
+                variant="outlined"
+                startIcon={<GoogleIcon />}
+                onClick={googleLogin}
+                style={{ marginTop: '16px' }}
+            >
+                Зарегистрироваться через Google
+            </Button>
         </AuthForm>
     );
 };

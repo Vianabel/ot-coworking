@@ -17,6 +17,7 @@ interface AuthContextType {
     login: (data: LoginData) => Promise<void>;
     register: (data: RegisterData) => Promise<void>;
     logout: () => Promise<void>;
+    googleLogin: () => void;
     isLoading: boolean;
     error: string | null;
 }
@@ -152,9 +153,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
+    const googleLogin = () => {
+        window.location.href = `${import.meta.env.VITE_API_URL}/auth/google`;
+    };
+
     return (
         <AuthContext.Provider
-            value={{ isAuthenticated, role, roleId, login, register, logout, isLoading, error }}
+            value={{ isAuthenticated, role, roleId, login, register, logout, googleLogin, isLoading, error }}
         >
             {children}
         </AuthContext.Provider>

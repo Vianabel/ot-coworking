@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { TextField } from '@mui/material';
+import {Button, TextField} from '@mui/material';
 import { useAuth } from '../../auth/AuthContext';
 import AuthForm from '../../components/AuthForm';
 import {jwtDecode} from 'jwt-decode';
+import GoogleIcon from '@mui/icons-material/Google';
 
 interface DecodedToken {
     role?: string;
@@ -18,6 +19,7 @@ export const LoginPage = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const { googleLogin } = useAuth();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -86,6 +88,16 @@ export const LoginPage = () => {
                 }
                 required
             />
+
+            <Button
+                fullWidth
+                variant="outlined"
+                startIcon={<GoogleIcon />}
+                onClick={googleLogin}
+                style={{ marginTop: '16px' }}
+            >
+                Войти через Google
+            </Button>
         </AuthForm>
     );
 };
