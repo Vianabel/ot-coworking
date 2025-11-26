@@ -1,17 +1,20 @@
+// CoworkingCard.tsx
 import React, {useState} from 'react';
-import { Card, CardActionArea, CardContent, CardMedia, Typography, Box } from '@mui/material';
-import { Coworking } from '../types/coworking';
-import { useNavigate } from 'react-router-dom';
+import {Card, CardActionArea, CardContent, CardMedia, Typography, Box} from '@mui/material';
+import {Coworking} from '../types/coworking';
+import {useNavigate} from 'react-router-dom';
 import {Category} from "../types/category";
 import {CompareButton} from "./CompareButton";
 import FavoriteHeart from "../components/FavoriteHeart";
 import StarIcon from '@mui/icons-material/Star';
 
 interface CoworkingCardProps {
-    coworking: Coworking;
+    coworking: Coworking,
+    isFavorite?: boolean,
+    onFavoriteChange?: (isFavorite: boolean) => void, // Добавляем пропс
 }
 
-const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
+const CoworkingCard: React.FC<CoworkingCardProps> = ({coworking, isFavorite, onFavoriteChange}) => {
     const [category, setCategory] = useState<Category | null>(null);
     const navigate = useNavigate();
 
@@ -25,10 +28,10 @@ const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
             : 'https://via.placeholder.com/400x200?text=Coworking';
 
     const opening = coworking.openingTime
-        ? new Date(coworking.openingTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        ? new Date(coworking.openingTime).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
         : '';
     const closing = coworking.closingTime
-        ? new Date(coworking.closingTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        ? new Date(coworking.closingTime).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
         : '';
 
     const shortDesc = coworking.description
@@ -43,7 +46,7 @@ const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
     const hasRating = ratingCount > 0 && rating > 0;
 
     return (
-        <Card sx={{ maxWidth: 400, m: 2 }}>
+        <Card sx={{maxWidth: 400, m: 2}}>
             <CardActionArea onClick={handleClick}>
                 <CardMedia
                     component="img"
@@ -64,14 +67,15 @@ const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
                         Часы работы: {opening} - {closing}
                     </Typography>
 
-                    <Box mt={2} display="flex" justifyContent={hasRating ? "space-between" : "flex-end"} alignItems="center">
+                    <Box mt={2} display="flex" justifyContent={hasRating ? "space-between" : "flex-end"}
+                         alignItems="center">
                         {hasRating && (
                             <Box display="flex" alignItems="center" gap={0.5}>
                                 <Box display="flex" alignItems="center" gap={0.5}>
                                     <Typography
                                         variant="h6"
                                         fontWeight="bold"
-                                        sx={{ color: 'primary.main' }}
+                                        sx={{color: 'primary.main'}}
                                     >
                                         {rating.toFixed(1)}
                                     </Typography>
@@ -86,7 +90,7 @@ const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
                                 <Typography
                                     variant="body2"
                                     color="text.secondary"
-                                    sx={{ ml: 0.5 }}
+                                    sx={{ml: 0.5}}
                                 >
                                     ({ratingCount})
                                 </Typography>
@@ -101,12 +105,11 @@ const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking }) => {
                 </CardContent>
             </CardActionArea>
             <Box display="flex" justifyContent="space-between" alignItems="center" p={1}>
-                <CompareButton id={coworking.id} />
+                <CompareButton id={coworking.id}/>
                 <FavoriteHeart
                     coworkingId={coworking.id}
-                    onFavoriteChange={(isFavorite) => {
-                        // Optional: Handle favorite changes if needed
-                    }}
+                    isFavorite={isFavorite}
+                    onFavoriteChange={onFavoriteChange}
                 />
             </Box>
         </Card>

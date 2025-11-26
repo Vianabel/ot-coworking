@@ -35,7 +35,9 @@ export class FavoriteRepository {
         include: {
           Coworking: {
             include: {
-              Pictures: true,
+              Pictures: {
+                take: 1,
+              },
               Location: true,
               Category: true,
             },
@@ -51,7 +53,7 @@ export class FavoriteRepository {
     ]);
 
     return {
-      data,
+      data: data.map((fav) => fav.Coworking).filter(Boolean),
       total,
       totalPages: Math.ceil(total / limitNum),
     };

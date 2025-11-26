@@ -1,3 +1,4 @@
+// FavoritePage.tsx
 import React, { useEffect, useState, useCallback } from 'react';
 import {
     Container,
@@ -36,7 +37,7 @@ const FavoritePage: React.FC = () => {
     useEffect(() => {
         const timeout = setTimeout(() => {
             setDebouncedSearch(searchTerm.trim());
-            setPagination(prev => ({ ...prev, page: 1 })); // При поиске всё с 1 страницы
+            setPagination(prev => ({ ...prev, page: 1 }));
         }, 500);
 
         return () => clearTimeout(timeout);
@@ -46,25 +47,43 @@ const FavoritePage: React.FC = () => {
         setLoading(true);
 
         try {
-            const { data, total, totalPages } = await fetchUserFavoritesPaginated(
+            const result = await fetchUserFavoritesPaginated(
                 page,
                 pagination.limit,
                 search
             );
 
-            const coworkings = data.map((f: { Coworking: any; }) => f.Coworking!).filter(Boolean);
+            // ДЕБАГ: выводим результат для диагностики
+            console.log('API Response:', result);
+
+            // Если структура изменилась в репозитории, используем новый формат
+            let coworkings;
+            if (result.data && Array.isArray(result.data)) {
+                // Проверяем структуру данных
+                if (result.data[0] && result.data[0].Coworking) {
+                    // Старая структура: { data: [{ Coworking: {...} }] }
+                    coworkings = result.data.map((f: any) => f.Coworking).filter(Boolean);
+                } else {
+                    // Новая структура: { data: [Coworking, Coworking] }
+                    coworkings = result.data;
+                }
+            } else {
+                coworkings = [];
+            }
+
+            console.log('Processed coworkings:', coworkings);
             setFavorites(coworkings);
 
             setPagination(prev => ({
                 ...prev,
                 page,
-                total,
-                totalPages
+                total: result.total || 0,
+                totalPages: result.totalPages || 1
             }));
 
             setError('');
         } catch (e: any) {
-            console.error(e);
+            console.error('Error loading favorites:', e);
             setError(e.message || 'Ошибка при загрузке избранных коворкингов');
             setFavorites([]);
         } finally {
@@ -76,6 +95,7 @@ const FavoritePage: React.FC = () => {
         loadFavorites(pagination.page, debouncedSearch);
     }, [pagination.page, debouncedSearch]);
 
+    // Остальной код без изменений...
     const handleProfile = () => navigate('/profiles');
     const handleRentals = () => navigate('/rentals');
     const handleCoworkings = () => navigate('/coworkings');
@@ -88,7 +108,7 @@ const FavoritePage: React.FC = () => {
         return (
             <Container sx={{ mt: 4, textAlign: 'center' }}>
                 <Typography variant="h5">
-                    Пожалуйста, войдите в систему чтобы просмотреть избранное
+                    Пожалуйста, войдите в аккаунт чтобы просмотреть избранное
                 </Typography>
             </Container>
         );
@@ -156,7 +176,17 @@ const FavoritePage: React.FC = () => {
                                 gap={2}
                             >
                                 {favorites.map(cw => (
-                                    <CoworkingCard key={cw.id} coworking={cw} />
+                                    <CoworkingCard
+                                        key={cw.id}
+                                        coworking={cw}
+                                        isFavorite={true}
+                                        onFavoriteChange={(isFavorite) => {
+                                            if (!isFavorite) {
+                                                // Удаляем из списка при снятии избранного
+                                                setFavorites(prev => prev.filter(item => item.id !== cw.id));
+                                            }
+                                        }}
+                                    />
                                 ))}
                             </Box>
 

@@ -8,22 +8,26 @@ interface FavoriteHeartProps {
     coworkingId: number;
     size?: 'small' | 'medium' | 'large';
     onFavoriteChange?: (isFavorite: boolean) => void;
+    isFavorite?: boolean;
 }
 
 const FavoriteHeart: React.FC<FavoriteHeartProps> = ({
                                                          coworkingId,
                                                          size = 'medium',
-                                                         onFavoriteChange
+                                                         onFavoriteChange,
+                                                         isFavorite: externalIsFavorite
                                                      }) => {
-    const [isFavorite, setIsFavorite] = useState(false);
+    const [internalIsFavorite, setIsFavorite] = useState(false);
     const [loading, setLoading] = useState(false);
     const { isAuthenticated } = useAuth();
 
+    const isFavorite = externalIsFavorite !== undefined ? externalIsFavorite : internalIsFavorite;
+
     useEffect(() => {
-        if (isAuthenticated) {
+        if (isAuthenticated && externalIsFavorite === undefined) {
             loadFavoriteStatus();
         }
-    }, [coworkingId, isAuthenticated]);
+    }, [coworkingId, isAuthenticated, externalIsFavorite]);
 
     const loadFavoriteStatus = async () => {
         try {
@@ -35,31 +39,32 @@ const FavoriteHeart: React.FC<FavoriteHeartProps> = ({
     };
 
     const handleFavoriteToggle = async () => {
-        if (!isAuthenticated) {
-            // Optionally redirect to login or show message
-            return;
-        }
+        if (!isAuthenticated) return;
+
+        const oldValue = isFavorite;
+        const newValue = !isFavorite;
+
+        setIsFavorite(newValue);
+        onFavoriteChange?.(newValue);
 
         setLoading(true);
         try {
-            if (isFavorite) {
+            if (oldValue) {
                 await removeFavoriteById(coworkingId);
-                setIsFavorite(false);
-                onFavoriteChange?.(false);
             } else {
                 await addFavorite({ coworkingId });
-                setIsFavorite(true);
-                onFavoriteChange?.(true);
             }
         } catch (error) {
             console.error('Error toggling favorite:', error);
+            setIsFavorite(oldValue);
+            onFavoriteChange?.(oldValue);
         } finally {
             setLoading(false);
         }
     };
 
     if (!isAuthenticated) {
-        return null; // Or you can show a disabled heart
+        return null;
     }
 
     return (
