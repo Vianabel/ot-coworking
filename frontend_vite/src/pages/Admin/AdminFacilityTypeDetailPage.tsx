@@ -166,7 +166,7 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
                         ))
                     ) : (
                         <Typography variant="body1" sx={{ mb: 2 }}>
-                            Не найдено свойств для этого типа оборудования.
+                            У этого типа оборудования нет свойств.
                         </Typography>
                     )}
 

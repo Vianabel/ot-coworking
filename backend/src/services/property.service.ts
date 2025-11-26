@@ -14,10 +14,14 @@ export class PropertyService {
     const properties =
       await this.propertyRepository.getPropertiesByFacilityType(facilityTypeId);
 
-    if (!properties || properties.length === 0) {
+    if (!properties) {
       throw new NotFoundException(
         'Не найдено свойств для указанного типа оборудования',
       );
+    }
+
+    if (properties.length === 0) {
+      return {};
     }
 
     return properties;
