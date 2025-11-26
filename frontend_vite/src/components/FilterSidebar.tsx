@@ -38,7 +38,7 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                                                          onReset
                                                      }) => {
     const [capacity, setCapacity] = useState<number>(0);
-    const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
+    const [priceRange, setPriceRange] = useState<[number, number]>([0, 100]);
     const [selectedCity, setSelectedCity] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<number>(0);
     const [selectedFacilities, setSelectedFacilities] = useState<number[]>([]);
@@ -76,7 +76,7 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
 
     const handleReset = () => {
         setCapacity(0);
-        setPriceRange([0, 10000]);
+        setPriceRange([0, 100]);
         setSelectedCity('');
         setSelectedCategory(0);
         setSelectedFacilities([]);
@@ -147,8 +147,8 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                     onChange={(e, value) => setPriceRange(value as [number, number])}
                     valueLabelDisplay="auto"
                     min={0}
-                    max={10000}
-                    step={100}
+                    max={100}
+                    step={1}
                 />
             </Box>
 
