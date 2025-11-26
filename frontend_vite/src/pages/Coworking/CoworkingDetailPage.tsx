@@ -2,7 +2,21 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { fetchCoworkingById } from '../../api/coworking';
 import { Coworking } from '../../types/coworking';
-import {Container, Typography, Box, Grid, Chip, Stack, styled, Button, TextField, Rating, Alert, IconButton} from '@mui/material';
+import {
+    Container,
+    Typography,
+    Box,
+    Grid,
+    Chip,
+    Stack,
+    styled,
+    Button,
+    TextField,
+    Rating,
+    Alert,
+    IconButton,
+    Dialog, DialogTitle, DialogContent
+} from '@mui/material';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Pagination, Autoplay } from 'swiper/modules';
 import 'swiper/css';
@@ -25,6 +39,9 @@ import {CompareButton} from "../../components/CompareButton";
 import {CompareToggleBtn} from "../../components/CompareToggleBtn";
 import ConfirmDeleteDialog from "../../components/ConfirmDeleteDialog";
 import StarIcon from "@mui/icons-material/Star";
+import {LayersControl, MapContainer, Marker, Popup, TileLayer} from "react-leaflet";
+import CloseIcon from "@mui/icons-material/Close";
+import L from "leaflet";
 
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
@@ -79,6 +96,7 @@ const CoworkingDetailPage: React.FC = () => {
         feedbackId: null,
         itemName: ''
     });
+    const [mapModalOpen, setMapModalOpen] = useState(false);
     const navigate = useNavigate();
 
     const loadFeedbacks = async (page: number = 1) => {
@@ -444,12 +462,24 @@ const CoworkingDetailPage: React.FC = () => {
                             <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
                                 Адрес:
                             </Typography>
-                            <Typography>
-                                {location ?
-                                    `${location.city}, ${location.street}, ${location.addres}` :
-                                    'Не указано'
-                                }
-                            </Typography>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+                                <Typography>
+                                    {location ?
+                                        `${location.city}, ${location.street}, ${location.addres}` :
+                                        'Не указано'
+                                    }
+                                </Typography>
+                                {location && location.latitude && location.longitude && (
+                                    <Button
+                                        variant="outlined"
+                                        size="small"
+                                        onClick={() => setMapModalOpen(true)}
+                                        sx={{ ml: 1 }}
+                                    >
+                                        Показать на карте
+                                    </Button>
+                                )}
+                            </Box>
                         </DetailItem>
 
                         <DetailItem>
@@ -627,6 +657,125 @@ const CoworkingDetailPage: React.FC = () => {
                 itemName={deleteDialog.itemName}
                 onClose={handleCloseDeleteDialog}
             />
+
+            {/* Модальное окно с картой */}
+            {location && location.latitude && location.longitude && (
+                <Dialog
+                    open={mapModalOpen}
+                    onClose={() => setMapModalOpen(false)}
+                    maxWidth="lg"
+                    fullWidth
+                    sx={{ '& .MuiDialog-paper': { height: '80vh' } }}
+                >
+                    <DialogTitle>
+                        <Box display="flex" justifyContent="space-between" alignItems="center">
+                            <Typography variant="h6">
+                                {coworking.name} - расположение
+                            </Typography>
+                            <IconButton onClick={() => setMapModalOpen(false)}>
+                                <CloseIcon />
+                            </IconButton>
+                        </Box>
+                    </DialogTitle>
+                    <DialogContent sx={{ p: 0 }}>
+                        <Box sx={{ height: '100%', width: '100%', position: 'relative' }}>
+                            <MapContainer
+                                center={[location.latitude, location.longitude]}
+                                zoom={15}
+                                style={{ height: '100%', width: '100%' }}
+                                scrollWheelZoom={true}
+                            >
+                                <LayersControl position="topright">
+                                    {/* Основной слой OSM */}
+                                    <LayersControl.BaseLayer checked name="OpenStreetMap">
+                                        <TileLayer
+                                            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                                            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                        />
+                                    </LayersControl.BaseLayer>
+
+                                    {/* Слой спутниковых снимков */}
+                                    <LayersControl.BaseLayer name="Спутник">
+                                        <TileLayer
+                                            url="https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}"
+                                            subdomains={['mt1','mt2','mt3']}
+                                            attribution='&copy; Google'
+                                        />
+                                    </LayersControl.BaseLayer>
+
+                                    {/* Слой транспортной схемы */}
+                                    <LayersControl.BaseLayer name="Транспорт">
+                                        <TileLayer
+                                            url="https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png"
+                                            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                        />
+                                    </LayersControl.BaseLayer>
+                                </LayersControl>
+
+                                {/* Маркер коворкинга */}
+                                <Marker
+                                    position={[location.latitude, location.longitude]}
+                                    icon={L.divIcon({
+                                        html: `
+                                <div style="
+                                    background-color: #1976d2;
+                                    color: white;
+                                    padding: 8px 12px;
+                                    border-radius: 20px;
+                                    font-weight: bold;
+                                    font-size: 14px;
+                                    border: 3px solid white;
+                                    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+                                    white-space: nowrap;
+                                ">
+                                    🏢 ${coworking.name}
+                                </div>
+                            `,
+                                        className: 'custom-div-icon',
+                                        iconSize: [100, 40],
+                                        iconAnchor: [50, 40]
+                                    })}
+                                >
+                                    <Popup>
+                                        <Box sx={{ minWidth: 200 }}>
+                                            <Typography variant="h6" gutterBottom>
+                                                {coworking.name}
+                                            </Typography>
+                                            <Typography variant="body2" gutterBottom>
+                                                {location.city}, {location.street}, {location.addres}
+                                            </Typography>
+                                            <Typography variant="body2" color="text.secondary">
+                                                Вместимость: {coworking.capacity} чел.
+                                            </Typography>
+                                            <Typography variant="body2" color="text.secondary">
+                                                Цена: {coworking.price} ₽/час
+                                            </Typography>
+                                            <Button
+                                                variant="contained"
+                                                size="small"
+                                                fullWidth
+                                                sx={{ mt: 1 }}
+                                                onClick={() => {
+                                                    setMapModalOpen(false);
+                                                }}
+                                            >
+                                                Закрыть карту
+                                            </Button>
+                                        </Box>
+                                    </Popup>
+                                </Marker>
+
+                                {/* Слой общественного транспорта (метро) */}
+                                <TileLayer
+                                    url="https://tileserver.memomaps.de/tilegen/{z}/{x}/{y}.png"
+                                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Tiles by <a href="https://memomaps.de/">memomaps.de</a>'
+                                    opacity={0.7}
+                                />
+                            </MapContainer>
+                        </Box>
+                    </DialogContent>
+                </Dialog>
+            )}
 
         </Container>
     );
