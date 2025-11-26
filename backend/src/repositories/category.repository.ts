@@ -1,27 +1,28 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
+import { Category } from '@prisma/client';
 
 @Injectable()
 export class CategoryRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getCategories() {
+  async getCategories(): Promise<Category[]> {
     return this.prisma.category.findMany();
   }
 
-  async getCategoryById(id: number) {
-    return this.prisma.category.findUnique({ where: { id: id } });
+  async getCategoryById(id: number): Promise<Category> {
+    return this.prisma.category.findUniqueOrThrow({ where: { id: id } });
   }
 
-  async getCategoryByName(name: string) {
-    return this.prisma.category.findUnique({ where: { name: name } });
+  async getCategoryByName(name: string): Promise<Category> {
+    return this.prisma.category.findUniqueOrThrow({ where: { name: name } });
   }
 
-  async createCategory(name: string) {
+  async createCategory(name: string): Promise<Category> {
     return this.prisma.category.create({ data: { name: name } });
   }
 
-  async updateCategory(id: number, name: string) {
+  async updateCategory(id: number, name: string): Promise<Category> {
     return this.prisma.category.update({
       where: { id: id },
       data: {
@@ -30,7 +31,7 @@ export class CategoryRepository {
     });
   }
 
-  async deleteCategory(id: number) {
+  async deleteCategory(id: number): Promise<Category> {
     return this.prisma.category.delete({ where: { id: id } });
   }
 }

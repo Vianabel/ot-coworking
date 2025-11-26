@@ -5,20 +5,25 @@ import {
 } from '@nestjs/common';
 import { CreateCategoryDto, UpdateCategoryDto } from '../dto/category.dto';
 import { CategoryRepository } from '../repositories/category.repository';
+import { Category } from '@prisma/client';
 
 @Injectable()
 export class CategoryService {
   constructor(private categoryRepository: CategoryRepository) {}
 
-  async getCategories() {
+  async getCategories(): Promise<Category[]> {
     return this.categoryRepository.getCategories();
   }
 
-  async getCategoryById(id: number) {
-    return this.categoryRepository.getCategoryById(id);
+  async getCategoryById(id: number): Promise<Category> {
+    const category = await this.categoryRepository.getCategoryById(id);
+    if (!category) {
+      throw new NotFoundException(`Категория с таким id ${id} не найдена`);
+    }
+    return category;
   }
 
-  async createCategory(dto: CreateCategoryDto) {
+  async createCategory(dto: CreateCategoryDto): Promise<Category> {
     const existingCategory = await this.categoryRepository.getCategoryByName(
       dto.name,
     );
@@ -30,7 +35,7 @@ export class CategoryService {
     return await this.categoryRepository.createCategory(dto.name);
   }
 
-  async updateCategory(id: number, dto: UpdateCategoryDto) {
+  async updateCategory(id: number, dto: UpdateCategoryDto): Promise<Category> {
     const existingCategory = await this.categoryRepository.getCategoryById(id);
 
     if (!existingCategory) {
@@ -48,7 +53,7 @@ export class CategoryService {
     return await this.categoryRepository.updateCategory(id, dto.name);
   }
 
-  async deleteCategory(id: number) {
+  async deleteCategory(id: number): Promise<{ message: string }> {
     const existingCategory = await this.categoryRepository.getCategoryById(id);
 
     if (!existingCategory) {

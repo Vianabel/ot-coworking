@@ -7,6 +7,7 @@ import { CreateCoworkingDto, UpdateCoworkingDto } from '../dto/coworking.dto';
 import { Prisma } from '@prisma/client';
 import { CoworkingRepository } from '../repositories/coworking.repository';
 import { LocationRepository } from '../repositories/location.repository';
+import { CoworkingWithPicture } from '../types/coworking.types';
 
 @Injectable()
 export class CoworkingService {

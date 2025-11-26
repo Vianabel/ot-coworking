@@ -5,13 +5,13 @@ import {
 } from '@nestjs/common';
 import { ClientInfoDto } from '../dto/clients.dto';
 import { ClientRepository } from '../repositories/client.repository';
-import { ProfileView } from '../types/client.types';
+import { ProfileView, UpdateProfileView } from '../types/client.types';
 
 @Injectable()
 export class ClientsService {
   constructor(private readonly clientRepository: ClientRepository) {}
 
-  async getProfile(userId: string) {
+  async getProfile(userId: string): Promise<ProfileView> {
     const profile: ProfileView | null =
       await this.clientRepository.getProfile(userId);
     if (!profile) {
@@ -20,7 +20,10 @@ export class ClientsService {
     return profile;
   }
 
-  async updateProfile(userId: string, dto: ClientInfoDto) {
+  async updateProfile(
+    userId: string,
+    dto: ClientInfoDto,
+  ): Promise<UpdateProfileView> {
     if (dto.email) {
       const existingEmail: { id: string } | null =
         await this.clientRepository.findExistEmail(dto.email, userId);
