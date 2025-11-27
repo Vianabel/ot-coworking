@@ -91,9 +91,7 @@ export class CoworkingService {
     }
 
     const include = {
-      Pictures: {
-        take: 1,
-      },
+      Pictures: true,
     };
 
     const { data, total } =

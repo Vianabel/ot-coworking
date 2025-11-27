@@ -159,7 +159,7 @@ const AdminLocationForm: React.FC = () => {
                                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                                 />
                                 <Marker position={[formData.latitude, formData.longitude]}>
-                                    <Popup>Выбрать Локацию</Popup>
+                                    <Popup>Выбрать Адрес</Popup>
                                 </Marker>
                                 <LocationMarker setCoords={handleMapClick} />
                             </MapContainer>

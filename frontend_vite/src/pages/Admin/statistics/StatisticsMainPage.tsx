@@ -65,7 +65,7 @@ const StatisticsMainPage: React.FC = () => {
                     variant="outlined"
                     sx={{ mb: 2 }}
                 >
-                    Назад
+                    Назад в панель управления
                 </Button>
             </Link>
             <Box sx={{ mb: 4 }}>

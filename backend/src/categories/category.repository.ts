@@ -10,12 +10,12 @@ export class CategoryRepository {
     return this.prisma.category.findMany();
   }
 
-  async getCategoryById(id: number): Promise<Category> {
-    return this.prisma.category.findUniqueOrThrow({ where: { id: id } });
+  async getCategoryById(id: number): Promise<Category | null> {
+    return this.prisma.category.findUnique({ where: { id: id } });
   }
 
-  async getCategoryByName(name: string): Promise<Category> {
-    return this.prisma.category.findUniqueOrThrow({ where: { name: name } });
+  async getCategoryByName(name: string): Promise<Category | null> {
+    return this.prisma.category.findUnique({ where: { name: name } });
   }
 
   async createCategory(name: string): Promise<Category> {

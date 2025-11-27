@@ -37,7 +37,7 @@ export const ComparePanel: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
-    // Загружаем категории и локации только при открытии панели
+    // Загружаем категории и адреса только при открытии панели
     useEffect(() => {
         if (!open || items.length === 0) return;
         let active = true;
