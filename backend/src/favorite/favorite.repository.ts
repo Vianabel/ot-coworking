@@ -71,16 +71,25 @@ export class FavoriteRepository {
   }
 
   async createFavorite(userId: string, coworkingId: number) {
-    return this.prisma.favorite.create({
+    const favorite = await this.prisma.favorite.create({
       data: {
         userId,
         coworkingId,
       },
     });
+    await this.prisma.coworking.update({
+      where: { id: coworkingId },
+      data: {
+        userFavorite: {
+          increment: 1,
+        },
+      },
+    });
+    return favorite;
   }
 
   async deleteFavorite(userId: string, coworkingId: number) {
-    return this.prisma.favorite.delete({
+    const favorite = await this.prisma.favorite.delete({
       where: {
         userId_coworkingId: {
           userId,
@@ -88,6 +97,16 @@ export class FavoriteRepository {
         },
       },
     });
+
+    await this.prisma.coworking.update({
+      where: { id: coworkingId },
+      data: {
+        userFavorite: {
+          decrement: 1,
+        },
+      },
+    });
+    return favorite;
   }
 
   async getFavoriteCountByCoworking(coworkingId: number): Promise<number> {

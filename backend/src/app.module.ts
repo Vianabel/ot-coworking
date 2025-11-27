@@ -26,6 +26,7 @@ import { FavoriteModule } from './favorite/favorite.module';
 import { NotificationModule } from './payments/notifications/notifications.module';
 import { S3Service } from './pictures/s3.service';
 import { QrCodeModule } from './qr-codes/qr-code.module';
+import { StatisticsModule } from './statistics/statistics.module';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { QrCodeModule } from './qr-codes/qr-code.module';
     EmailModule,
     FavoriteModule,
     NotificationModule,
+    StatisticsModule,
   ],
   controllers: [AuthController],
   providers: [GoogleStrategy, S3Service],
