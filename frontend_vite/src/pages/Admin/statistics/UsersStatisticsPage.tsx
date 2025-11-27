@@ -1,9 +1,9 @@
 "use client"
 
+import { Link } from "react-router-dom";
 import type React from "react"
-import { useState } from "react"
-import { Container, Typography, Box, Grid, Button, Chip } from "@mui/material"
-import Link from "next/link"
+import { useState, useEffect } from "react"
+import { Container, Typography, Box, Button, Chip } from "@mui/material"
 import ArrowBackIcon from "@mui/icons-material/ArrowBack"
 import PersonAddIcon from "@mui/icons-material/PersonAdd"
 import GroupIcon from "@mui/icons-material/Group"
@@ -26,68 +26,26 @@ import KPICard from "../../../components/statistics/KPICard"
 import ChartCard from "../../../components/statistics/ChartCard"
 import DateRangeFilter from "../../../components/statistics/DateRangeFilter"
 import DataTable from "../../../components/statistics/DataTable"
+import {
+    fetchNewUsers,
+    fetchActiveUsers,
+    fetchTopUsersByBookings,
+    fetchUserConversion,
+    fetchUserSummary,
+} from "../../../api/statistics"
 
-// Демо данные
-const DEMO_DAILY_STATS = [
-    { date: "2024-01-15", count: 12 },
-    { date: "2024-01-16", count: 8 },
-    { date: "2024-01-17", count: 15 },
-    { date: "2024-01-18", count: 22 },
-    { date: "2024-01-19", count: 18 },
-    { date: "2024-01-20", count: 9 },
-    { date: "2024-01-21", count: 14 },
-]
+import {UserConversionDto, UserStatsDto} from "types/statistics"
 
-const DEMO_TOP_USERS = [
-    {
-        rank: 1,
-        id: 1,
-        name: "Иван Петров",
-        email: "ivan@example.com",
-        totalBookings: 45,
-        totalSpent: 125000,
-        firstBooking: "2024-01-15",
-    },
-    {
-        rank: 2,
-        id: 2,
-        name: "Мария Сидорова",
-        email: "maria@example.com",
-        totalBookings: 38,
-        totalSpent: 98000,
-        firstBooking: "2024-02-01",
-    },
-    {
-        rank: 3,
-        id: 3,
-        name: "Алексей Козлов",
-        email: "alex@example.com",
-        totalBookings: 32,
-        totalSpent: 87000,
-        firstBooking: "2024-01-20",
-    },
-    {
-        rank: 4,
-        id: 4,
-        name: "Ольга Новикова",
-        email: "olga@example.com",
-        totalBookings: 28,
-        totalSpent: 76000,
-        firstBooking: "2024-02-10",
-    },
-    {
-        rank: 5,
-        id: 5,
-        name: "Дмитрий Волков",
-        email: "dmitry@example.com",
-        totalBookings: 24,
-        totalSpent: 65000,
-        firstBooking: "2024-01-25",
-    },
-]
 
 const UsersStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(false)
+
+    // Состояния для данных
+    const [newUsers, setNewUsers] = useState<any>(null)
+    const [activeUsers, setActiveUsers] = useState<any>(null)
+    const [topUsers, setTopUsers] = useState<any[]>([])
+    const [conversion, setConversion] = useState<any>(null)
+    const [userSummary, setUserSummary] = useState<any>(null)
 
     const [startDate, setStartDate] = useState(() => {
         const d = new Date()
@@ -97,15 +55,77 @@ const UsersStatisticsPage: React.FC = () => {
     const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0])
     const [period, setPeriod] = useState("month")
 
-    // Демо данные
-    const newUsers = { total: 156, dailyStats: DEMO_DAILY_STATS, growth: { percentage: 12.5 } }
-    const activeUsers = { total: 89, minBookings: 2, activityLevels: { low: 45, medium: 32, high: 12 } }
-    const topUsers = DEMO_TOP_USERS
-    const conversion = { conversionRate: 68.5, convertedUsers: 107, totalRegistered: 156, averageTimeToFirstBooking: 4.2 }
+    // Функция загрузки данных
+    const loadData = async () => {
+        setLoading(true)
+        try {
+            const params: UserStatsDto = {
+                startDate,
+                endDate,
+                period: period as "day" | "week" | "month" | "quarter",
+                minBookings: 2,
+                detailed: false,
+                limit: 10
+            }
+
+            const conversionParams: UserConversionDto = {
+                startDate,
+                endDate,
+                conversionWindow: 30
+            }
+
+            // Параллельная загрузка всех данных
+            const [
+                newUsersData,
+                activeUsersData,
+                topUsersData,
+                conversionData,
+                summaryData
+            ] = await Promise.all([
+                fetchNewUsers(params),
+                fetchActiveUsers(params),
+                fetchTopUsersByBookings(params),
+                fetchUserConversion(conversionParams),
+                fetchUserSummary(params)
+            ])
+
+            // Обновление состояний
+            setNewUsers(newUsersData)
+            setActiveUsers(activeUsersData)
+            setTopUsers(transformTopUsersData(topUsersData))
+            setConversion(conversionData)
+            setUserSummary(summaryData)
+
+        } catch (error) {
+            console.error("Ошибка загрузки данных пользователей:", error)
+            // Можно добавить уведомление об ошибке
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    // Преобразование данных топ пользователей
+    const transformTopUsersData = (data: any[]) => {
+        return data.map((user: any, index: number) => ({
+            rank: index + 1,
+            id: user.id,
+            name: user.name || "Неизвестный пользователь",
+            email: user.email || "Нет email",
+            totalBookings: user.totalBookings || 0,
+            totalSpent: user.totalSpent || 0,
+            firstBooking: user.firstBooking,
+            lastBooking: user.lastBooking,
+            favoriteCoworkings: user.favoriteCoworkings || []
+        }))
+    }
+
+    // Загрузка данных при монтировании
+    useEffect(() => {
+        loadData()
+    }, [])
 
     const handleApplyFilter = () => {
-        setLoading(true)
-        setTimeout(() => setLoading(false), 500)
+        loadData()
     }
 
     const handleResetFilter = () => {
@@ -124,11 +144,55 @@ const UsersStatisticsPage: React.FC = () => {
         }).format(value)
     }
 
-    const activityLevelsData = [
-        { name: "Низкая", value: activeUsers.activityLevels.low, color: "#f44336" },
-        { name: "Средняя", value: activeUsers.activityLevels.medium, color: "#ff9800" },
-        { name: "Высокая", value: activeUsers.activityLevels.high, color: "#4caf50" },
-    ]
+    // Форматирование даты для отображения
+    const formatDate = (dateString: string | null) => {
+        if (!dateString) return "—"
+        return new Date(dateString).toLocaleDateString("ru-RU")
+    }
+
+    // Данные для графика уровней активности
+    const getActivityLevelsData = () => {
+        if (!activeUsers?.activityLevels) {
+            return [
+                { name: "Низкая", value: 0, color: "#f44336" },
+                { name: "Средняя", value: 0, color: "#ff9800" },
+                { name: "Высокая", value: 0, color: "#4caf50" },
+            ]
+        }
+
+        return [
+            {
+                name: "Низкая",
+                value: activeUsers.activityLevels.low || 0,
+                color: "#f44336"
+            },
+            {
+                name: "Средняя",
+                value: activeUsers.activityLevels.medium || 0,
+                color: "#ff9800"
+            },
+            {
+                name: "Высокая",
+                value: activeUsers.activityLevels.high || 0,
+                color: "#4caf50"
+            },
+        ]
+    }
+
+    const activityLevelsData = getActivityLevelsData()
+
+    // Данные для графика ежедневных регистраций
+    const getDailyStatsData = () => {
+        if (!newUsers?.dailyStats) return []
+
+        return newUsers.dailyStats.map((stat: any) => ({
+            date: stat.date,
+            count: stat.total || stat.count || 0,
+            activated: stat.activated || 0,
+            administrators: stat.administrators || 0,
+            regular: stat.regular || 0
+        }))
+    }
 
     const tableColumns = [
         { id: "rank", label: "#", minWidth: 50 },
@@ -136,7 +200,7 @@ const UsersStatisticsPage: React.FC = () => {
         { id: "email", label: "Email", minWidth: 200 },
         {
             id: "totalBookings",
-            label: "Бронирований",
+            label: "Аренд",
             minWidth: 120,
             align: "center" as const,
             format: (value: number) => <Chip label={value} size="small" color="primary" />,
@@ -150,17 +214,21 @@ const UsersStatisticsPage: React.FC = () => {
         },
         {
             id: "firstBooking",
-            label: "Первое бронирование",
+            label: "Первая аренда",
             minWidth: 150,
-            format: (value: string | null) => (value ? new Date(value).toLocaleDateString("ru-RU") : "—"),
+            format: (value: string | null) => formatDate(value),
         },
     ]
 
     return (
         <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
             <Box sx={{ mb: 3 }}>
-                <Link href="/" passHref>
-                    <Button startIcon={<ArrowBackIcon />} variant="outlined" sx={{ mb: 2 }}>
+                <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
+                    <Button
+                        startIcon={<ArrowBackIcon />}
+                        variant="outlined"
+                        sx={{ mb: 2 }}
+                    >
                         Назад
                     </Button>
                 </Link>
@@ -180,77 +248,145 @@ const UsersStatisticsPage: React.FC = () => {
                 onReset={handleResetFilter}
             />
 
-            <Grid container spacing={3} sx={{ mb: 4 }}>
-                <Grid item xs={12} sm={6} md={3}>
+            {/* KPI Cards */}
+            <div
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '16px',
+                    justifyContent: 'space-between',
+                    marginBottom: '62px'
+                }}
+            >
+                {/* Новые пользователи */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Новые пользователи"
-                        value={newUsers.total}
-                        trend={newUsers.growth.percentage}
+                        value={newUsers?.total || 0}
+                        trend={newUsers?.growth?.percentage || 0}
                         trendLabel="к прошлому периоду"
                         icon={<PersonAddIcon />}
                         color="#4caf50"
                         loading={loading}
                     />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                </div>
+
+                {/* Активные пользователи */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Активные пользователи"
-                        value={activeUsers.total}
-                        subtitle={`мин. ${activeUsers.minBookings} бронирования`}
+                        value={activeUsers?.total || 0}
+                        subtitle={`мин. ${activeUsers?.minBookings || 2} аренды`}
                         icon={<GroupIcon />}
                         color="#2196f3"
                         loading={loading}
                     />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                </div>
+
+                {/* Конверсия */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Конверсия"
-                        value={`${conversion.conversionRate.toFixed(1)}%`}
-                        subtitle={`${conversion.convertedUsers} из ${conversion.totalRegistered}`}
+                        value={`${(conversion?.conversionRate || 0).toFixed(1)}%`}
+                        subtitle={`${conversion?.convertedUsers || 0} из ${conversion?.totalRegistered || 0}`}
                         icon={<TrendingUpIcon />}
                         color="#ff9800"
                         loading={loading}
                     />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                </div>
+
+                {/* Ср. время до первой аренды */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Ср. время до первой аренды"
-                        value={`${conversion.averageTimeToFirstBooking.toFixed(0)} дн.`}
+                        value={`${(conversion?.averageTimeToFirstBooking || 0).toFixed(0)} дн.`}
                         icon={<StarIcon />}
                         color="#9c27b0"
                         loading={loading}
                     />
-                </Grid>
-            </Grid>
+                </div>
+            </div>
 
-            <Grid container spacing={3} sx={{ mb: 4 }}>
-                <Grid item xs={12} md={8}>
-                    <ChartCard title="Динамика регистраций" subtitle="Новые пользователи по дням" loading={loading} height={350}>
+            {/* Charts Row */}
+            <div
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '24px',
+                    marginBottom: '62px'
+                }}
+            >
+                {/* Левая колонка: Динамика регистраций */}
+                <div style={{
+                    flex: '2',
+                    minWidth: '500px',
+                    minHeight: '400px'
+                }}>
+                    <ChartCard
+                        title="Динамика регистраций"
+                        subtitle="Новые пользователи по дням"
+                        loading={loading}
+                        height={350}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={newUsers.dailyStats}>
+                            <LineChart data={getDailyStatsData()}>
                                 <CartesianGrid strokeDasharray="3 3" />
                                 <XAxis
                                     dataKey="date"
-                                    tickFormatter={(v) => new Date(v).toLocaleDateString("ru-RU", { day: "2-digit", month: "short" })}
+                                    tickFormatter={(v) =>
+                                        new Date(v).toLocaleDateString("ru-RU", {
+                                            day: "2-digit",
+                                            month: "short",
+                                        })
+                                    }
                                 />
                                 <YAxis />
-                                <Tooltip labelFormatter={(v) => new Date(v).toLocaleDateString("ru-RU")} />
+                                <Tooltip
+                                    labelFormatter={(v) => new Date(v).toLocaleDateString("ru-RU")}
+                                    formatter={(value: number, name: string) => {
+                                        const label =
+                                            name === 'count' ? 'Всего' :
+                                                name === 'activated' ? 'Активировано' :
+                                                    name === 'administrators' ? 'Администраторы' :
+                                                        name === 'regular' ? 'Обычные' : name
+                                        return [value, label]
+                                    }}
+                                />
                                 <Legend />
                                 <Line
                                     type="monotone"
                                     dataKey="count"
-                                    name="Регистрации"
+                                    name="Всего регистраций"
                                     stroke="#4caf50"
                                     strokeWidth={3}
                                     dot={{ fill: "#4caf50", strokeWidth: 2, r: 4 }}
                                     activeDot={{ r: 8 }}
                                 />
+                                <Line
+                                    type="monotone"
+                                    dataKey="activated"
+                                    name="Активированные"
+                                    stroke="#2196f3"
+                                    strokeWidth={2}
+                                    dot={{ fill: "#2196f3", strokeWidth: 2, r: 3 }}
+                                />
                             </LineChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-                <Grid item xs={12} md={4}>
-                    <ChartCard title="Уровни активности" subtitle="Распределение пользователей" loading={loading} height={350}>
+                </div>
+
+                {/* Правая колонка: Уровни активности */}
+                <div style={{
+                    flex: '1',
+                    minWidth: '300px',
+                    minHeight: '400px'
+                }}>
+                    <ChartCard
+                        title="Уровни активности"
+                        subtitle="Распределение пользователей"
+                        loading={loading}
+                        height={350}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                                 <Pie
@@ -262,7 +398,7 @@ const UsersStatisticsPage: React.FC = () => {
                                     paddingAngle={5}
                                     dataKey="value"
                                     nameKey="name"
-                                    label={({ name, value }) => `${name}: ${value}`}
+                                    label={(entry: any) => `${entry.name}: ${entry.value}`}
                                 >
                                     {activityLevelsData.map((entry, index) => (
                                         <Cell key={`cell-${index}`} fill={entry.color} />
@@ -273,20 +409,19 @@ const UsersStatisticsPage: React.FC = () => {
                             </PieChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-            </Grid>
+                </div>
+            </div>
 
-            <Grid container spacing={3}>
-                <Grid item xs={12}>
-                    <DataTable
-                        title="Топ пользователей по бронированиям"
-                        columns={tableColumns}
-                        rows={topUsers}
-                        loading={loading}
-                        rowsPerPageOptions={[5, 10, 25]}
-                    />
-                </Grid>
-            </Grid>
+            {/* Data Table */}
+            <div style={{ marginTop: '16px' }}>
+                <DataTable
+                    title="Топ пользователей по арендам"
+                    columns={tableColumns}
+                    rows={topUsers}
+                    loading={loading}
+                    rowsPerPageOptions={[5, 10, 25]}
+                />
+            </div>
         </Container>
     )
 }

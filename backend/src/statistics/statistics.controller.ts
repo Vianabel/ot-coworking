@@ -19,6 +19,8 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 export class StatisticsController {
   constructor(private readonly statisticsService: StatisticsService) {}
 
+  // ==================== REVENUE / ФИНАНСЫ ====================
+
   @Get('revenue/overview')
   @ApiOperation({ summary: 'Общая выручка за период' })
   @ApiResponse({ status: 200, description: 'Успешное получение выручки' })
@@ -63,16 +65,6 @@ export class StatisticsController {
     return this.statisticsService.getTopCoworkingsByRevenue(dto);
   }
 
-  @Get('bookings/status-ratio')
-  @ApiOperation({ summary: 'Статистика статусов бронирований' })
-  @ApiResponse({
-    status: 200,
-    description: 'Успешное получение статистики статусов',
-  })
-  async getBookingStatusStats(@Query() dto: PeriodDto) {
-    return this.statisticsService.getBookingStatusStats(dto);
-  }
-
   @Get('revenue/monthly')
   @ApiOperation({ summary: 'Выручка по месяцам' })
   @ApiResponse({
@@ -83,12 +75,26 @@ export class StatisticsController {
     return this.statisticsService.getMonthlyRevenue();
   }
 
+  // ==================== BOOKINGS / БРОНИРОВАНИЯ ====================
+
+  @Get('bookings/status-ratio')
+  @ApiOperation({ summary: 'Статистика статусов бронирований' })
+  @ApiResponse({
+    status: 200,
+    description: 'Успешное получение статистики статусов',
+  })
+  async getBookingStatusStats(@Query() dto: PeriodDto) {
+    return this.statisticsService.getBookingStatusStats(dto);
+  }
+
   @Get('bookings/conversion')
   @ApiOperation({ summary: 'Коэффициент конверсии бронирований' })
   @ApiResponse({ status: 200, description: 'Успешное получение конверсии' })
   async getBookingConversion(@Query() dto: PeriodDto) {
     return this.statisticsService.getBookingConversion(dto);
   }
+
+  // ==================== FINANCIAL / ФИНАНСЫ (СВОДКА) ====================
 
   @Get('financial/summary')
   @ApiOperation({ summary: 'Сводная финансовая статистика' })
@@ -99,6 +105,8 @@ export class StatisticsController {
   async getFinancialSummary(@Query() dto: PeriodDto) {
     return this.statisticsService.getFinancialSummary(dto);
   }
+
+  // ==================== RENTALS / АРЕНДЫ ====================
 
   @Get('rentals/total')
   @ApiOperation({ summary: 'Общее количество бронирований за период' })
@@ -164,6 +172,8 @@ export class StatisticsController {
     return this.statisticsService.getRentalSummary(dto);
   }
 
+  // ==================== USERS / ПОЛЬЗОВАТЕЛИ ====================
+
   @Get('users/new')
   @ApiOperation({ summary: 'Новые пользователи за период' })
   @ApiResponse({
@@ -215,6 +225,8 @@ export class StatisticsController {
   async getUserSummary(@Query() dto: UserStatsDto) {
     return this.statisticsService.getUserSummary(dto);
   }
+
+  // ==================== COWORKINGS / КОВОРКИНГИ ====================
 
   @Get('coworkings/by-bookings')
   @ApiOperation({ summary: 'Рейтинг коворкингов по количеству бронирований' })
@@ -288,6 +300,8 @@ export class StatisticsController {
   ) {
     return this.statisticsService.getCoworkingDetailedStats(id, dto);
   }
+
+  // ==================== FEEDBACKS / ОТЗЫВЫ ====================
 
   @Get('feedbacks/average-rating')
   @ApiOperation({ summary: 'Средний рейтинг за период' })

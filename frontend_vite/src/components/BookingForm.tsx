@@ -141,7 +141,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
             window.location.href = confirmationUrl;
 
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Ошибка создания бронирования');
+            setError(err.response?.data?.message || 'Ошибка создания аренды');
         } finally {
             setLoading(false);
         }

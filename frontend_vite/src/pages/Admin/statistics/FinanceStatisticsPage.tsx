@@ -1,9 +1,9 @@
 "use client"
 
+import { Link } from "react-router-dom";
 import type React from "react"
 import { useEffect, useState, useCallback } from "react"
-import { Container, Typography, Box, Grid, Button } from "@mui/material"
-import Link from "next/link"
+import { Container, Typography, Box, Button } from "@mui/material"
 import ArrowBackIcon from "@mui/icons-material/ArrowBack"
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney"
 import ReceiptIcon from "@mui/icons-material/Receipt"
@@ -36,44 +36,45 @@ import {
     fetchTopCoworkingsByRevenue,
     fetchBookingStatusStats,
     fetchBookingConversion,
+    fetchFinancialSummary,
+    fetchMonthlyRevenue,
 } from "../../../api/statistics"
-import { DAY_NAMES, STATUS_LABELS } from "../../../types/statistics"
+
+import {CoworkingStatsDto, PeriodDto} from "types/statistics"
+
 
 const COLORS = ["#4caf50", "#2196f3", "#ff9800", "#f44336", "#9c27b0"]
 
-// Демо-данные для отображения без бэкенда
-const DEMO_REVENUE_TREND = [
-    { period: "Янв", revenue: 125000, count: 45 },
-    { period: "Фев", revenue: 148000, count: 52 },
-    { period: "Мар", revenue: 167000, count: 61 },
-    { period: "Апр", revenue: 189000, count: 68 },
-    { period: "Май", revenue: 212000, count: 75 },
-    { period: "Июн", revenue: 198000, count: 70 },
-]
+// Константы для преобразования данных
+const DAY_NAMES: { [key: number]: string } = {
+    0: "Воскресенье",
+    1: "Понедельник",
+    2: "Вторник",
+    3: "Среда",
+    4: "Четверг",
+    5: "Пятница",
+    6: "Суббота"
+}
 
-const DEMO_BOOKING_STATUS = [
-    { status: "completed", statusName: "Завершено", count: 245, percentage: 65 },
-    { status: "pending", statusName: "Ожидает", count: 78, percentage: 21 },
-    { status: "cancelled", statusName: "Отменено", count: 52, percentage: 14 },
-]
+const STATUS_LABELS: { [key: string]: string } = {
+    // Основные статусы аренд
+    "pending": "Ожидает подтверждения",
+    "confirmed": "Подтверждено",
+    "completed": "Завершено",
+    "cancelled": "Отменено",
+    "rejected": "Отклонено",
 
-const DEMO_PROFITABLE_DAYS = [
-    { dayOfWeek: 1, dayName: "Понедельник", revenue: 45000 },
-    { dayOfWeek: 2, dayName: "Вторник", revenue: 52000 },
-    { dayOfWeek: 3, dayName: "Среда", revenue: 61000 },
-    { dayOfWeek: 4, dayName: "Четверг", revenue: 58000 },
-    { dayOfWeek: 5, dayName: "Пятница", revenue: 72000 },
-    { dayOfWeek: 6, dayName: "Суббота", revenue: 48000 },
-    { dayOfWeek: 0, dayName: "Воскресенье", revenue: 35000 },
-]
+    // Статусы платежей
+    "pending_payment": "Ожидает оплаты",
+    "paid": "Оплачено",
+    "refunded": "Возврат",
+    "failed": "Ошибка оплаты",
 
-const DEMO_TOP_COWORKINGS = [
-    { id: 1, name: "Коворкинг Центр", totalRevenue: 89000, city: "Москва", image: null },
-    { id: 2, name: "WorkSpace Pro", totalRevenue: 76000, city: "Санкт-Петербург", image: null },
-    { id: 3, name: "Creative Hub", totalRevenue: 64000, city: "Москва", image: null },
-    { id: 4, name: "Business Loft", totalRevenue: 52000, city: "Казань", image: null },
-    { id: 5, name: "Open Office", totalRevenue: 41000, city: "Новосибирск", image: null },
-]
+    // Другие возможные статусы
+    "active": "Активно",
+    "expired": "Истекло",
+    "no_show": "Неявка"
+}
 
 const FinanceStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(true)
@@ -85,66 +86,131 @@ const FinanceStatisticsPage: React.FC = () => {
         return d.toISOString().split("T")[0]
     })
     const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0])
-    const [period, setPeriod] = useState("month")
 
-    // Данные (с демо-значениями)
-    const [revenue, setRevenue] = useState<any>({ totalRevenue: 1039000 })
-    const [revenueTrend, setRevenueTrend] = useState<any[]>(DEMO_REVENUE_TREND)
-    const [averageTicket, setAverageTicket] = useState<any>({ average: 2850, totalBookings: 365 })
-    const [profitableDays, setProfitableDays] = useState<any[]>(DEMO_PROFITABLE_DAYS)
-    const [topCoworkings, setTopCoworkings] = useState<any[]>(DEMO_TOP_COWORKINGS)
-    const [bookingStatus, setBookingStatus] = useState<any[]>(DEMO_BOOKING_STATUS)
-    const [conversion, setConversion] = useState<any>({
-        conversionRate: 78.5,
-        completedBookings: 245,
-        totalBookings: 312,
-    })
+    type PeriodType = "day" | "week" | "month" | "quarter" | "year";
+
+    const [period, setPeriod] = useState<PeriodType>("month");
+
+    // Состояния для данных
+    const [revenue, setRevenue] = useState<any>(null)
+    const [revenueTrend, setRevenueTrend] = useState<any[]>([])
+    const [averageTicket, setAverageTicket] = useState<any>(null)
+    const [profitableDays, setProfitableDays] = useState<any[]>([])
+    const [topCoworkings, setTopCoworkings] = useState<any[]>([])
+    const [bookingStatus, setBookingStatus] = useState<any[]>([])
+    const [conversion, setConversion] = useState<any>(null)
+    const [monthlyRevenue, setMonthlyRevenue] = useState<any[]>([])
+    const [financialSummary, setFinancialSummary] = useState<any>(null)
 
     const loadData = useCallback(async () => {
         setLoading(true)
         try {
-            const params = { startDate, endDate, period }
-            const [revenueData, trendData, ticketData, daysData, topData, statusData, conversionData] = await Promise.all([
-                fetchRevenueOverview(params).catch(() => ({ totalRevenue: 1039000 })),
-                fetchRevenueTrend(params).catch(() => DEMO_REVENUE_TREND),
-                fetchAverageTicket(params).catch(() => ({ average: 2850, totalBookings: 365 })),
-                fetchProfitableDays(params).catch(() => DEMO_PROFITABLE_DAYS),
-                fetchTopCoworkingsByRevenue({ ...params, limit: 5 }).catch(() => DEMO_TOP_COWORKINGS),
-                fetchBookingStatusStats(params).catch(() => DEMO_BOOKING_STATUS),
-                fetchBookingConversion(params).catch(() => ({
-                    conversionRate: 78.5,
-                    completedBookings: 245,
-                    totalBookings: 312,
-                })),
-            ])
+            const params: PeriodDto = { startDate, endDate, period };
 
+            // Параллельная загрузка всех данных
+            const [
+                revenueData,
+                trendData,
+                ticketData,
+                daysData,
+                topData,
+                statusData,
+                conversionData,
+                monthlyData,
+                summaryData
+            ] = await Promise.all([
+                fetchRevenueOverview(params),
+                fetchRevenueTrend(params),
+                fetchAverageTicket(params),
+                fetchProfitableDays(params),
+                fetchTopCoworkingsByRevenue({ ...params, limit: 5 } as CoworkingStatsDto),
+                fetchBookingStatusStats(params),
+                fetchBookingConversion(params),
+                fetchMonthlyRevenue(),
+                fetchFinancialSummary(params)
+            ]);
+
+            // Обновление состояний с преобразованием данных
             setRevenue(revenueData)
-            setRevenueTrend(trendData.length ? trendData : DEMO_REVENUE_TREND)
+            setRevenueTrend(transformRevenueTrendData(trendData))
             setAverageTicket(ticketData)
-            setProfitableDays(
-                (daysData.length ? daysData : DEMO_PROFITABLE_DAYS).map((d: any) => ({
-                    ...d,
-                    dayName: d.dayName || DAY_NAMES[d.dayOfWeek] || d.dayOfWeek,
-                })),
-            )
-            setTopCoworkings(topData.length ? topData : DEMO_TOP_COWORKINGS)
-            setBookingStatus(
-                (statusData.length ? statusData : DEMO_BOOKING_STATUS).map((s: any) => ({
-                    ...s,
-                    statusName: s.statusName || STATUS_LABELS[s.status] || s.status,
-                })),
-            )
+            setProfitableDays(transformProfitableDaysData(daysData))
+            setTopCoworkings(transformTopCoworkingsData(topData))
+            setBookingStatus(transformBookingStatusData(statusData))
             setConversion(conversionData)
+            setMonthlyRevenue(transformMonthlyRevenueData(monthlyData))
+            setFinancialSummary(summaryData)
+
         } catch (error) {
             console.error("Error loading finance statistics:", error)
+            // Можно добавить уведомление об ошибке
         } finally {
             setLoading(false)
         }
     }, [startDate, endDate, period])
 
+    // Преобразование данных тренда выручки
+    const transformRevenueTrendData = (data: any[]) => {
+        return data.map((item: any) => ({
+            period: formatPeriod(item.period),
+            revenue: item.revenue,
+            count: item.count || 0
+        }))
+    }
+
+    // Форматирование периода для отображения
+    const formatPeriod = (period: string) => {
+        if (period.includes('-W')) {
+            // Формат недели: 2024-W12 -> W12
+            return `W${period.split('-W')[1]}`
+        } else if (period.includes('-')) {
+            // Формат месяца: 2024-03 -> Мар
+            const [year, month] = period.split('-')
+            const monthNames = ["Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек"]
+            return monthNames[parseInt(month) - 1] || month
+        }
+        return period
+    }
+
+    // Преобразование данных прибыльных дней
+    const transformProfitableDaysData = (data: any[]) => {
+        return data.map((item: any) => ({
+            ...item,
+            dayName: item.dayName || DAY_NAMES[item.dayOfWeek] || `День ${item.dayOfWeek}`,
+        }))
+    }
+
+    // Преобразование данных топ коворкингов
+    const transformTopCoworkingsData = (data: any[]) => {
+        return data.map((item: any) => ({
+            id: item.id,
+            name: item.name,
+            totalRevenue: item.totalRevenue || item.paymentsSum || 0,
+            city: item.city || item.Location?.city || "Город не указан",
+            image: item.image || item.Pictures?.[0]?.linkToPicture || null,
+            bookingCount: item.bookingCount || item._count?.RentalRecords || 0
+        }))
+    }
+
+    // Преобразование данных статусов аренд
+    const transformBookingStatusData = (data: any[]) => {
+        return data.map((item: any) => ({
+            ...item,
+            statusName: item.statusName || STATUS_LABELS[item.status] || item.status,
+        }))
+    }
+
+    // Преобразование данных месячной выручки
+    const transformMonthlyRevenueData = (data: any[]) => {
+        return data.map((item: any) => ({
+            period: formatPeriod(item.month || item.period),
+            revenue: item.revenue,
+        }))
+    }
+
     useEffect(() => {
         loadData()
-    }, [])
+    }, [loadData])
 
     const handleApplyFilter = () => {
         loadData()
@@ -166,11 +232,20 @@ const FinanceStatisticsPage: React.FC = () => {
         }).format(value)
     }
 
+    // Расчет общего количества коворкингов с выручкой
+    const getTotalCoworkingsWithRevenue = () => {
+        return topCoworkings.filter(cw => cw.totalRevenue > 0).length
+    }
+
     return (
         <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
             <Box sx={{ mb: 3 }}>
-                <Link href="/" passHref>
-                    <Button startIcon={<ArrowBackIcon />} variant="outlined" sx={{ mb: 2 }}>
+                <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
+                    <Button
+                        startIcon={<ArrowBackIcon />}
+                        variant="outlined"
+                        sx={{ mb: 2 }}
+                    >
                         Назад
                     </Button>
                 </Link>
@@ -185,14 +260,23 @@ const FinanceStatisticsPage: React.FC = () => {
                 period={period}
                 onStartDateChange={setStartDate}
                 onEndDateChange={setEndDate}
-                onPeriodChange={setPeriod}
+                onPeriodChange={(p: string) => setPeriod(p as PeriodType)}
                 onApply={handleApplyFilter}
                 onReset={handleResetFilter}
             />
 
             {/* KPI Cards */}
-            <Grid container spacing={3} sx={{ mb: 4 }}>
-                <Grid item xs={12} sm={6} md={3}>
+            <div
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '16px',
+                    justifyContent: 'space-between',
+                    marginBottom: '62px'
+                }}
+            >
+                {/* Общая выручка */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Общая выручка"
                         value={formatCurrency(revenue?.totalRevenue || 0)}
@@ -200,18 +284,22 @@ const FinanceStatisticsPage: React.FC = () => {
                         color="#4caf50"
                         loading={loading}
                     />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                </div>
+
+                {/* Средний чек */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Средний чек"
                         value={formatCurrency(averageTicket?.average || 0)}
-                        subtitle={`${averageTicket?.totalBookings || 0} бронирований`}
+                        subtitle={`${averageTicket?.totalBookings || 0} аренд`}
                         icon={<ReceiptIcon />}
                         color="#2196f3"
                         loading={loading}
                     />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                </div>
+
+                {/* Конверсия */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Конверсия"
                         value={`${(conversion?.conversionRate || 0).toFixed(1)}%`}
@@ -220,29 +308,50 @@ const FinanceStatisticsPage: React.FC = () => {
                         color="#ff9800"
                         loading={loading}
                     />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                </div>
+
+                {/* Топ коворкингов */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Топ коворкингов"
-                        value={topCoworkings.length}
+                        value={getTotalCoworkingsWithRevenue()}
                         subtitle="с выручкой"
                         icon={<CalendarTodayIcon />}
                         color="#9c27b0"
                         loading={loading}
                     />
-                </Grid>
-            </Grid>
+                </div>
+            </div>
 
             {/* Charts Row 1 */}
-            <Grid container spacing={3} sx={{ mb: 4 }}>
-                <Grid item xs={12} md={8}>
-                    <ChartCard title="Динамика выручки" subtitle="Выручка по периодам" loading={loading} height={350}>
+            <div
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '24px',
+                    marginBottom: '62px'
+                }}
+            >
+                {/* Левая колонка: Динамика выручки */}
+                <div style={{
+                    flex: '2',
+                    minWidth: '500px',
+                    minHeight: '400px'
+                }}>
+                    <ChartCard
+                        title="Динамика выручки"
+                        subtitle="Выручка по периодам"
+                        loading={loading}
+                        height={350}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={revenueTrend}>
                                 <CartesianGrid strokeDasharray="3 3" />
                                 <XAxis dataKey="period" />
                                 <YAxis tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
-                                <Tooltip formatter={(value: number) => [formatCurrency(value), "Выручка"]} />
+                                <Tooltip
+                                    formatter={(value: number) => [formatCurrency(value), "Выручка"]}
+                                />
                                 <Legend />
                                 <Line
                                     type="monotone"
@@ -253,60 +362,100 @@ const FinanceStatisticsPage: React.FC = () => {
                                     dot={{ fill: "#4caf50", strokeWidth: 2, r: 4 }}
                                     activeDot={{ r: 8 }}
                                 />
-                                <Line
-                                    type="monotone"
-                                    dataKey="count"
-                                    name="Бронирования"
-                                    stroke="#2196f3"
-                                    strokeWidth={2}
-                                    dot={{ fill: "#2196f3", strokeWidth: 2, r: 3 }}
-                                />
                             </LineChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-                <Grid item xs={12} md={4}>
-                    <ChartCard title="Статусы бронирований" subtitle="Распределение по статусам" loading={loading} height={350}>
+                </div>
+
+                {/* Правая колонка: Статусы аренд */}
+                <div style={{
+                    flex: '1',
+                    minWidth: '300px',
+                    minHeight: '400px'
+                }}>
+                    <ChartCard
+                        title="Статусы аренд"
+                        subtitle="Распределение по статусам"
+                        loading={loading}
+                        height={350}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                                 <Pie
                                     data={bookingStatus}
                                     cx="50%"
                                     cy="50%"
-                                    innerRadius={60}
-                                    outerRadius={100}
+                                    innerRadius={30}
+                                    outerRadius={60}
                                     paddingAngle={5}
                                     dataKey="count"
                                     nameKey="statusName"
-                                    label={({ statusName, percentage }) => `${statusName}: ${percentage?.toFixed(0) || 0}%`}
+                                    label={(entry: any) =>
+                                        `${entry.statusName}: ${(entry.percentage || 0).toFixed(0)}%`
+                                    }
                                 >
                                     {bookingStatus.map((_, index) => (
-                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                        <Cell
+                                            key={`cell-${index}`}
+                                            fill={COLORS[index % COLORS.length]}
+                                        />
                                     ))}
                                 </Pie>
                                 <Tooltip />
                             </PieChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-            </Grid>
+                </div>
+            </div>
 
             {/* Charts Row 2 */}
-            <Grid container spacing={3}>
-                <Grid item xs={12} md={6}>
-                    <ChartCard title="Выручка по дням недели" subtitle="Самые прибыльные дни" loading={loading} height={300}>
+            <div
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '24px',
+                    marginBottom: '32px'
+                }}
+            >
+                {/* Левая колонка: Выручка по дням недели */}
+                <div style={{
+                    flex: '1',
+                    minWidth: '400px',
+                    minHeight: '350px'
+                }}>
+                    <ChartCard
+                        title="Выручка по дням недели"
+                        subtitle="Самые прибыльные дни"
+                        loading={loading}
+                        height={300}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={profitableDays} layout="vertical">
                                 <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis type="number" tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
+                                <XAxis
+                                    type="number"
+                                    tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`}
+                                />
                                 <YAxis dataKey="dayName" type="category" width={100} />
-                                <Tooltip formatter={(value: number) => [formatCurrency(value), "Выручка"]} />
-                                <Bar dataKey="revenue" fill="#2196f3" radius={[0, 4, 4, 0]} />
+                                <Tooltip
+                                    formatter={(value: number) => [formatCurrency(value), "Выручка"]}
+                                />
+                                <Bar
+                                    dataKey="revenue"
+                                    fill="#2196f3"
+                                    radius={[0, 4, 4, 0]}
+                                />
                             </BarChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-                <Grid item xs={12} md={6}>
+                </div>
+
+                {/* Правая колонка: Топ коворкингов */}
+                <div style={{
+                    flex: '1',
+                    minWidth: '400px',
+                    minHeight: '350px'
+                }}>
                     <TopList
                         title="Топ-5 коворкингов по выручке"
                         loading={loading}
@@ -318,8 +467,37 @@ const FinanceStatisticsPage: React.FC = () => {
                             image: cw.image,
                         }))}
                     />
-                </Grid>
-            </Grid>
+                </div>
+            </div>
+
+            {/* Monthly Revenue */}
+            {monthlyRevenue.length > 0 && (
+                <div style={{ marginTop: '16px' }}>
+                    <ChartCard
+                        title="Выручка по месяцам"
+                        subtitle="Исторические данные"
+                        loading={loading}
+                        height={300}
+                    >
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={monthlyRevenue}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis dataKey="period" />
+                                <YAxis tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
+                                <Tooltip
+                                    formatter={(value: number) => [formatCurrency(value), "Выручка"]}
+                                />
+                                <Bar
+                                    dataKey="revenue"
+                                    name="Выручка"
+                                    fill="#4caf50"
+                                    radius={[4, 4, 0, 0]}
+                                />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </ChartCard>
+                </div>
+            )}
         </Container>
     )
 }

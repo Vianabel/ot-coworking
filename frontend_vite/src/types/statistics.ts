@@ -184,10 +184,10 @@ export interface TextAnalytics {
 }
 
 export const STATUS_LABELS: Record<string, string> = {
-    pending: "Ожидает",
+    pending_payment: "Ожидает",
     confirmed: "Подтверждено",
     completed: "Завершено",
-    cancelled: "Отменено",
+    refunded: "Отменено",
     rejected: "Отклонено",
 }
 
@@ -207,3 +207,51 @@ export const MONTH_NAMES = [
     "Ноябрь",
     "Декабрь",
 ]
+
+// Типы для запросов
+export interface PeriodDto {
+    startDate?: string
+    endDate?: string
+    period?: "day" | "week" | "month" | "quarter" | "year"
+}
+
+export interface CoworkingStatsDto extends PeriodDto {
+    coworkingId?: number
+    limit?: number
+    sort?: "asc" | "desc"
+}
+
+export interface UserStatsDto extends PeriodDto {
+    limit?: number
+    minBookings?: number
+    detailed?: boolean
+}
+
+export interface FeedbackStatsDto extends PeriodDto {
+    coworkingId?: number
+    limit?: number
+}
+
+export interface TimeOccupancyDto extends PeriodDto {
+    coworkingId?: number
+    asPercentage?: boolean
+    byHour?: boolean
+}
+
+export interface TextAnalyticsDto extends PeriodDto {
+    topWords: number;
+    minWordLength: number;
+    excludeStopWords: boolean;
+}
+
+export interface UserConversionDto extends PeriodDto {
+    conversionWindow: number;
+}
+
+export interface CoworkingRatingDto extends PeriodDto {
+    coworkingId?: number
+    minReviews?: number
+    limit?: number
+    activeOnly?: boolean
+}
+

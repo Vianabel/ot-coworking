@@ -29,6 +29,12 @@ import { ComparePanel } from './components/ComparePanel';
 import FavoritePage from "./pages/Client/FavoritePage";
 import AdminFeedbacksPage from "./pages/Admin/AdminFeedbacksPage";
 import {GoogleSuccessHandler} from "./components/GoogleSuccessHandler";
+import StatisticsMainPage from "./pages/Admin/statistics/StatisticsMainPage";
+import FinanceStatisticsPage from "./pages/Admin/statistics/FinanceStatisticsPage";
+import BookingsStatisticsPage from "./pages/Admin/statistics/BookingsStatisticsPage";
+import UsersStatisticsPage from "./pages/Admin/statistics/UsersStatisticsPage";
+import FeedbackStatisticsPage from "./pages/Admin/statistics/FeedbackStatisticsPage";
+import CoworkingsStatisticsPage from "./pages/Admin/statistics/CoworkingsStatisticsPage";
 
 function App() {
     return (
@@ -53,6 +59,12 @@ function App() {
                             }
                         >
                             <Route index element={<AdminDashboard/>}/>
+                            <Route path="/admin/statistics" element={<StatisticsMainPage />} />
+                            <Route path="/admin/statistics/finance" element={<FinanceStatisticsPage />} />
+                            <Route path="/admin/statistics/bookings" element={<BookingsStatisticsPage />} />
+                            <Route path="/admin/statistics/users" element={<UsersStatisticsPage />} />
+                            <Route path="/admin/statistics/coworkings" element={<CoworkingsStatisticsPage />} />
+                            <Route path="/admin/statistics/feedback" element={<FeedbackStatisticsPage />} />
                             <Route path="/admin/coworkings" element={<AdminCoworkingPage/>}/>
                             <Route path="/admin/coworkings/add" element={<AdminCoworkingForm/>}/>
                             <Route path="/admin/coworkings/edit/:id" element={<AdminCoworkingForm/>}/>

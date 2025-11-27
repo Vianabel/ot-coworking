@@ -1,33 +1,12 @@
+import {
+    CoworkingRatingDto,
+    CoworkingStatsDto,
+    FeedbackStatsDto,
+    PeriodDto,
+    TimeOccupancyDto,
+    UserStatsDto
+} from "types/statistics"
 import api from "./api"
-
-// Типы для запросов
-export interface PeriodDto {
-    startDate?: string
-    endDate?: string
-    period?: "day" | "week" | "month" | "quarter" | "year"
-}
-
-export interface CoworkingStatsDto extends PeriodDto {
-    coworkingId?: number
-    limit?: number
-    sort?: "asc" | "desc"
-}
-
-export interface UserStatsDto extends PeriodDto {
-    limit?: number
-    minBookings?: number
-    detailed?: boolean
-}
-
-export interface FeedbackStatsDto extends PeriodDto {
-    coworkingId?: number
-    limit?: number
-}
-
-export interface TimeOccupancyDto extends PeriodDto {
-    coworkingId?: number
-    asPercentage?: boolean
-}
 
 // Финансовая статистика
 export const fetchRevenueOverview = async (params: PeriodDto) => {
@@ -55,8 +34,8 @@ export const fetchTopCoworkingsByRevenue = async (params: CoworkingStatsDto) => 
     return response.data
 }
 
-export const fetchMonthlyRevenue = async () => {
-    const response = await api.get("/statistics/revenue/monthly")
+export const fetchBookingStatusStats = async (params: PeriodDto) => {
+    const response = await api.get("/statistics/bookings/status-ratio", { params })
     return response.data
 }
 
@@ -70,7 +49,12 @@ export const fetchFinancialSummary = async (params: PeriodDto) => {
     return response.data
 }
 
-// Статистика бронирований
+export const fetchMonthlyRevenue = async () => {
+    const response = await api.get("/statistics/revenue/monthly")
+    return response.data
+}
+
+// Статистика аренд
 export const fetchRentalCount = async (params: PeriodDto) => {
     const response = await api.get("/statistics/rentals/total", { params })
     return response.data
@@ -103,11 +87,6 @@ export const fetchRentalSeasonality = async (params: PeriodDto) => {
 
 export const fetchRentalSummary = async (params: PeriodDto) => {
     const response = await api.get("/statistics/rentals/summary", { params })
-    return response.data
-}
-
-export const fetchBookingStatusStats = async (params: PeriodDto) => {
-    const response = await api.get("/statistics/bookings/status-ratio", { params })
     return response.data
 }
 
@@ -148,9 +127,7 @@ export const fetchCoworkingsByRevenue = async (params: CoworkingStatsDto) => {
     return response.data
 }
 
-export const fetchCoworkingsByRating = async (
-    params: CoworkingStatsDto & { minReviews?: number; activeOnly?: boolean },
-) => {
+export const fetchCoworkingsByRating = async (params: CoworkingRatingDto) => {
     const response = await api.get("/statistics/coworkings/by-rating", { params })
     return response.data
 }

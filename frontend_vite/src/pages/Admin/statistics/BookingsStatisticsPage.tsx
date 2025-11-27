@@ -1,9 +1,9 @@
 "use client"
 
+import { Link } from "react-router-dom";
 import type React from "react"
-import { useState } from "react"
-import { Container, Typography, Box, Grid, Button } from "@mui/material"
-import Link from "next/link"
+import { useState, useEffect } from "react"
+import { Container, Typography, Box, Button } from "@mui/material"
 import ArrowBackIcon from "@mui/icons-material/ArrowBack"
 import EventIcon from "@mui/icons-material/Event"
 import AccessTimeIcon from "@mui/icons-material/AccessTime"
@@ -30,51 +30,30 @@ import {
 import KPICard from "../../../components/statistics/KPICard"
 import ChartCard from "../../../components/statistics/ChartCard"
 import DateRangeFilter from "../../../components/statistics/DateRangeFilter"
+import {
+    fetchRentalCount,
+    fetchCoworkingOccupancy,
+    fetchPeakHours,
+    fetchAverageRentalDuration,
+    fetchRentalStatusBreakdown,
+    fetchRentalSeasonality,
+    fetchRentalSummary,
+} from "../../../api/statistics"
+
+import {PeriodDto} from "types/statistics"
 
 const COLORS = ["#4caf50", "#2196f3", "#ff9800", "#f44336", "#9c27b0", "#00bcd4"]
 
-// Демо-данные
-const DEMO_PEAK_HOURS = [
-    { hour: 9, hourLabel: "9:00", count: 45 },
-    { hour: 10, hourLabel: "10:00", count: 78 },
-    { hour: 11, hourLabel: "11:00", count: 92 },
-    { hour: 12, hourLabel: "12:00", count: 65 },
-    { hour: 13, hourLabel: "13:00", count: 54 },
-    { hour: 14, hourLabel: "14:00", count: 87 },
-    { hour: 15, hourLabel: "15:00", count: 95 },
-    { hour: 16, hourLabel: "16:00", count: 82 },
-    { hour: 17, hourLabel: "17:00", count: 68 },
-    { hour: 18, hourLabel: "18:00", count: 42 },
-]
-
-const DEMO_STATUS_BREAKDOWN = {
-    total: 375,
-    breakdown: [
-        { status: "completed", statusName: "Завершено", count: 245, percentage: 65.3 },
-        { status: "pending", statusName: "Ожидает", count: 78, percentage: 20.8 },
-        { status: "cancelled", statusName: "Отменено", count: 52, percentage: 13.9 },
-    ],
-}
-
-const DEMO_SEASONALITY = [
-    { month: 1, monthName: "Январь", bookings: 120 },
-    { month: 2, monthName: "Февраль", bookings: 145 },
-    { month: 3, monthName: "Март", bookings: 178 },
-    { month: 4, monthName: "Апрель", bookings: 198 },
-    { month: 5, monthName: "Май", bookings: 212 },
-    { month: 6, monthName: "Июнь", bookings: 189 },
-]
-
-const DEMO_OCCUPANCY = [
-    { coworkingName: "Коворкинг Центр", occupancyRate: 85 },
-    { coworkingName: "WorkSpace Pro", occupancyRate: 72 },
-    { coworkingName: "Creative Hub", occupancyRate: 68 },
-    { coworkingName: "Business Loft", occupancyRate: 61 },
-    { coworkingName: "Open Office", occupancyRate: 54 },
-]
-
 const BookingsStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(false)
+
+    // Состояния для данных
+    const [rentalCount, setRentalCount] = useState<any>(null)
+    const [occupancy, setOccupancy] = useState<any[]>([])
+    const [peakHours, setPeakHours] = useState<any[]>([])
+    const [duration, setDuration] = useState<any>(null)
+    const [statusBreakdown, setStatusBreakdown] = useState<any>(null)
+    const [seasonality, setSeasonality] = useState<any[]>([])
 
     // Фильтры
     const [startDate, setStartDate] = useState(() => {
@@ -85,17 +64,83 @@ const BookingsStatisticsPage: React.FC = () => {
     const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0])
     const [period, setPeriod] = useState("month")
 
-    // Данные с демо-значениями
-    const [rentalCount] = useState<any>({ total: 375 })
-    const [occupancy] = useState<any[]>(DEMO_OCCUPANCY)
-    const [peakHours] = useState<any[]>(DEMO_PEAK_HOURS)
-    const [duration] = useState<any>({ averageMinutes: 185, averageHours: 3.08 })
-    const [statusBreakdown] = useState<any>(DEMO_STATUS_BREAKDOWN)
-    const [seasonality] = useState<any[]>(DEMO_SEASONALITY)
+    // Функция загрузки данных
+    const loadData = async () => {
+        setLoading(true)
+        try {
+            const params: PeriodDto = {
+                startDate,
+                endDate,
+                period: period as "day" | "week" | "month" | "quarter"
+            }
+
+            // Параллельная загрузка всех данных
+            const [
+                rentalCountData,
+                occupancyData,
+                peakHoursData,
+                durationData,
+                statusBreakdownData,
+                seasonalityData
+            ] = await Promise.all([
+                fetchRentalCount(params),
+                fetchCoworkingOccupancy(params),
+                fetchPeakHours({ ...params, byHour: true }),
+                fetchAverageRentalDuration(params),
+                fetchRentalStatusBreakdown(params),
+                fetchRentalSeasonality(params)
+            ])
+
+            // Обновление состояний
+            setRentalCount(rentalCountData)
+            setOccupancy(occupancyData)
+            setPeakHours(transformPeakHoursData(peakHoursData))
+            setDuration(durationData)
+            setStatusBreakdown(statusBreakdownData)
+            setSeasonality(transformSeasonalityData(seasonalityData))
+
+        } catch (error) {
+            console.error("Ошибка загрузки данных:", error)
+            // Можно добавить уведомление об ошибке
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    // Преобразование данных пиковых часов
+    const transformPeakHoursData = (data: any[]) => {
+        return data.map((item, index) => ({
+            ...item,
+            hour: index + 1,
+            hourLabel: item.timeSlot,
+            count: item.count
+        })).slice(0, 10) // Берем топ-10 часов
+    }
+
+    // Преобразование данных сезонности
+    const transformSeasonalityData = (data: any) => {
+        const monthNames = [
+            "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+            "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
+        ]
+
+        if (data.monthly) {
+            return data.monthly.map((item: any) => ({
+                month: item.month,
+                monthName: monthNames[new Date(item.month + '-01').getMonth()] || item.month,
+                bookings: item.count
+            }))
+        }
+        return []
+    }
+
+    // Загрузка данных при монтировании
+    useEffect(() => {
+        loadData()
+    }, [])
 
     const handleApplyFilter = () => {
-        setLoading(true)
-        setTimeout(() => setLoading(false), 500)
+        loadData()
     }
 
     const handleResetFilter = () => {
@@ -104,10 +149,13 @@ const BookingsStatisticsPage: React.FC = () => {
         setStartDate(d.toISOString().split("T")[0])
         setEndDate(new Date().toISOString().split("T")[0])
         setPeriod("month")
+        // Данные перезагрузятся автоматически из-за изменений состояний
     }
 
     // Создаем данные для тепловой карты
     const generateHeatMapData = () => {
+        if (!peakHours.length) return []
+
         const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
         const hours = Array.from({ length: 12 }, (_, i) => i + 8)
         const data: any[] = []
@@ -128,16 +176,38 @@ const BookingsStatisticsPage: React.FC = () => {
         return data
     }
 
+    // Расчет средней загрузки
+    const calculateAverageOccupancy = () => {
+        if (!occupancy.length) return 0
+        return occupancy.reduce((sum, o) => sum + (o.occupancyRate || 0), 0) / occupancy.length
+    }
+
+    // Находим пиковый час
+    const getPeakHourInfo = () => {
+        if (!peakHours.length) return { hour: "N/A", count: 0 }
+        const peak = peakHours.reduce((max, p) => p.count > max.count ? p : max, peakHours[0])
+        return {
+            hour: `${peak.hourLabel}`,
+            count: peak.count
+        }
+    }
+
+    const peakHourInfo = getPeakHourInfo()
+
     return (
         <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
             <Box sx={{ mb: 3 }}>
-                <Link href="/" passHref>
-                    <Button startIcon={<ArrowBackIcon />} variant="outlined" sx={{ mb: 2 }}>
+                <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
+                    <Button
+                        startIcon={<ArrowBackIcon />}
+                        variant="outlined"
+                        sx={{ mb: 2 }}
+                    >
                         Назад
                     </Button>
                 </Link>
                 <Typography variant="h4" fontWeight={700}>
-                    📅 Статистика бронирований
+                    📅 Статистика аренд
                 </Typography>
             </Box>
 
@@ -153,17 +223,28 @@ const BookingsStatisticsPage: React.FC = () => {
             />
 
             {/* KPI Cards */}
-            <Grid container spacing={3} sx={{ mb: 4 }}>
-                <Grid item xs={12} sm={6} md={3}>
+            <div
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '16px',
+                    justifyContent: 'space-between',
+                    marginBottom: '62px'
+                }}
+            >
+                {/* Всего аренд */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
-                        title="Всего бронирований"
+                        title="Всего аренд"
                         value={rentalCount?.total || 0}
                         icon={<EventIcon />}
                         color="#2196f3"
                         loading={loading}
                     />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                </div>
+
+                {/* Средняя длительность */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Средняя длительность"
                         value={`${duration?.averageHours?.toFixed(1) || 0} ч`}
@@ -172,37 +253,49 @@ const BookingsStatisticsPage: React.FC = () => {
                         color="#4caf50"
                         loading={loading}
                     />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                </div>
+
+                {/* Средняя загрузка */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Средняя загрузка"
-                        value={`${(occupancy.reduce((sum, o) => sum + (o.occupancyRate || 0), 0) / Math.max(occupancy.length, 1)).toFixed(1)}%`}
+                        value={`${calculateAverageOccupancy().toFixed(1)}%`}
                         icon={<HotelIcon />}
                         color="#ff9800"
                         loading={loading}
                     />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                </div>
+
+                {/* Пиковый час */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Пиковый час"
-                        value={
-                            peakHours.length > 0
-                                ? `${peakHours.reduce((max, p) => (p.count > max.count ? p : max), peakHours[0])?.hour}:00`
-                                : "N/A"
-                        }
-                        subtitle={`${peakHours.reduce((max, p) => (p.count > max.count ? p : max), peakHours[0])?.count || 0} бронирований`}
+                        value={peakHourInfo.hour}
+                        subtitle={`${peakHourInfo.count} аренд`}
                         icon={<TimelineIcon />}
                         color="#9c27b0"
                         loading={loading}
                     />
-                </Grid>
-            </Grid>
+                </div>
+            </div>
 
             {/* Charts Row 1 */}
-            <Grid container spacing={3} sx={{ mb: 4 }}>
-                <Grid item xs={12} md={8}>
+            <div
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '24px',
+                    marginBottom: '62px'
+                }}
+            >
+                {/* Левая часть: Пиковые часы аренд */}
+                <div style={{
+                    flex: '2',
+                    minWidth: '500px',
+                    minHeight: '400px'
+                }}>
                     <ChartCard
-                        title="Пиковые часы бронирований"
+                        title="Пиковые часы аренд"
                         subtitle="Распределение по времени суток"
                         loading={loading}
                         height={350}
@@ -214,43 +307,78 @@ const BookingsStatisticsPage: React.FC = () => {
                                 <YAxis />
                                 <Tooltip />
                                 <Legend />
-                                <Bar dataKey="count" name="Бронирования" fill="#2196f3" radius={[4, 4, 0, 0]} />
+                                <Bar
+                                    dataKey="count"
+                                    name="Аренды"
+                                    fill="#2196f3"
+                                    radius={[4, 4, 0, 0]}
+                                />
                             </BarChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-                <Grid item xs={12} md={4}>
-                    <ChartCard title="Статусы бронирований" subtitle="Распределение" loading={loading} height={350}>
+                </div>
+
+                {/* Правая часть: Статусы аренд */}
+                <div style={{
+                    flex: '1',
+                    minWidth: '300px',
+                    minHeight: '400px'
+                }}>
+                    <ChartCard
+                        title="Статусы аренд"
+                        subtitle="Распределение"
+                        loading={loading}
+                        height={350}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                                 <Pie
                                     data={statusBreakdown?.breakdown || []}
                                     cx="50%"
                                     cy="50%"
-                                    innerRadius={50}
-                                    outerRadius={90}
+                                    innerRadius={25}
+                                    outerRadius={45}
                                     paddingAngle={5}
                                     dataKey="count"
                                     nameKey="statusName"
-                                    label={({ statusName, percentage }) => `${statusName}: ${percentage?.toFixed(0)}%`}
+                                    label={(entry: any) =>
+                                        `${entry.statusName}: ${(
+                                            (entry.count / (statusBreakdown?.total || 1)) * 100
+                                        ).toFixed(0)}%`
+                                    }
                                 >
                                     {(statusBreakdown?.breakdown || []).map((_: any, index: number) => (
-                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                        <Cell
+                                            key={`cell-${index}`}
+                                            fill={COLORS[index % COLORS.length]}
+                                        />
                                     ))}
                                 </Pie>
                                 <Tooltip />
                             </PieChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-            </Grid>
+                </div>
+            </div>
 
             {/* Charts Row 2 */}
-            <Grid container spacing={3} sx={{ mb: 4 }}>
-                <Grid item xs={12} md={6}>
+            <div
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '24px',
+                    marginBottom: '62px'
+                }}
+            >
+                {/* Левая колонка: Сезонность аренд */}
+                <div style={{
+                    flex: '1',
+                    minWidth: '400px',
+                    minHeight: '350px'
+                }}>
                     <ChartCard
-                        title="Сезонность бронирований"
-                        subtitle="Количество бронирований по месяцам"
+                        title="Сезонность аренд"
+                        subtitle="Количество аренд по месяцам"
                         loading={loading}
                         height={300}
                     >
@@ -264,7 +392,7 @@ const BookingsStatisticsPage: React.FC = () => {
                                 <Area
                                     type="monotone"
                                     dataKey="bookings"
-                                    name="Бронирования"
+                                    name="Аренды"
                                     stroke="#4caf50"
                                     fill="#4caf5050"
                                     strokeWidth={2}
@@ -272,50 +400,90 @@ const BookingsStatisticsPage: React.FC = () => {
                             </AreaChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-                <Grid item xs={12} md={6}>
-                    <ChartCard title="Загрузка коворкингов" subtitle="Процент заполненности" loading={loading} height={300}>
+                </div>
+
+                {/* Правая колонка: Загрузка коворкингов */}
+                <div style={{
+                    flex: '1',
+                    minWidth: '400px',
+                    minHeight: '350px'
+                }}>
+                    <ChartCard
+                        title="Загрузка коворкингов"
+                        subtitle="Процент заполненности"
+                        loading={loading}
+                        height={300}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={occupancy.slice(0, 10)} layout="vertical">
                                 <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis type="number" domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
-                                <YAxis dataKey="coworkingName" type="category" width={120} />
-                                <Tooltip formatter={(value: number) => [`${value.toFixed(1)}%`, "Загрузка"]} />
-                                <Bar dataKey="occupancyRate" fill="#ff9800" radius={[0, 4, 4, 0]} />
+                                <XAxis
+                                    type="number"
+                                    domain={[0, 100]}
+                                    tickFormatter={(v) => `${v}%`}
+                                />
+                                <YAxis
+                                    dataKey="coworkingName"
+                                    type="category"
+                                    width={120}
+                                />
+                                <Tooltip
+                                    formatter={(value: number) => [
+                                        `${value.toFixed(1)}%`,
+                                        "Загрузка",
+                                    ]}
+                                />
+                                <Bar
+                                    dataKey="occupancyRate"
+                                    fill="#ff9800"
+                                    radius={[0, 4, 4, 0]}
+                                />
                             </BarChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-            </Grid>
+                </div>
+            </div>
 
             {/* Heat Map */}
-            <Grid container spacing={3}>
-                <Grid item xs={12}>
-                    <ChartCard
-                        title="Тепловая карта загрузки"
-                        subtitle="Активность по дням недели и часам"
-                        loading={loading}
-                        height={400}
-                    >
-                        <ResponsiveContainer width="100%" height="100%">
-                            <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 60 }}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="hourIndex" type="number" domain={[8, 20]} tickFormatter={(v) => `${v}:00`} name="Час" />
-                                <YAxis
-                                    dataKey="dayIndex"
-                                    type="number"
-                                    domain={[0, 6]}
-                                    tickFormatter={(v) => ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][v] || ""}
-                                    name="День"
-                                />
-                                <ZAxis dataKey="value" range={[50, 400]} name="Загрузка" />
-                                <Tooltip formatter={(value: number) => [`${value.toFixed(0)} бронирований`]} />
-                                <Scatter data={generateHeatMapData()} fill="#2196f3" fillOpacity={0.6} />
-                            </ScatterChart>
-                        </ResponsiveContainer>
-                    </ChartCard>
-                </Grid>
-            </Grid>
+            <div style={{ marginTop: '16px' }}>
+                <ChartCard
+                    title="Тепловая карта загрузки"
+                    subtitle="Активность по дням недели и часам"
+                    loading={loading}
+                    height={400}
+                >
+                    <ResponsiveContainer width="100%" height="100%">
+                        <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 60 }}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis
+                                dataKey="hourIndex"
+                                type="number"
+                                domain={[8, 20]}
+                                tickFormatter={(v) => `${v}:00`}
+                                name="Час"
+                            />
+                            <YAxis
+                                dataKey="dayIndex"
+                                type="number"
+                                domain={[0, 6]}
+                                tickFormatter={(v) =>
+                                    ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][v] || ""
+                                }
+                                name="День"
+                            />
+                            <ZAxis dataKey="value" range={[50, 400]} name="Загрузка" />
+                            <Tooltip
+                                formatter={(value: number) => [`${value.toFixed(0)} аренд`]}
+                            />
+                            <Scatter
+                                data={generateHeatMapData()}
+                                fill="#2196f3"
+                                fillOpacity={0.6}
+                            />
+                        </ScatterChart>
+                    </ResponsiveContainer>
+                </ChartCard>
+            </div>
         </Container>
     )
 }

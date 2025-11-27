@@ -1,9 +1,9 @@
 "use client"
 
+import { Link } from "react-router-dom";
 import type React from "react"
-import { useState } from "react"
-import { Container, Typography, Box, Grid, Button, Chip } from "@mui/material"
-import Link from "next/link"
+import { useState, useEffect } from "react"
+import { Container, Typography, Box, Button, Chip } from "@mui/material"
 import ArrowBackIcon from "@mui/icons-material/ArrowBack"
 import StarIcon from "@mui/icons-material/Star"
 import RateReviewIcon from "@mui/icons-material/RateReview"
@@ -28,50 +28,30 @@ import KPICard from "../../../components/statistics/KPICard"
 import ChartCard from "../../../components/statistics/ChartCard"
 import DateRangeFilter from "../../../components/statistics/DateRangeFilter"
 import TopList from "../../../components/statistics/TopList"
+import {
+    fetchAverageRating,
+    fetchRatingTrend,
+    fetchRatingDistribution,
+    fetchReviewsByCoworking,
+    fetchTextAnalytics,
+    fetchFeedbackSummary,
+} from "../../../api/statistics"
+
+import {FeedbackStatsDto, TextAnalyticsDto} from "types/statistics"
+
 
 const RATING_COLORS = ["#f44336", "#ff9800", "#ffeb3b", "#8bc34a", "#4caf50"]
 
-// Демо данные
-const DEMO_RATING_TREND = [
-    { period: "Янв", avgRating: 4.2, count: 45 },
-    { period: "Фев", avgRating: 4.3, count: 52 },
-    { period: "Мар", avgRating: 4.4, count: 61 },
-    { period: "Апр", avgRating: 4.5, count: 68 },
-    { period: "Май", avgRating: 4.6, count: 75 },
-    { period: "Июн", avgRating: 4.5, count: 70 },
-]
-
-const DEMO_DISTRIBUTION = [
-    { rating: 1, ratingLabel: "1 ⭐", count: 8, percentage: 2.2 },
-    { rating: 2, ratingLabel: "2 ⭐", count: 15, percentage: 4.0 },
-    { rating: 3, ratingLabel: "3 ⭐", count: 42, percentage: 11.4 },
-    { rating: 4, ratingLabel: "4 ⭐", count: 125, percentage: 33.8 },
-    { rating: 5, ratingLabel: "5 ⭐", count: 180, percentage: 48.6 },
-]
-
-const DEMO_REVIEWS_BY_COWORKING = [
-    { id: 1, name: "Коворкинг Центр", count: 89, avgRating: 4.8 },
-    { id: 2, name: "WorkSpace Pro", count: 72, avgRating: 4.6 },
-    { id: 3, name: "Creative Hub", count: 65, avgRating: 4.5 },
-    { id: 4, name: "Business Loft", count: 54, avgRating: 4.3 },
-    { id: 5, name: "Open Office", count: 48, avgRating: 4.2 },
-]
-
-const DEMO_TOP_WORDS = [
-    { word: "удобно", count: 145 },
-    { word: "чисто", count: 128 },
-    { word: "быстро", count: 112 },
-    { word: "уютно", count: 98 },
-    { word: "тихо", count: 87 },
-    { word: "хорошо", count: 82 },
-    { word: "комфортно", count: 76 },
-    { word: "рекомендую", count: 71 },
-    { word: "отлично", count: 65 },
-    { word: "приятно", count: 58 },
-]
-
 const FeedbackStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(false)
+
+    // Состояния для данных
+    const [averageRating, setAverageRating] = useState<any>(null)
+    const [ratingTrend, setRatingTrend] = useState<any[]>([])
+    const [distribution, setDistribution] = useState<any[]>([])
+    const [reviewsByCoworking, setReviewsByCoworking] = useState<any[]>([])
+    const [textAnalytics, setTextAnalytics] = useState<any>(null)
+    const [summary, setSummary] = useState<any>(null)
 
     const [startDate, setStartDate] = useState(() => {
         const d = new Date()
@@ -81,16 +61,96 @@ const FeedbackStatisticsPage: React.FC = () => {
     const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0])
     const [period, setPeriod] = useState("month")
 
-    const averageRating = { average: 4.45, count: 370 }
-    const ratingTrend = DEMO_RATING_TREND
-    const distribution = DEMO_DISTRIBUTION
-    const reviewsByCoworking = DEMO_REVIEWS_BY_COWORKING
-    const textAnalytics = { topWords: DEMO_TOP_WORDS, sentiment: { positive: 72, neutral: 21, negative: 7 } }
-    const summary = { totalReviews: 370, averageRating: 4.45 }
+    // Функция загрузки данных
+    const loadData = async () => {
+        setLoading(true)
+        try {
+            const params: FeedbackStatsDto = {
+                startDate,
+                endDate,
+                period: period as "day" | "week" | "month" | "quarter"
+            }
+
+            const textAnalyticsParams: TextAnalyticsDto = {
+                ...params,
+                topWords: 20,
+                minWordLength: 3,
+                excludeStopWords: true
+            }
+
+            // Параллельная загрузка всех данных
+            const [
+                averageRatingData,
+                ratingTrendData,
+                distributionData,
+                reviewsByCoworkingData,
+                textAnalyticsData,
+                summaryData
+            ] = await Promise.all([
+                fetchAverageRating(params),
+                fetchRatingTrend(params),
+                fetchRatingDistribution(params),
+                fetchReviewsByCoworking(params),
+                fetchTextAnalytics(textAnalyticsParams),
+                fetchFeedbackSummary(params)
+            ])
+
+            // Обновление состояний
+            setAverageRating(averageRatingData)
+            setRatingTrend(transformRatingTrendData(ratingTrendData))
+            setDistribution(transformDistributionData(distributionData))
+            setReviewsByCoworking(reviewsByCoworkingData)
+            setTextAnalytics(textAnalyticsData)
+            setSummary(summaryData)
+
+        } catch (error) {
+            console.error("Ошибка загрузки данных:", error)
+            // Можно добавить уведомление об ошибке
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    // Преобразование данных тренда рейтинга
+    const transformRatingTrendData = (data: any[]) => {
+        return data.map((item: any) => ({
+            period: formatPeriod(item.period),
+            avgRating: item.average,
+            count: item.total || item.count || 0
+        }))
+    }
+
+    // Форматирование периода для отображения
+    const formatPeriod = (period: string) => {
+        if (period.includes('-W')) {
+            // Формат недели: 2024-W12 -> W12
+            return `W${period.split('-W')[1]}`
+        } else if (period.includes('-')) {
+            // Формат месяца: 2024-03 -> Мар
+            const [year, month] = period.split('-')
+            const monthNames = ["Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек"]
+            return monthNames[parseInt(month) - 1] || month
+        }
+        return period
+    }
+
+    // Преобразование данных распределения оценок
+    const transformDistributionData = (data: any[]) => {
+        return data.map((item: any) => ({
+            rating: item.rating,
+            ratingLabel: `${item.rating} ⭐`,
+            count: item.count,
+            percentage: item.percentage
+        }))
+    }
+
+    // Загрузка данных при монтировании
+    useEffect(() => {
+        loadData()
+    }, [])
 
     const handleApplyFilter = () => {
-        setLoading(true)
-        setTimeout(() => setLoading(false), 500)
+        loadData()
     }
 
     const handleResetFilter = () => {
@@ -101,17 +161,62 @@ const FeedbackStatisticsPage: React.FC = () => {
         setPeriod("month")
     }
 
-    const sentimentData = [
-        { name: "Позитивные", value: textAnalytics.sentiment.positive, color: "#4caf50" },
-        { name: "Нейтральные", value: textAnalytics.sentiment.neutral, color: "#ff9800" },
-        { name: "Негативные", value: textAnalytics.sentiment.negative, color: "#f44336" },
-    ]
+    // Расчет данных для тональности отзывов
+    const getSentimentData = () => {
+        if (!textAnalytics?.ratingAnalysis) {
+            return [
+                { name: "Позитивные", value: 0, color: "#4caf50" },
+                { name: "Нейтральные", value: 0, color: "#ff9800" },
+                { name: "Негативные", value: 0, color: "#f44336" },
+            ]
+        }
+
+        const ratingAnalysis = textAnalytics.ratingAnalysis
+        let positive = 0
+        let neutral = 0
+        let negative = 0
+
+        ratingAnalysis.forEach((analysis: any) => {
+            if (analysis.rating >= 4) {
+                positive += analysis.count
+            } else if (analysis.rating === 3) {
+                neutral += analysis.count
+            } else {
+                negative += analysis.count
+            }
+        })
+
+        const total = positive + neutral + negative
+        return [
+            {
+                name: "Позитивные",
+                value: total > 0 ? Math.round((positive / total) * 100) : 0,
+                color: "#4caf50"
+            },
+            {
+                name: "Нейтральные",
+                value: total > 0 ? Math.round((neutral / total) * 100) : 0,
+                color: "#ff9800"
+            },
+            {
+                name: "Негативные",
+                value: total > 0 ? Math.round((negative / total) * 100) : 0,
+                color: "#f44336"
+            },
+        ]
+    }
+
+    const sentimentData = getSentimentData()
 
     return (
         <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
             <Box sx={{ mb: 3 }}>
-                <Link href="/" passHref>
-                    <Button startIcon={<ArrowBackIcon />} variant="outlined" sx={{ mb: 2 }}>
+                <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
+                    <Button
+                        startIcon={<ArrowBackIcon />}
+                        variant="outlined"
+                        sx={{ mb: 2 }}
+                    >
                         Назад
                     </Button>
                 </Link>
@@ -131,50 +236,85 @@ const FeedbackStatisticsPage: React.FC = () => {
                 onReset={handleResetFilter}
             />
 
-            <Grid container spacing={3} sx={{ mb: 4 }}>
-                <Grid item xs={12} sm={6} md={3}>
+            {/* KPI Cards */}
+            <div
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '16px',
+                    justifyContent: 'space-between',
+                    marginBottom: '62px'
+                }}
+            >
+                {/* Средний рейтинг */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Средний рейтинг"
-                        value={`${averageRating.average.toFixed(2)} ⭐`}
+                        value={`${averageRating?.averageRating?.toFixed(2) || '0.00'} ⭐`}
+                        subtitle={`${averageRating?.totalReviews || 0} отзывов`}
                         icon={<StarIcon />}
                         color="#ff9800"
                         loading={loading}
                     />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                </div>
+
+                {/* Всего отзывов */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Всего отзывов"
-                        value={summary.totalReviews}
+                        value={averageRating?.totalReviews || 0}
                         icon={<RateReviewIcon />}
                         color="#2196f3"
                         loading={loading}
                     />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                </div>
+
+                {/* Позитивных */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Позитивных"
-                        value={`${textAnalytics.sentiment.positive}%`}
+                        value={`${sentimentData[0]?.value || 0}%`}
                         subtitle="из всех отзывов"
                         icon={<TrendingUpIcon />}
                         color="#4caf50"
                         loading={loading}
                     />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                </div>
+
+                {/* Уникальных слов */}
+                <div style={{ flex: '1', minWidth: '200px' }}>
                     <KPICard
                         title="Уникальных слов"
-                        value={textAnalytics.topWords.length}
+                        value={textAnalytics?.uniqueWords || 0}
                         subtitle="в анализе"
                         icon={<TextFieldsIcon />}
                         color="#9c27b0"
                         loading={loading}
                     />
-                </Grid>
-            </Grid>
+                </div>
+            </div>
 
-            <Grid container spacing={3} sx={{ mb: 4 }}>
-                <Grid item xs={12} md={8}>
-                    <ChartCard title="Динамика рейтинга" subtitle="Средний рейтинг по периодам" loading={loading} height={350}>
+            {/* Charts Row 1 */}
+            <div
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '24px',
+                    marginBottom: '62px'
+                }}
+            >
+                {/* Левая колонка: Динамика рейтинга */}
+                <div style={{
+                    flex: '2',
+                    minWidth: '500px',
+                    minHeight: '400px'
+                }}>
+                    <ChartCard
+                        title="Динамика рейтинга"
+                        subtitle="Средний рейтинг по периодам"
+                        loading={loading}
+                        height={350}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={ratingTrend}>
                                 <CartesianGrid strokeDasharray="3 3" />
@@ -202,9 +342,20 @@ const FeedbackStatisticsPage: React.FC = () => {
                             </LineChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-                <Grid item xs={12} md={4}>
-                    <ChartCard title="Распределение оценок" subtitle="По рейтингу" loading={loading} height={350}>
+                </div>
+
+                {/* Правая колонка: Распределение оценок */}
+                <div style={{
+                    flex: '1',
+                    minWidth: '300px',
+                    minHeight: '400px'
+                }}>
+                    <ChartCard
+                        title="Распределение оценок"
+                        subtitle="По рейтингу"
+                        loading={loading}
+                        height={350}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                                 <Pie
@@ -216,22 +367,45 @@ const FeedbackStatisticsPage: React.FC = () => {
                                     paddingAngle={5}
                                     dataKey="count"
                                     nameKey="ratingLabel"
-                                    label={({ ratingLabel, percentage }) => `${ratingLabel}: ${percentage?.toFixed(0)}%`}
+                                    label={(entry: any) =>
+                                        `${entry.ratingLabel}: ${entry.percentage?.toFixed(0) || 0}%`
+                                    }
                                 >
                                     {distribution.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={RATING_COLORS[entry.rating - 1] || "#9e9e9e"} />
+                                        <Cell
+                                            key={`cell-${index}`}
+                                            fill={RATING_COLORS[entry.rating - 1] || "#9e9e9e"}
+                                        />
                                     ))}
                                 </Pie>
                                 <Tooltip />
                             </PieChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-            </Grid>
+                </div>
+            </div>
 
-            <Grid container spacing={3} sx={{ mb: 4 }}>
-                <Grid item xs={12} md={6}>
-                    <ChartCard title="Распределение по оценкам" subtitle="Количество отзывов" loading={loading} height={300}>
+            {/* Charts Row 2 */}
+            <div
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '24px',
+                    marginBottom: '62px'
+                }}
+            >
+                {/* Левая колонка: Распределение по оценкам */}
+                <div style={{
+                    flex: '1',
+                    minWidth: '400px',
+                    minHeight: '350px'
+                }}>
+                    <ChartCard
+                        title="Распределение по оценкам"
+                        subtitle="Количество отзывов"
+                        loading={loading}
+                        height={300}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={distribution}>
                                 <CartesianGrid strokeDasharray="3 3" />
@@ -240,15 +414,29 @@ const FeedbackStatisticsPage: React.FC = () => {
                                 <Tooltip />
                                 <Bar dataKey="count" name="Отзывов">
                                     {distribution.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={RATING_COLORS[entry.rating - 1] || "#9e9e9e"} />
+                                        <Cell
+                                            key={`cell-${index}`}
+                                            fill={RATING_COLORS[entry.rating - 1] || "#9e9e9e"}
+                                        />
                                     ))}
                                 </Bar>
                             </BarChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-                <Grid item xs={12} md={6}>
-                    <ChartCard title="Тональность отзывов" subtitle="Анализ настроения" loading={loading} height={300}>
+                </div>
+
+                {/* Правая колонка: Тональность отзывов */}
+                <div style={{
+                    flex: '1',
+                    minWidth: '400px',
+                    minHeight: '350px'
+                }}>
+                    <ChartCard
+                        title="Тональность отзывов"
+                        subtitle="Анализ настроения"
+                        loading={loading}
+                        height={300}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                                 <Pie
@@ -259,7 +447,7 @@ const FeedbackStatisticsPage: React.FC = () => {
                                     paddingAngle={5}
                                     dataKey="value"
                                     nameKey="name"
-                                    label={({ name, value }) => `${name}: ${value}%`}
+                                    label={(entry: any) => `${entry.name}: ${entry.value}%`}
                                 >
                                     {sentimentData.map((entry, index) => (
                                         <Cell key={`cell-${index}`} fill={entry.color} />
@@ -270,27 +458,52 @@ const FeedbackStatisticsPage: React.FC = () => {
                             </PieChart>
                         </ResponsiveContainer>
                     </ChartCard>
-                </Grid>
-            </Grid>
+                </div>
+            </div>
 
-            <Grid container spacing={3}>
-                <Grid item xs={12} md={6}>
+            {/* Bottom Row */}
+            <div
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '24px'
+                }}
+            >
+                {/* Левая колонка: Топ коворкингов по отзывам */}
+                <div style={{
+                    flex: '1',
+                    minWidth: '400px',
+                    minHeight: '400px',
+                    marginBottom: '62px'
+                }}>
                     <TopList
                         title="Топ коворкингов по отзывам"
                         loading={loading}
                         items={reviewsByCoworking.map((cw, index) => ({
                             rank: index + 1,
                             name: cw.name,
-                            value: cw.count,
-                            subtitle: `⭐ ${cw.avgRating.toFixed(1)}`,
+                            value: cw.totalReviews,
+                            subtitle: `⭐ ${cw.averageRating?.toFixed(1) || '0.0'}`,
                         }))}
                         valueLabel="отзывов"
                     />
-                </Grid>
-                <Grid item xs={12} md={6}>
-                    <ChartCard title="Частые слова в отзывах" subtitle="Топ слов" loading={loading} height={350}>
+                </div>
+
+                {/* Правая колонка: Частые слова в отзывах */}
+                <div style={{
+                    flex: '1',
+                    minWidth: '400px',
+                    minHeight: '400px',
+                    marginBottom: '62px'
+                }}>
+                    <ChartCard
+                        title="Частые слова в отзывах"
+                        subtitle="Топ слов"
+                        loading={loading}
+                        height={350}
+                    >
                         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, p: 2 }}>
-                            {textAnalytics.topWords.map((word: any, index: number) => (
+                            {textAnalytics?.topWords?.map((word: any, index: number) => (
                                 <Chip
                                     key={index}
                                     label={`${word.word} (${word.count})`}
@@ -301,11 +514,15 @@ const FeedbackStatisticsPage: React.FC = () => {
                                         fontWeight: index < 5 ? 600 : 400,
                                     }}
                                 />
-                            ))}
+                            )) || (
+                                <Typography variant="body2" color="text.secondary">
+                                    Нет данных о словах
+                                </Typography>
+                            )}
                         </Box>
                     </ChartCard>
-                </Grid>
-            </Grid>
+                </div>
+            </div>
         </Container>
     )
 }

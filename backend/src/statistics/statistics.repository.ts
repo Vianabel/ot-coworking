@@ -17,6 +17,8 @@ import {
 export class StatisticsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  // ==================== REVENUE ====================
+
   async getRevenueOverview(dto: PeriodDto) {
     const whereCondition = this.buildDateCondition(dto);
 
@@ -45,7 +47,7 @@ export class StatisticsRepository {
       orderBy: { createdAt: 'asc' },
     });
 
-    return this.groupPaymentsByPeriod(payments, <string>dto.period);
+    return this.groupPaymentsByPeriod(payments, dto.period || 'month');
   }
 
   async getAverageTicket(dto: PeriodDto) {
@@ -118,7 +120,7 @@ export class StatisticsRepository {
       take: dto.limit || 10,
     });
 
-    const result = coworkings.map((cw) => {
+    return coworkings.map((cw) => {
       const sum = cw.RentalRecords.flatMap((r) => r.Payment ?? []).reduce(
         (acc, p) => acc + (p?.amount ?? 0),
         0,
@@ -129,12 +131,10 @@ export class StatisticsRepository {
         paymentsSum: sum,
       };
     });
-
-    return result;
   }
 
   async getBookingStatusStats(dto: PeriodDto) {
-    const whereCondition = this.buildDateCondition(dto);
+    const whereCondition = this.buildDateCondition(dto, 'date_of_rent');
 
     const statusStats = await this.prisma.rentalRecord.groupBy({
       by: ['status'],
@@ -161,7 +161,7 @@ export class StatisticsRepository {
   }
 
   async getBookingConversion(dto: PeriodDto) {
-    const whereCondition = this.buildDateCondition(dto);
+    const whereCondition = this.buildDateCondition(dto, 'date_of_rent');
 
     const [totalBookings, completedBookings] = await Promise.all([
       this.prisma.rentalRecord.count({
@@ -182,6 +182,8 @@ export class StatisticsRepository {
         totalBookings > 0 ? (completedBookings / totalBookings) * 100 : 0,
     };
   }
+
+  // ==================== RENTALS ====================
 
   async getRentalCount(dto: PeriodDto) {
     const whereCondition = this.buildDateCondition(dto, 'date_of_rent');
@@ -301,18 +303,21 @@ export class StatisticsRepository {
     return this.analyzeSeasonality(rentals);
   }
 
+  // ==================== USERS ====================
+
   async getNewUsers(dto: UserStatsDto) {
     const whereCondition = this.buildDateCondition(dto, 'createdAt');
 
-    const [total, dailyStats] = await Promise.all([
+    const [total, dailyStats, growth] = await Promise.all([
       this.prisma.user.count({ where: whereCondition }),
       this.getNewUsersDailyStats(dto),
+      this.calculateUserGrowth(dto),
     ]);
 
     return {
       total,
       dailyStats,
-      growth: await this.calculateUserGrowth(dto),
+      growth,
     };
   }
 
@@ -342,13 +347,19 @@ export class StatisticsRepository {
       (user) => user._count.RentalRecord >= minBookings,
     );
 
+    const activityLevels = this.calculateActivityLevels(activeUsers);
+
     return {
       total: filteredUsers.length,
       minBookings,
       users: dto.detailed
         ? this.formatUserDetails(filteredUsers)
         : filteredUsers.length,
-      activityLevels: this.calculateActivityLevels(activeUsers),
+      activityLevels: {
+        low: activityLevels.low.count,
+        medium: activityLevels.medium.count,
+        high: activityLevels.high.count,
+      },
     };
   }
 
@@ -533,6 +544,8 @@ export class StatisticsRepository {
     };
   }
 
+  // ==================== COWORKINGS ====================
+
   async getCoworkingsByBookings(dto: CoworkingStatsDto) {
     const whereCondition = this.buildDateCondition(
       dto,
@@ -595,8 +608,8 @@ export class StatisticsRepository {
     const result = coworkings.map((cw) => ({
       id: cw.id,
       name: cw.name,
-      city: cw.Location.city,
-      category: cw.Category.name,
+      city: cw.Location?.city ?? null,
+      category: cw.Category?.name ?? null,
       image: cw.Pictures[0]?.linkToPicture ?? null,
       totalBookings: cw.RentalRecords.length,
       totalRevenue: revenueByCoworking[cw.id] || 0,
@@ -646,9 +659,7 @@ export class StatisticsRepository {
       },
     });
 
-    const cwAny = coworkings as any[];
-
-    const coworkingsWithRevenue = cwAny.map((cw) => {
+    const coworkingsWithRevenue = coworkings.map((cw: any) => {
       const totalRevenue = (cw.RentalRecords ?? []).reduce(
         (sum: number, record: any) => {
           const payment = record.Payment;
@@ -678,7 +689,7 @@ export class StatisticsRepository {
       };
     });
 
-    return coworkingsWithRevenue.sort((a, b) =>
+    return coworkingsWithRevenue.sort((a: any, b: any) =>
       dto.sort === 'asc'
         ? a.totalRevenue - b.totalRevenue
         : b.totalRevenue - a.totalRevenue,
@@ -772,9 +783,7 @@ export class StatisticsRepository {
       take: dto.limit,
     });
 
-    const cwAny = coworkings as any[];
-
-    return cwAny.map((cw) => ({
+    return coworkings.map((cw: any) => ({
       id: cw.id,
       name: cw.name,
       city: cw.Location?.city ?? null,
@@ -848,6 +857,8 @@ export class StatisticsRepository {
     };
   }
 
+  // ==================== FEEDBACKS ====================
+
   async getAverageRating(dto: FeedbackStatsDto) {
     const whereCondition = this.buildDateCondition(dto, 'dateOfFeedback');
 
@@ -899,16 +910,23 @@ export class StatisticsRepository {
   }
 
   async getRatingDistribution(dto: FeedbackStatsDto) {
-    const whereCondition = this.buildDateCondition(dto, 'dateOfFeedback');
+    let whereCondition: any = {};
 
-    if (dto.coworkingId) {
-      whereCondition.coworkingId = dto.coworkingId;
+    // Check if it's a DTO or already a where condition
+    if (dto.startDate !== undefined || dto.endDate !== undefined) {
+      whereCondition = this.buildDateCondition(dto, 'dateOfFeedback');
+      if (dto.coworkingId) {
+        whereCondition.coworkingId = dto.coworkingId;
+      }
+    } else {
+      whereCondition = dto;
     }
 
     const distribution = await this.prisma.feedback.groupBy({
       by: ['rating'],
       _count: { id: true },
-      where: whereCondition,
+      where:
+        Object.keys(whereCondition).length > 0 ? whereCondition : undefined,
       orderBy: { rating: 'desc' },
     });
 
@@ -949,10 +967,8 @@ export class StatisticsRepository {
       take: dto.limit,
     });
 
-    const cwAny = coworkings as any[];
-
-    return cwAny
-      .map((cw) => {
+    return coworkings
+      .map((cw: any) => {
         const feedbacks: { rating: number }[] = cw.Feedback ?? [];
         const totalReviews = feedbacks.length;
 
@@ -973,7 +989,7 @@ export class StatisticsRepository {
           status: cw.status,
         };
       })
-      .filter((c) => c.totalReviews > 0);
+      .filter((c: any) => c.totalReviews > 0);
   }
 
   async getTextAnalytics(dto: TextAnalyticsDto) {
@@ -1028,11 +1044,15 @@ export class StatisticsRepository {
     };
   }
 
+  // ==================== PRIVATE HELPERS ====================
+
   private groupPaymentsByPeriod(payments: any[], period: string) {
-    const groups = {};
+    const groups: Record<string, { revenue: number; count: number }> = {};
 
     payments.forEach((payment) => {
-      const date = new Date(payment.RentalRecord.date_of_rent);
+      const date = new Date(
+        payment.RentalRecord?.date_of_rent || payment.createdAt,
+      );
       let key: string;
 
       if (period === 'day') {
@@ -1040,18 +1060,26 @@ export class StatisticsRepository {
       } else if (period === 'week') {
         const week = this.getWeekNumber(date);
         key = `${date.getFullYear()}-W${week}`;
+      } else if (period === 'quarter') {
+        const quarter = Math.ceil((date.getMonth() + 1) / 3);
+        key = `${date.getFullYear()}-Q${quarter}`;
       } else {
-        key = `${date.getFullYear()}-${date.getMonth() + 1}`;
+        // month
+        key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
       }
 
-      if (!groups[key]) groups[key] = 0;
-      groups[key] += payment.amount;
+      if (!groups[key]) groups[key] = { revenue: 0, count: 0 };
+      groups[key].revenue += payment.amount || 0;
+      groups[key].count += 1;
     });
 
-    return Object.entries(groups).map(([period, revenue]) => ({
-      period,
-      revenue,
-    }));
+    return Object.entries(groups)
+      .map(([period, data]) => ({
+        period,
+        revenue: data.revenue,
+        count: data.count,
+      }))
+      .sort((a, b) => a.period.localeCompare(b.period));
   }
 
   private groupByDayOfWeek(payments: any[]) {
@@ -1065,33 +1093,41 @@ export class StatisticsRepository {
       'Saturday',
     ];
     const revenueByDay = Array(7).fill(0);
+    const countByDay = Array(7).fill(0);
 
     payments.forEach((payment) => {
-      const day = new Date(payment.RentalRecord.date_of_rent).getDay();
-      revenueByDay[day] += payment.amount;
+      const day = new Date(
+        payment.RentalRecord?.date_of_rent || payment.createdAt,
+      ).getDay();
+      revenueByDay[day] += payment.amount || 0;
+      countByDay[day] += 1;
     });
 
     return days.map((dayName, index) => ({
       day: dayName,
+      dayOfWeek: index,
       revenue: revenueByDay[index],
+      count: countByDay[index],
     }));
   }
 
   private groupByMonth(payments: any[]) {
-    const months = {};
+    const months: Record<string, number> = {};
 
     payments.forEach((payment) => {
       const date = new Date(payment.createdAt);
-      const key = `${date.getFullYear()}-${date.getMonth() + 1}`;
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 
       if (!months[key]) months[key] = 0;
-      months[key] += payment.amount;
+      months[key] += payment.amount || 0;
     });
 
-    return Object.entries(months).map(([month, revenue]) => ({
-      month,
-      revenue,
-    }));
+    return Object.entries(months)
+      .map(([month, revenue]) => ({
+        month,
+        revenue,
+      }))
+      .sort((a, b) => a.month.localeCompare(b.month));
   }
 
   private calculateOccupancy(rentals: any[], dto: CoworkingOccupancyDto) {
@@ -1118,12 +1154,15 @@ export class StatisticsRepository {
       coworkingData.rentalCount++;
     });
 
-    const result = Array.from(coworkingMap.values()).map((data) => {
+    const result = Array.from(coworkingMap.values()).map((data: any) => {
+      const coworkingRental = rentals.find(
+        (r) => r.Coworking.id === data.coworkingId,
+      );
       const openingTime = new Date(
-        `1970-01-01T${rentals.find((r) => r.Coworking.id === data.coworkingId)?.Coworking.openingTime}`,
+        `1970-01-01T${coworkingRental?.Coworking.openingTime || '09:00'}`,
       );
       const closingTime = new Date(
-        `1970-01-01T${rentals.find((r) => r.Coworking.id === data.coworkingId)?.Coworking.closingTime}`,
+        `1970-01-01T${coworkingRental?.Coworking.closingTime || '21:00'}`,
       );
       const dailyOperatingMinutes =
         (closingTime.getTime() - openingTime.getTime()) / (1000 * 60);
@@ -1138,14 +1177,17 @@ export class StatisticsRepository {
 
       const totalAvailableMinutes = dailyOperatingMinutes * days;
       const occupancyRate =
-        (data.totalBookedMinutes / totalAvailableMinutes) * 100;
+        totalAvailableMinutes > 0
+          ? (data.totalBookedMinutes / totalAvailableMinutes) * 100
+          : 0;
 
       return {
         ...data,
         dailyOperatingMinutes,
         totalAvailableMinutes,
-        occupancyRate: Math.min(occupancyRate, 100),
-        averageDuration: data.totalBookedMinutes / data.rentalCount,
+        occupancyRate: Math.min(Math.round(occupancyRate * 100) / 100, 100),
+        averageDuration:
+          data.rentalCount > 0 ? data.totalBookedMinutes / data.rentalCount : 0,
       };
     });
 
@@ -1154,18 +1196,20 @@ export class StatisticsRepository {
       : result.map((item) => ({
           coworkingId: item.coworkingId,
           coworkingName: item.coworkingName,
-          occupancyRate: Math.round(item.occupancyRate * 100) / 100,
+          occupancyRate: item.occupancyRate,
           rentalCount: item.rentalCount,
         }));
   }
 
-  private calculatePeakHours(rentals: any[], byHour: boolean = true) {
-    const timeSlots = new Map();
+  private calculatePeakHours(rentals: any[], byHour = true) {
+    const timeSlots = new Map<string, number>();
     const interval = byHour ? 60 : 30;
 
     rentals.forEach((rental) => {
       const start = new Date(rental.time_start);
       const end = new Date(rental.time_end);
+
+      if (!isFinite(start.getTime()) || !isFinite(end.getTime())) return;
 
       const current = new Date(start);
 
@@ -1189,6 +1233,7 @@ export class StatisticsRepository {
     const totalMinutes = rentals.reduce((sum, rental) => {
       const start = new Date(rental.time_start);
       const end = new Date(rental.time_end);
+      if (!isFinite(start.getTime()) || !isFinite(end.getTime())) return sum;
       return sum + (end.getTime() - start.getTime()) / (1000 * 60);
     }, 0);
 
@@ -1203,14 +1248,14 @@ export class StatisticsRepository {
   }
 
   private analyzeSeasonality(rentals: any[]) {
-    const monthlyData = new Map();
-    const weeklyData = new Map();
-    const dailyData = new Map();
+    const monthlyData = new Map<string, number>();
+    const weeklyData = new Map<string, number>();
+    const dailyData = new Map<number, number>();
 
     rentals.forEach((rental) => {
       const date = new Date(rental.date_of_rent);
 
-      const monthKey = `${date.getFullYear()}-${date.getMonth() + 1}`;
+      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
       monthlyData.set(monthKey, (monthlyData.get(monthKey) || 0) + 1);
 
       const weekKey = this.getWeekNumber(date);
@@ -1221,10 +1266,12 @@ export class StatisticsRepository {
     });
 
     return {
-      monthly: Array.from(monthlyData.entries()).map(([month, count]) => ({
-        month,
-        count,
-      })),
+      monthly: Array.from(monthlyData.entries())
+        .map(([month, count]) => ({
+          month,
+          count,
+        }))
+        .sort((a, b) => a.month.localeCompare(b.month)),
       weekly: Array.from(weeklyData.entries()).map(([week, count]) => ({
         week,
         count,
@@ -1237,7 +1284,7 @@ export class StatisticsRepository {
   }
 
   private getDurationDistribution(rentals: any[]) {
-    const distribution = {
+    const distribution: Record<string, number> = {
       '0-1h': 0,
       '1-2h': 0,
       '2-4h': 0,
@@ -1248,6 +1295,7 @@ export class StatisticsRepository {
     rentals.forEach((rental) => {
       const start = new Date(rental.time_start);
       const end = new Date(rental.time_end);
+      if (!isFinite(start.getTime()) || !isFinite(end.getTime())) return;
       const hours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
 
       if (hours <= 1) distribution['0-1h']++;
@@ -1265,7 +1313,7 @@ export class StatisticsRepository {
     const pastDaysOfYear =
       (date.getTime() - firstDayOfYear.getTime()) / 86400000;
     const week = Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
-    return `${date.getFullYear()}-W${week}`;
+    return `${date.getFullYear()}-W${String(week).padStart(2, '0')}`;
   }
 
   private getDayName(dayIndex: number): string {
@@ -1324,6 +1372,7 @@ export class StatisticsRepository {
     return Object.entries(dailyGroups).map(([date, stats]) => ({
       date,
       total: stats.total,
+      count: stats.total, // alias for frontend compatibility
       activated: stats.activated,
       administrators: stats.administrators,
       regular: stats.regular,
@@ -1331,7 +1380,13 @@ export class StatisticsRepository {
   }
 
   private async calculateUserGrowth(dto: UserStatsDto) {
-    if (!dto.startDate) return null;
+    if (!dto.startDate)
+      return {
+        percentage: 0,
+        currentPeriod: 0,
+        previousPeriod: 0,
+        absoluteGrowth: 0,
+      };
 
     const previousPeriodStart = new Date(dto.startDate);
     const previousPeriodEnd = new Date(dto.startDate);
@@ -1360,12 +1415,14 @@ export class StatisticsRepository {
     const growth =
       previousCount > 0
         ? ((currentCount - previousCount) / previousCount) * 100
-        : 100;
+        : currentCount > 0
+          ? 100
+          : 0;
 
     return {
+      percentage: Math.round(growth * 100) / 100,
       currentPeriod: currentCount,
       previousPeriod: previousCount,
-      growth: Math.round(growth * 100) / 100,
       absoluteGrowth: currentCount - previousCount,
     };
   }
@@ -1374,11 +1431,11 @@ export class StatisticsRepository {
     const levels = {
       low: { min: 2, max: 5, count: 0 },
       medium: { min: 6, max: 15, count: 0 },
-      high: { min: 16, max: Infinity, count: 0 },
+      high: { min: 16, max: Number.POSITIVE_INFINITY, count: 0 },
     };
 
     users.forEach((user) => {
-      const bookingCount = user._count.RentalRecord;
+      const bookingCount = user._count?.RentalRecord || 0;
 
       if (bookingCount >= levels.high.min) {
         levels.high.count++;
@@ -1399,12 +1456,12 @@ export class StatisticsRepository {
       email: user.email,
       registrationDate: user.createdAt,
       isActivated: user.isActivated,
-      totalBookings: user._count.RentalRecord,
+      totalBookings: user._count?.RentalRecord || 0,
       lastBooking:
-        user.RentalRecord.length > 0
+        user.RentalRecord?.length > 0
           ? new Date(
               Math.max(
-                ...user.RentalRecord.map((r) =>
+                ...user.RentalRecord.map((r: any) =>
                   new Date(r.date_of_rent).getTime(),
                 ),
               ),
@@ -1527,12 +1584,13 @@ export class StatisticsRepository {
     rentals: { time_start: Date | string; time_end: Date | string }[],
     dto: TimeOccupancyDto,
   ) {
-    const byHour = !!dto.byHour;
-    const asPercentage = !!dto.asPercentage;
+    const byHour = dto.byHour !== false;
+    const asPercentage = dto.asPercentage !== false;
     const interval = byHour ? 60 : 30;
 
     const timeSlots = new Map<string, number>();
 
+    // Initialize all time slots
     for (let hour = 0; hour < 24; hour++) {
       const h = hour.toString().padStart(2, '0');
       if (byHour) {
@@ -1585,7 +1643,7 @@ export class StatisticsRepository {
     }
   }
 
-  private buildDateCondition(dto: PeriodDto, dateField: string = 'createdAt') {
+  private buildDateCondition(dto: PeriodDto, dateField = 'createdAt') {
     const condition: any = {};
 
     if (dto.startDate) {
@@ -1627,8 +1685,17 @@ export class StatisticsRepository {
     return Object.keys(condition).length > 0 ? condition : {};
   }
 
-  private groupRatingsByPeriod(feedbacks: any[], period: string = 'day') {
-    const groups = {};
+  private groupRatingsByPeriod(feedbacks: any[], period = 'month') {
+    const groups: Record<
+      string,
+      {
+        period: string;
+        total: number;
+        sum: number;
+        average: number;
+        ratings: number[];
+      }
+    > = {};
 
     feedbacks.forEach((feedback) => {
       const date = new Date(feedback.dateOfFeedback);
@@ -1637,10 +1704,13 @@ export class StatisticsRepository {
       if (period === 'day') {
         key = date.toISOString().split('T')[0];
       } else if (period === 'week') {
-        const week = this.getWeekNumber(date);
-        key = `${date.getFullYear()}-W${week}`;
+        key = this.getWeekNumber(date);
+      } else if (period === 'quarter') {
+        const quarter = Math.ceil((date.getMonth() + 1) / 3);
+        key = `${date.getFullYear()}-Q${quarter}`;
       } else {
-        key = `${date.getFullYear()}-${date.getMonth() + 1}`;
+        // month
+        key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
       }
 
       if (!groups[key]) {
@@ -1659,15 +1729,18 @@ export class StatisticsRepository {
       groups[key].average = groups[key].sum / groups[key].total;
     });
 
-    return Object.values(groups).map((group: any) => ({
-      ...group,
-      average: Math.round(group.average * 100) / 100,
-    }));
+    return Object.values(groups)
+      .map((group) => ({
+        period: group.period,
+        average: Math.round(group.average * 100) / 100,
+        total: group.total,
+      }))
+      .sort((a, b) => a.period.localeCompare(b.period));
   }
 
   private analyzeFeedbackText(feedbacks: any[], dto: TextAnalyticsDto) {
     const allText = feedbacks
-      .map((f) => f.feedbackText)
+      .map((f) => f.feedbackText || '')
       .join(' ')
       .toLowerCase();
 
@@ -1919,13 +1992,13 @@ export class StatisticsRepository {
         return !/^\d+$/.test(word);
       });
 
-    const wordFrequency = {};
+    const wordFrequency: Record<string, number> = {};
     words.forEach((word) => {
       wordFrequency[word] = (wordFrequency[word] || 0) + 1;
     });
 
     const sortedWords = Object.entries(wordFrequency)
-      .sort((a, b) => (b[1] as number) - (a[1] as number))
+      .sort((a, b) => b[1] - a[1])
       .slice(0, dto.topWords || 20)
       .map(([word, count]) => ({ word, count }));
 
@@ -1943,7 +2016,16 @@ export class StatisticsRepository {
   }
 
   private analyzeByRating(feedbacks: any[]) {
-    const byRating = {};
+    const byRating: Record<
+      number,
+      {
+        rating: number;
+        count: number;
+        totalLength: number;
+        averageLength: number;
+        sampleTexts: string[];
+      }
+    > = {};
 
     feedbacks.forEach((feedback) => {
       const rating = feedback.rating;
@@ -1958,21 +2040,20 @@ export class StatisticsRepository {
       }
 
       byRating[rating].count++;
-      byRating[rating].totalLength += feedback.feedbackText.length;
+      byRating[rating].totalLength += (feedback.feedbackText || '').length;
 
-      if (byRating[rating].sampleTexts.length < 3) {
+      if (byRating[rating].sampleTexts.length < 3 && feedback.feedbackText) {
         byRating[rating].sampleTexts.push(
           feedback.feedbackText.substring(0, 100) + '...',
         );
       }
     });
 
-    Object.values(byRating).forEach((data: any) => {
-      data.averageLength = Math.round(data.totalLength / data.count);
+    Object.values(byRating).forEach((data) => {
+      data.averageLength =
+        data.count > 0 ? Math.round(data.totalLength / data.count) : 0;
     });
 
-    return Object.values(byRating).sort(
-      (a: any, b: any) => b.rating - a.rating,
-    );
+    return Object.values(byRating).sort((a, b) => b.rating - a.rating);
   }
 }
