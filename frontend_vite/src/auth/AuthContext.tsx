@@ -38,7 +38,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             setIsAuthenticated(false);
             setRole(null);
             setRoleId(null);
-            // НЕ ПЕРЕНАПРАВЛЯЕМ на /login - остаемся на текущей странице
         };
 
         window.addEventListener('authRefreshFailed', handleAuthRefreshFailed);
@@ -48,6 +47,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         };
     }, []);
 
+    // ОТДЕЛЬНЫЙ useEffect для обработки Google callback
+    useEffect(() => {
+        // Проверяем, есть ли токен в URL после Google auth редиректа
+        const urlParams = new URLSearchParams(window.location.search);
+        const accessTokenFromUrl = urlParams.get('accessToken');
+
+        if (accessTokenFromUrl) {
+            console.log('🔐 Found access token in URL, saving...');
+            localStorage.setItem('accessToken', accessTokenFromUrl);
+
+            // Убираем токен из URL
+            window.history.replaceState({}, '', window.location.pathname);
+
+            // Обновляем состояние аутентификации
+            const payload = jwtDecode<DecodedToken>(accessTokenFromUrl);
+            setIsAuthenticated(true);
+            setRole(payload.role || null);
+            setRoleId(payload.id || null);
+        }
+    }, []);
+
+    // ОТДЕЛЬНЫЙ useEffect для проверки аутентификации
     useEffect(() => {
         const checkAuth = async () => {
             setIsLoading(true);

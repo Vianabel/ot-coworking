@@ -35,6 +35,7 @@ import BookingsStatisticsPage from "./pages/Admin/statistics/BookingsStatisticsP
 import UsersStatisticsPage from "./pages/Admin/statistics/UsersStatisticsPage";
 import FeedbackStatisticsPage from "./pages/Admin/statistics/FeedbackStatisticsPage";
 import CoworkingsStatisticsPage from "./pages/Admin/statistics/CoworkingsStatisticsPage";
+import {GoogleCallbackPage} from "./pages/Auth/GoogleCallbackPage";
 
 function App() {
     return (
@@ -44,12 +45,12 @@ function App() {
                     <Routes>
                         <Route path="/login" element={<LoginPage/>}/>
                         <Route path="/register" element={<RegisterPage/>}/>
-                        <Route path="/login/success" element={<GoogleSuccessHandler />} />
                         <Route path="/coworkings" element={<CoworkingPage/>}/>
                         <Route path="/coworkings/:id" element={<CoworkingDetailPage/>}/>
                         <Route path="/profiles" element={<ProfilePage/>}/>
                         <Route path="/rentals" element={<ClientPaymentsPage/>}/>
                         <Route path="/favorites" element={<FavoritePage />} />
+                        <Route path="/login/success" element={<GoogleCallbackPage />} />
                         <Route
                             path=""
                             element={
