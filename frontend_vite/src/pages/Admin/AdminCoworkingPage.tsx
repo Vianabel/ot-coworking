@@ -64,6 +64,8 @@ const AdminCoworkingPage: React.FC = () => {
                     fetchCitiesForFilter(),
                     fetchFacilityTypes()
                 ]);
+
+
                 setCategories(cats);
                 setLocations(locs);
                 setFacilityTypes(facs);

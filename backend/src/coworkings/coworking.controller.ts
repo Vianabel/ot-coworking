@@ -41,6 +41,7 @@ export class CoworkingController {
     @Query('facilityTypeIds') facilityTypeIds?: string,
     @Query('status') status?: string,
     @Query('sort') sort?: string,
+    @Query('take') take?: string,
     @Query('page') page: string = '1',
     @Query('limit') limit: string = '12',
   ) {
@@ -57,6 +58,7 @@ export class CoworkingController {
       sort,
       page: parseInt(page, 10) || 1,
       limit: parseInt(limit, 10) || 12,
+      takeImages: take ? parseInt(take, 10) : undefined,
     };
 
     if (isNaN(parsedFilters.page) || parsedFilters.page < 1)

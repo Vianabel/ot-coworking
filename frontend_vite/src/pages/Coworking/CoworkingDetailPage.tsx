@@ -14,7 +14,14 @@ import {
     Rating,
     Alert,
     IconButton,
-    Dialog, DialogTitle, DialogContent
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    Fade,
+    Zoom,
+    CircularProgress,
+    Paper,
+    Divider
 } from '@mui/material';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Pagination, Autoplay } from 'swiper/modules';
@@ -30,6 +37,13 @@ import BookingForm from "../../components/BookingForm";
 
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import BusinessCenterIcon from '@mui/icons-material/BusinessCenter';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import PeopleIcon from '@mui/icons-material/People';
+import StarIcon from '@mui/icons-material/Star';
+import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import { fetchFeedbacks, createFeedback, updateFeedback, deleteFeedback } from '../../api/feedback';
 import { Feedback, FeedbackPagination } from '../../types/feedback';
 import { useAuth } from '../../auth/AuthContext';
@@ -37,37 +51,44 @@ import MuiPagination from '@mui/material/Pagination';
 import {CompareButton} from "../../components/CompareButton";
 import {CompareToggleBtn} from "../../components/CompareToggleBtn";
 import ConfirmDeleteDialog from "../../components/ConfirmDeleteDialog";
-import StarIcon from "@mui/icons-material/Star";
 import {LayersControl, MapContainer, Marker, Popup, TileLayer} from "react-leaflet";
 import CloseIcon from "@mui/icons-material/Close";
 import L from "leaflet";
 
-
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
 
-const DetailItem = styled(Box)(({ theme }) => ({
+const DetailItem = styled(Paper)(({ theme }) => ({
     display: 'flex',
     gap: theme.spacing(2),
     alignItems: 'center',
-    padding: theme.spacing(1.5),
-    borderRadius: theme.shape.borderRadius,
-    backgroundColor: theme.palette.background.paper,
-    boxShadow: theme.shadows[1],
-}));
-
-const FeedbacksContainer = styled(Box)(({ theme }) => ({
-    marginTop: theme.spacing(6),
-    padding: theme.spacing(3),
-    backgroundColor: theme.palette.background.paper,
-    borderRadius: theme.shape.borderRadius,
-    boxShadow: theme.shadows[1],
-}));
-
-const FeedbackCard = styled(Box)(({ theme }) => ({
     padding: theme.spacing(2),
+    borderRadius: theme.shape.borderRadius * 2,
+    boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
+    transition: 'all 0.3s ease',
+    '&:hover': {
+        boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
+        transform: 'translateY(-2px)'
+    }
+}));
+
+const FeedbacksContainer = styled(Paper)(({ theme }) => ({
+    marginTop: theme.spacing(6),
+    padding: theme.spacing(4),
+    borderRadius: theme.shape.borderRadius * 2,
+    boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+    background: 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%)'
+}));
+
+const FeedbackCard = styled(Paper)(({ theme }) => ({
+    padding: theme.spacing(3),
     marginBottom: theme.spacing(2),
+    borderRadius: theme.shape.borderRadius * 2,
+    boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
     border: `1px solid ${theme.palette.divider}`,
-    borderRadius: theme.shape.borderRadius,
+    transition: 'all 0.3s ease',
+    '&:hover': {
+        boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
+    }
 }));
 
 const CoworkingDetailPage: React.FC = () => {
@@ -206,16 +227,29 @@ const CoworkingDetailPage: React.FC = () => {
 
     if (loading) {
         return (
-            <Container maxWidth="lg" sx={{ mt: 4, textAlign: 'center' }}>
-                <Typography variant="h6">Загрузка данных о коворкинге...</Typography>
+            <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}>
+                    <Zoom in={true}>
+                        <Box sx={{ textAlign: 'center' }}>
+                            <CircularProgress size={60} thickness={4} />
+                            <Typography variant="h6" sx={{ mt: 2, color: 'text.secondary' }}>
+                                Загрузка данных о коворкинге...
+                            </Typography>
+                        </Box>
+                    </Zoom>
+                </Box>
             </Container>
         );
     }
 
     if (!coworking) {
         return (
-            <Container maxWidth="lg" sx={{ mt: 4, textAlign: 'center' }}>
-                <Typography variant="h6">Коворкинг не найден</Typography>
+            <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+                <Fade in={true}>
+                    <Alert severity="error" sx={{ borderRadius: 2 }}>
+                        Коворкинг не найден
+                    </Alert>
+                </Fade>
             </Container>
         );
     }
@@ -226,78 +260,124 @@ const CoworkingDetailPage: React.FC = () => {
 
     const avgRating = coworking.avgRating || 0;
     const ratingCount = coworking.ratingCount || 0;
-
     const hasRating = ratingCount > 0 && avgRating > 0;
 
     return (
-        <Container maxWidth="lg" sx={{ py: 4 }}>
-            <Button onClick={handleBack} color='inherit' variant="contained">
-                Назад
-            </Button>
-
-            <Typography
-                variant="h3"
-                gutterBottom
-                sx={{
-                    fontWeight: 700,
-                    color: 'black',
-                    textAlign: 'center',
-                    mb: 4
-                }}
-            >
-                {coworking.name}
-            </Typography>
-
-            {coworking.Pictures && coworking.Pictures.length > 0 ? (
-                <Box sx={{
-                    borderRadius: 2,
-                    overflow: 'hidden',
-                    mb: 4,
-                    boxShadow: 3
-                }}>
-                    <Swiper
-                        modules={[Navigation, Pagination, Autoplay]}
-                        spaceBetween={30}
-                        slidesPerView={1}
-                        navigation
-                        pagination={{ clickable: true }}
-                        autoplay={{ delay: 5000 }}
-                        style={{
-                            '--swiper-pagination-color': '#1976d2',
-                            '--swiper-navigation-color': '#1976d2',
-                        } as React.CSSProperties & Record<string, string>}
+        <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+            {/* Заголовок и кнопка назад */}
+            <Fade in={true} timeout={800}>
+                <Box sx={{ mb: 4 }}>
+                    <Button
+                        startIcon={<ArrowBackIcon />}
+                        onClick={handleBack}
+                        variant="outlined"
+                        sx={{
+                            mb: 3,
+                            borderRadius: 2,
+                            textTransform: 'none',
+                            fontWeight: 600
+                        }}
                     >
-                        {coworking.Pictures.map((image, index) => (
-                            <SwiperSlide key={index}>
-                                <img
-                                    src={`${typeof image === 'string' ? image : image.linkToPicture}`}
-                                    alt={`${coworking.name} - фото ${index + 1}`}
-                                    style={{
-                                        width: '100%',
-                                        height: '500px',
-                                        objectFit: 'cover',
-                                        display: 'block'
-                                    }}
-                                />
-                            </SwiperSlide>
-                        ))}
-                    </Swiper>
+                        Назад к коворкингам
+                    </Button>
+
+                    <Box sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 2
+                    }}>
+                        <Box>
+                            <Typography
+                                variant="h3"
+                                fontWeight={700}
+                                sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 2,
+                                    color: 'primary.main'
+                                }}
+                            >
+                                <BusinessCenterIcon sx={{ fontSize: 40 }} />
+                                {coworking.name}
+                            </Typography>
+                            <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
+                                Детальная информация о коворкинге
+                            </Typography>
+                        </Box>
+                    </Box>
                 </Box>
-            ) : (
-                <Box sx={{
-                    height: 300,
-                    bgcolor: 'grey.100',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: 2,
-                    mb: 4
-                }}>
-                    <Typography variant="h6" color="text.secondary">
-                        Нет изображений
-                    </Typography>
+            </Fade>
+
+            {/* Уведомления */}
+            <Box sx={{ mb: 3 }}>
+                {error && (
+                    <Fade in={!!error}>
+                        <Alert severity="error" sx={{ borderRadius: 2 }}>
+                            {error}
+                        </Alert>
+                    </Fade>
+                )}
+            </Box>
+
+            {/* Галерея изображений */}
+            <Fade in={true} timeout={1000}>
+                <Box>
+                    {coworking.Pictures && coworking.Pictures.length > 0 ? (
+                        <Box sx={{
+                            borderRadius: 3,
+                            overflow: 'hidden',
+                            mb: 4,
+                            boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+                        }}>
+                            <Swiper
+                                modules={[Navigation, Pagination, Autoplay]}
+                                spaceBetween={30}
+                                slidesPerView={1}
+                                navigation
+                                pagination={{ clickable: true }}
+                                autoplay={{ delay: 5000 }}
+                                style={{
+                                    '--swiper-pagination-color': '#1976d2',
+                                    '--swiper-navigation-color': '#1976d2',
+                                } as React.CSSProperties & Record<string, string>}
+                            >
+                                {coworking.Pictures.map((image, index) => (
+                                    <SwiperSlide key={index}>
+                                        <img
+                                            src={`${typeof image === 'string' ? image : image.linkToPicture}`}
+                                            alt={`${coworking.name} - фото ${index + 1}`}
+                                            style={{
+                                                width: '100%',
+                                                height: '500px',
+                                                objectFit: 'cover',
+                                                display: 'block'
+                                            }}
+                                        />
+                                    </SwiperSlide>
+                                ))}
+                            </Swiper>
+                        </Box>
+                    ) : (
+                        <Paper
+                            sx={{
+                                height: 300,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: 3,
+                                mb: 4,
+                                background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)'
+                            }}
+                        >
+                            <Typography variant="h6" color="text.secondary">
+                                Нет изображений
+                            </Typography>
+                        </Paper>
+                    )}
                 </Box>
-            )}
+            </Fade>
 
             <Box sx={{
                 display: 'flex',
@@ -305,351 +385,396 @@ const CoworkingDetailPage: React.FC = () => {
                 gap: 4,
                 mt: 4
             }}>
-                <Box sx={{
-                    width: { md: '65%' },
-                    flexShrink: 0
-                }}>
-                    <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
-                        Описание
-                    </Typography>
-                    <Typography variant="body1" paragraph sx={{ lineHeight: 1.7, whiteSpace: 'pre-line' }}>
-                        {coworking.description}
-                    </Typography>
-
-                    {/* Оборудование - компактный табличный вид */}
-                    {coworking.Facilities && coworking.Facilities.length > 0 && (
-                        <Box sx={{ mt: 4 }}>
-                            <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
-                                Оборудование
+                {/* Левая колонка - описание, оборудование и бронирование */}
+                <Box sx={{ width: { md: '65%' }, flexShrink: 0 }}>
+                    <Zoom in={true} timeout={1200}>
+                        <Paper
+                            sx={{
+                                p: 4,
+                                borderRadius: 3,
+                                boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+                                background: 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%)'
+                            }}
+                        >
+                            <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
+                                Описание
+                            </Typography>
+                            <Typography variant="body1" paragraph sx={{ lineHeight: 1.7, whiteSpace: 'pre-line', fontSize: '1.1rem' }}>
+                                {coworking.description}
                             </Typography>
 
-                            <Box
-                                sx={{
-                                    border: '1px solid',
-                                    borderColor: 'divider',
-                                    borderRadius: 2,
-                                    overflow: 'hidden'
-                                }}
-                            >
-                                {/* Заголовки таблицы */}
-                                <Box
-                                    sx={{
-                                        display: 'flex',
-                                        p: 2,
-                                        backgroundColor: 'grey.50',
-                                        borderBottom: '1px solid',
-                                        borderColor: 'divider',
-                                        fontWeight: 600
-                                    }}
-                                >
-                                    <Box sx={{ flex: '2 1 0%', minWidth: 0 }}>
-                                        <Typography variant="subtitle1" fontWeight={600}>
-                                            Название
-                                        </Typography>
-                                    </Box>
-                                    <Box sx={{ flex: '1 1 0%', minWidth: 0, textAlign: 'center' }}>
-                                        <Typography variant="subtitle1" fontWeight={600}>
-                                            Количество
-                                        </Typography>
-                                    </Box>
-                                    <Box sx={{ flex: '2 1 0%', minWidth: 0 }}>
-                                        <Typography variant="subtitle1" fontWeight={600}>
-                                            Характеристики
-                                        </Typography>
-                                    </Box>
-                                </Box>
+                            {/* Оборудование */}
+                            {coworking.Facilities && coworking.Facilities.length > 0 && (
+                                <Box sx={{ mt: 4 }}>
+                                    <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
+                                        Оборудование
+                                    </Typography>
 
-                                {/* Строки с оборудованием */}
-                                {coworking.Facilities.map((facility, index) => (
-                                    <Box
-                                        key={facility.id}
+                                    <Paper
                                         sx={{
-                                            display: 'flex',
-                                            p: 2,
-                                            alignItems: 'center',
-                                            borderBottom: index < (coworking.Facilities!.length) - 1 ? '1px solid' : 'none',
+                                            border: '1px solid',
                                             borderColor: 'divider',
-                                            '&:hover': {
-                                                backgroundColor: 'grey.50'
-                                            }
+                                            borderRadius: 2,
+                                            overflow: 'hidden',
+                                            boxShadow: '0 2px 12px rgba(0,0,0,0.06)'
                                         }}
                                     >
-                                        {/* Название и категория */}
-                                        <Box sx={{ flex: '2 1 0%', minWidth: 0, pr: 2 }}>
-                                            <Typography variant="body1" fontWeight={500}>
-                                                {facility.FacilityType.name}
-                                            </Typography>
-                                            <Typography variant="body2" color="text.secondary">
-                                                {facility.FacilityType.FacilityCategory.name}
-                                            </Typography>
-                                        </Box>
-
-                                        {/* Количество */}
-                                        <Box sx={{ flex: '1 1 0%', minWidth: 0, textAlign: 'center' }}>
-                                            <Chip
-                                                label={`${facility.quantity} шт.`}
-                                                color="primary"
-                                                variant="outlined"
-                                                size="medium"
-                                            />
-                                        </Box>
-
-                                        {/* Характеристики */}
-                                        <Box sx={{ flex: '2 1 0%', minWidth: 0 }}>
-                                            {facility.FacilityType.Properties && facility.FacilityType.Properties.length > 0 ? (
-                                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                                    {facility.FacilityType.Properties.map((property) => (
-                                                        <Box
-                                                            key={property.id}
-                                                            sx={{
-                                                                display: 'inline-flex',
-                                                                alignItems: 'center',
-                                                                backgroundColor: 'primary.50',
-                                                                borderRadius: 1,
-                                                                px: 1,
-                                                                py: 0.5
-                                                            }}
-                                                        >
-                                                            <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
-                                                                <strong>{property.name}:</strong> {property.value}
-                                                            </Typography>
-                                                        </Box>
-                                                    ))}
-                                                </Box>
-                                            ) : (
-                                                <Typography variant="body2" color="text.secondary" fontStyle="italic">
-                                                    Нет характеристик
+                                        {/* Заголовки таблицы */}
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                p: 2,
+                                                backgroundColor: 'primary.50',
+                                                borderBottom: '1px solid',
+                                                borderColor: 'divider',
+                                                fontWeight: 600
+                                            }}
+                                        >
+                                            <Box sx={{ flex: '2 1 0%', minWidth: 0 }}>
+                                                <Typography variant="subtitle1" fontWeight={600}>
+                                                    Название
                                                 </Typography>
-                                            )}
+                                            </Box>
+                                            <Box sx={{ flex: '1 1 0%', minWidth: 0, textAlign: 'center' }}>
+                                                <Typography variant="subtitle1" fontWeight={600}>
+                                                    Количество
+                                                </Typography>
+                                            </Box>
+                                            <Box sx={{ flex: '2 1 0%', minWidth: 0 }}>
+                                                <Typography variant="subtitle1" fontWeight={600}>
+                                                    Характеристики
+                                                </Typography>
+                                            </Box>
                                         </Box>
-                                    </Box>
-                                ))}
-                            </Box>
-                        </Box>
-                    )}
 
-                    <DetailItem sx={{ mt: 3 }}>
-                        <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
-                            Аренда:
-                        </Typography>
-                        <BookingForm
-                            coworkingId={coworking.id}
-                            price={coworking.price || 0}
-                            openingTime={new Date(coworking.openingTime)}
-                            closingTime={new Date(coworking.closingTime)}
-                        />
-                    </DetailItem>
+                                        {/* Строки с оборудованием */}
+                                        {coworking.Facilities.map((facility, index) => (
+                                            <Fade in={true} timeout={800 + index * 100} key={facility.id}>
+                                                <Box
+                                                    sx={{
+                                                        display: 'flex',
+                                                        p: 2,
+                                                        alignItems: 'center',
+                                                        borderBottom: index < (coworking.Facilities!.length) - 1 ? '1px solid' : 'none',
+                                                        borderColor: 'divider',
+                                                        transition: 'all 0.3s ease',
+                                                        '&:hover': {
+                                                            backgroundColor: 'grey.50',
+                                                            transform: 'translateX(4px)'
+                                                        }
+                                                    }}
+                                                >
+                                                    <Box sx={{ flex: '2 1 0%', minWidth: 0, pr: 2 }}>
+                                                        <Typography variant="body1" fontWeight={500}>
+                                                            {facility.FacilityType.name}
+                                                        </Typography>
+                                                        <Typography variant="body2" color="text.secondary">
+                                                            {facility.FacilityType.FacilityCategory.name}
+                                                        </Typography>
+                                                    </Box>
+
+                                                    <Box sx={{ flex: '1 1 0%', minWidth: 0, textAlign: 'center' }}>
+                                                        <Chip
+                                                            label={`${facility.quantity} шт.`}
+                                                            color="primary"
+                                                            variant="filled"
+                                                            size="medium"
+                                                            sx={{ fontWeight: 600 }}
+                                                        />
+                                                    </Box>
+
+                                                    <Box sx={{ flex: '2 1 0%', minWidth: 0 }}>
+                                                        {facility.FacilityType.Properties && facility.FacilityType.Properties.length > 0 ? (
+                                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                                                {facility.FacilityType.Properties.map((property) => (
+                                                                    <Chip
+                                                                        key={property.id}
+                                                                        label={`${property.name}: ${property.value}`}
+                                                                        size="small"
+                                                                        variant="outlined"
+                                                                        color="secondary"
+                                                                    />
+                                                                ))}
+                                                            </Box>
+                                                        ) : (
+                                                            <Typography variant="body2" color="text.secondary" fontStyle="italic">
+                                                                Нет характеристик
+                                                            </Typography>
+                                                        )}
+                                                    </Box>
+                                                </Box>
+                                            </Fade>
+                                        ))}
+                                    </Paper>
+                                </Box>
+                            )}
+
+                            {/* Форма бронирования под оборудованием */}
+                            <Zoom in={true} timeout={1600}>
+                                <Box sx={{ mt: 4 }}>
+                                    <BookingForm
+                                        coworkingId={coworking.id}
+                                        price={coworking.price || 0}
+                                        openingTime={new Date(coworking.openingTime)}
+                                        closingTime={new Date(coworking.closingTime)}
+                                    />
+                                </Box>
+                            </Zoom>
+                        </Paper>
+                    </Zoom>
                 </Box>
 
-                <Box sx={{
-                    width: { md: '35%' },
-                    flexShrink: 0
-                }}>
-                    <Stack spacing={2}>
-                        <DetailItem>
-                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
-                                Категория:
-                            </Typography>
-                            <Chip
-                                label={category?.name || 'Не указано'}
-                                color="primary"
-                                variant="outlined"
-                            />
-                        </DetailItem>
+                {/* Правая колонка - детали коворкинга */}
+                <Box sx={{ width: { md: '35%' }, flexShrink: 0 }}>
+                    <Stack spacing={3}>
+                        {/* Детали коворкинга без заголовка "Информация" */}
+                        <Zoom in={true} timeout={1400}>
+                            <Paper
+                                sx={{
+                                    p: 3,
+                                    borderRadius: 3,
+                                    boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+                                    background: 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%)'
+                                }}
+                            >
+                                <Stack spacing={2}>
+                                    {[
+                                        { icon: <BusinessCenterIcon color="primary" />, label: 'Категория:', value: category?.name || 'Не указано', chip: true },
+                                        {
+                                            icon: <LocationOnIcon color="primary" />,
+                                            label: 'Адрес:',
+                                            value: location ? (
+                                                <Box display="flex" flexDirection="column" gap={1}>
+                                                    <Box>
+                                                        {[location.city, location.street, location.addres].map((line, i) => (
+                                                            <Typography key={i} variant="body2">{line}</Typography>
+                                                        ))}
+                                                    </Box>
+                                                    {location.latitude && location.longitude && (
+                                                        <Button
+                                                            variant="outlined"
+                                                            size="small"
+                                                            onClick={() => setMapModalOpen(true)}
+                                                        >
+                                                            На карте
+                                                        </Button>
+                                                    )}
+                                                </Box>
+                                            ) : 'Не указано'
+                                        },
+                                        { icon: <PeopleIcon color="primary" />, label: 'Вместимость:', value: `${coworking.capacity} человек` },
+                                        { icon: <AccessTimeIcon color="primary" />, label: 'Часы работы:',
+                                            value: `${new Date(coworking.openingTime).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} — ${new Date(coworking.closingTime).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`
+                                        },
+                                        { icon: <CalendarTodayIcon color="primary" />, label: 'Дата открытия:',
+                                            value: new Date(coworking.dateWhenOpen).toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: 'numeric' })
+                                        },
+                                        ...(hasRating ? [{
+                                            icon: <StarIcon sx={{ color: '#FFD700' }} />,
+                                            label: 'Рейтинг:',
+                                            value: `${coworking.avgRating.toFixed(1)} (${ratingCount} оценок)`
+                                        }] : []),
+                                    ].map((item, index) => (
+                                        <Fade in={true} timeout={1000 + index * 200} key={index}>
+                                            <DetailItem>
+                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                                                    {item.icon}
+                                                    <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
+                                                        {item.label}
+                                                    </Typography>
+                                                    <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                        {item.chip ? (
+                                                            <Chip
+                                                                label={item.value}
+                                                                color="primary"
+                                                                variant="filled"
+                                                                sx={{ fontWeight: 600 }}
+                                                            />
+                                                        ) : (
+                                                            <Typography variant="body1">
+                                                                {item.value}
+                                                            </Typography>
+                                                        )}
+                                                        {item.button}
+                                                    </Box>
+                                                </Box>
+                                            </DetailItem>
+                                        </Fade>
+                                    ))}
 
-                        <DetailItem>
-                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
-                                Адрес:
-                            </Typography>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-                                <Typography>
-                                    {location ?
-                                        `${location.city}, ${location.street}, ${location.addres}` :
-                                        'Не указано'
-                                    }
-                                </Typography>
-                                {location && location.latitude && location.longitude && (
-                                    <Button
-                                        variant="outlined"
-                                        size="small"
-                                        onClick={() => setMapModalOpen(true)}
-                                        sx={{ ml: 1 }}
-                                    >
-                                        Показать на карте
-                                    </Button>
-                                )}
+                                    {/* Статус и цена */}
+                                    <Fade in={true} timeout={1800}>
+                                        <DetailItem>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                                                <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
+                                                    Статус:
+                                                </Typography>
+                                                <Chip
+                                                    label={coworking.status ? 'Открыто' : 'Закрыто'}
+                                                    color={coworking.status ? 'success' : 'error'}
+                                                    sx={{ fontWeight: 600 }}
+                                                />
+                                            </Box>
+                                        </DetailItem>
+                                    </Fade>
+
+                                    <Fade in={true} timeout={2000}>
+                                        <DetailItem sx={{ backgroundColor: 'primary.50', border: '2px solid', borderColor: 'primary.main' }}>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                                                <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 600, color: 'primary.main' }}>
+                                                    Цена:
+                                                </Typography>
+                                                <Typography variant="h6" sx={{ color: 'primary.main', fontWeight: 700 }}>
+                                                    {coworking.price} рублей / час
+                                                </Typography>
+                                            </Box>
+                                        </DetailItem>
+                                    </Fade>
+                                </Stack>
+                            </Paper>
+                        </Zoom>
+
+                        {/* Кнопки сравнения */}
+                        <Fade in={true} timeout={1800}>
+                            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                                <CompareButton id={coworking.id} />
+                                <CompareToggleBtn />
                             </Box>
-                        </DetailItem>
-
-                        <DetailItem>
-                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
-                                Цена:
-                            </Typography>
-                            <Typography>
-                                {coworking.price} рублей / час
-                            </Typography>
-                        </DetailItem>
-
-                        {hasRating && (
-                            <DetailItem>
-                                <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
-                                    Рейтинг:
-                                </Typography>
-                                <Typography>
-                                    {coworking.avgRating.toFixed(1)}
-                                </Typography>
-                                <StarIcon
-                                    sx={{
-                                        color: '#FFD700',
-                                        fontSize: '1.2rem',
-                                        filter: 'drop-shadow(0px 1px 1px rgba(0,0,0,0.2))'
-                                    }}
-                                />
-                            </DetailItem>
-                        )}
-
-                        <DetailItem>
-                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
-                                Вместимость:
-                            </Typography>
-                            <Typography>{coworking.capacity} человек</Typography>
-                        </DetailItem>
-
-                        <DetailItem>
-                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
-                                Часы работы:
-                            </Typography>
-                            <Typography>
-                                {new Date(coworking.openingTime).toLocaleTimeString('ru-RU', {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                })}
-                                {' — '}
-                                {new Date(coworking.closingTime).toLocaleTimeString('ru-RU', {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                })}
-                            </Typography>
-                        </DetailItem>
-
-                        <DetailItem>
-                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
-                                Статус:
-                            </Typography>
-                            <Chip
-                                label={coworking.status ? 'Открыто' : 'Закрыто'}
-                                color={coworking.status ? 'success' : 'error'}
-                                sx={{ fontWeight: 500 }}
-                            />
-                        </DetailItem>
-
-                        <DetailItem>
-                            <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
-                                Дата открытия:
-                            </Typography>
-                            <Typography>
-                                {new Date(coworking.dateWhenOpen).toLocaleDateString('ru-RU', {
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric'
-                                })}
-                            </Typography>
-                        </DetailItem>
+                        </Fade>
                     </Stack>
-                    <CompareButton id={coworking.id} />
-                    <Box sx={{}}>
-                        <CompareToggleBtn />
-                    </Box>
                 </Box>
             </Box>
 
-            <FeedbacksContainer>
-                <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
-                    Отзывы ({feedbacks.total})
-                </Typography>
+            {/* Отзывы */}
+            <Zoom in={true} timeout={2000}>
+                <FeedbacksContainer>
+                    <Typography variant="h5" gutterBottom sx={{ mb: 4, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
+                        Отзывы ({feedbacks.total})
+                    </Typography>
 
-                {canLeaveFeedback && (
-                    <Box sx={{ mb: 4 }}>
-                        <TextField
-                            fullWidth
-                            multiline
-                            rows={4}
-                            value={feedbackText}
-                            onChange={(e) => setFeedbackText(e.target.value)}
-                            label="Ваш отзыв"
-                            variant="outlined"
-                            sx={{ mb: 2 }}
-                        />
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                            <Rating
-                                value={rating}
-                                onChange={(_, newValue) => setRating(newValue)}
-                                precision={1}
-                            />
-                            <Button
-                                variant="contained"
-                                onClick={handleSubmitFeedback}
-                                disabled={!rating || feedbackText.length < 5}
-                            >
-                                {isEditing ? 'Сохранить изменения' : 'Оставить отзыв'}
-                            </Button>
-                            {isEditing && (
-                                <Button variant="outlined" onClick={resetForm}>
-                                    Отмена
-                                </Button>
-                            )}
-                        </Box>
-                        {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
-                    </Box>
-                )}
+                    {canLeaveFeedback && (
+                        <Fade in={true}>
+                            <Paper sx={{ p: 3, mb: 4, borderRadius: 2, backgroundColor: 'grey.50' }}>
+                                <TextField
+                                    fullWidth
+                                    multiline
+                                    rows={4}
+                                    value={feedbackText}
+                                    onChange={(e) => setFeedbackText(e.target.value)}
+                                    label="Ваш отзыв"
+                                    variant="outlined"
+                                    sx={{ mb: 2 }}
+                                />
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+                                    <Rating
+                                        value={rating}
+                                        onChange={(_, newValue) => setRating(newValue)}
+                                        precision={1}
+                                        size="large"
+                                    />
+                                    <Button
+                                        variant="contained"
+                                        onClick={handleSubmitFeedback}
+                                        disabled={!rating || feedbackText.length < 5}
+                                        sx={{
+                                            borderRadius: 2,
+                                            textTransform: 'none',
+                                            fontWeight: 600,
+                                            px: 4
+                                        }}
+                                    >
+                                        {isEditing ? 'Сохранить изменения' : 'Оставить отзыв'}
+                                    </Button>
+                                    {isEditing && (
+                                        <Button
+                                            variant="outlined"
+                                            onClick={resetForm}
+                                            sx={{ borderRadius: 2, textTransform: 'none' }}
+                                        >
+                                            Отмена
+                                        </Button>
+                                    )}
+                                </Box>
+                                {error && <Alert severity="error" sx={{ mt: 2, borderRadius: 2 }}>{error}</Alert>}
+                            </Paper>
+                        </Fade>
+                    )}
 
-                {feedbacks.data.map((feedback) => (
-                    <FeedbackCard key={feedback.id}>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <div>
-                                <Typography variant="subtitle2" color="text.primary" sx={{ mb: 1 }}>
-                                    {feedback?.name || 'Анонимный пользователь'}
-                                </Typography>
-                                <Rating value={feedback.rating} readOnly />
-                                <Typography variant="body1" sx={{ mt: 1 }}>
-                                    {feedback.feedbackText}
-                                </Typography>
-                                <Typography variant="caption" color="text.secondary">
-                                    {new Date(feedback.dateOfFeedback).toLocaleDateString('ru-RU')}
-                                </Typography>
-                            </div>
-                            {roleId === feedback.userId && (
-                                <div>
-                                    <IconButton onClick={() => handleEditFeedback(feedback)}>
-                                        <EditIcon />
-                                    </IconButton>
-                                    <IconButton onClick={() => handleOpenDeleteDialog(feedback.id)}>
-                                        <DeleteIcon />
-                                    </IconButton>
-                                </div>
-                            )}
-                        </Box>
-                    </FeedbackCard>
-                ))}
+                    {feedbacks.data.map((feedback, index) => (
+                        <Zoom in={true} style={{ transitionDelay: `${index * 100}ms` }} key={feedback.id}>
+                            <FeedbackCard>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                    <Box sx={{ flexGrow: 1 }}>
+                                        <Typography variant="h6" sx={{ mb: 1, fontWeight: 600 }}>
+                                            {feedback?.name || 'Анонимный пользователь'}
+                                        </Typography>
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                                            <Rating value={feedback.rating} readOnly size="small" />
+                                            <Typography variant="body2" color="text.secondary">
+                                                {feedback.rating}.0
+                                            </Typography>
+                                        </Box>
+                                        <Typography variant="body1" sx={{ mt: 1, mb: 2, lineHeight: 1.6 }}>
+                                            {feedback.feedbackText}
+                                        </Typography>
+                                        <Typography variant="caption" color="text.secondary">
+                                            {new Date(feedback.dateOfFeedback).toLocaleDateString('ru-RU', {
+                                                year: 'numeric',
+                                                month: 'long',
+                                                day: 'numeric'
+                                            })}
+                                        </Typography>
+                                    </Box>
+                                    {roleId === feedback.userId && (
+                                        <Box sx={{ display: 'flex', gap: 1 }}>
+                                            <IconButton
+                                                onClick={() => handleEditFeedback(feedback)}
+                                                sx={{
+                                                    backgroundColor: 'primary.light',
+                                                    color: 'white',
+                                                    '&:hover': { backgroundColor: 'primary.main' }
+                                                }}
+                                            >
+                                                <EditIcon fontSize="small" />
+                                            </IconButton>
+                                            <IconButton
+                                                onClick={() => handleOpenDeleteDialog(feedback.id)}
+                                                sx={{
+                                                    backgroundColor: 'error.light',
+                                                    color: 'white',
+                                                    '&:hover': { backgroundColor: 'error.main' }
+                                                }}
+                                            >
+                                                <DeleteIcon fontSize="small" />
+                                            </IconButton>
+                                        </Box>
+                                    )}
+                                </Box>
+                            </FeedbackCard>
+                        </Zoom>
+                    ))}
 
-                {feedbacks.totalPages > 1 && (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-                        <Stack spacing={2} alignItems="center">
-                            <MuiPagination
-                                count={feedbacks.totalPages}
-                                page={feedbacks.page}
-                                onChange={handlePageChange}
-                                color="primary"
-                                showFirstButton
-                                showLastButton
-                            />
-                            <Typography>
-                                Страница {feedbacks.page} из {feedbacks.totalPages}
-                            </Typography>
-                        </Stack>
-                    </Box>
-                )}
-            </FeedbacksContainer>
+                    {feedbacks.totalPages > 1 && (
+                        <Fade in={true}>
+                            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+                                <Stack spacing={2} alignItems="center">
+                                    <MuiPagination
+                                        count={feedbacks.totalPages}
+                                        page={feedbacks.page}
+                                        onChange={handlePageChange}
+                                        color="primary"
+                                        showFirstButton
+                                        showLastButton
+                                    />
+                                    <Typography variant="body2" color="text.secondary">
+                                        Страница {feedbacks.page} из {feedbacks.totalPages}
+                                    </Typography>
+                                </Stack>
+                            </Box>
+                        </Fade>
+                    )}
+                </FeedbacksContainer>
+            </Zoom>
 
             <ConfirmDeleteDialog
                 open={deleteDialog.open}
@@ -664,14 +789,21 @@ const CoworkingDetailPage: React.FC = () => {
                     onClose={() => setMapModalOpen(false)}
                     maxWidth="lg"
                     fullWidth
-                    sx={{ '& .MuiDialog-paper': { height: '80vh' } }}
+                    TransitionComponent={Fade}
+                    PaperProps={{
+                        sx: {
+                            borderRadius: 3,
+                            boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+                            height: '80vh'
+                        }
+                    }}
                 >
-                    <DialogTitle>
+                    <DialogTitle sx={{ backgroundColor: 'primary.main', color: 'white', py: 3 }}>
                         <Box display="flex" justifyContent="space-between" alignItems="center">
-                            <Typography variant="h6">
-                                {coworking.name} - расположение
+                            <Typography variant="h5" fontWeight={600}>
+                                📍 {coworking.name} - расположение
                             </Typography>
-                            <IconButton onClick={() => setMapModalOpen(false)}>
+                            <IconButton onClick={() => setMapModalOpen(false)} sx={{ color: 'white' }}>
                                 <CloseIcon />
                             </IconButton>
                         </Box>
@@ -685,15 +817,12 @@ const CoworkingDetailPage: React.FC = () => {
                                 scrollWheelZoom={true}
                             >
                                 <LayersControl position="topright">
-                                    {/* Основной слой OSM */}
                                     <LayersControl.BaseLayer checked name="OpenStreetMap">
                                         <TileLayer
                                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                                             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                                         />
                                     </LayersControl.BaseLayer>
-
-                                    {/* Слой спутниковых снимков */}
                                     <LayersControl.BaseLayer name="Спутник">
                                         <TileLayer
                                             url="https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}"
@@ -701,35 +830,26 @@ const CoworkingDetailPage: React.FC = () => {
                                             attribution='&copy; Google'
                                         />
                                     </LayersControl.BaseLayer>
-
-                                    {/* Слой транспортной схемы */}
-                                    <LayersControl.BaseLayer name="Транспорт">
-                                        <TileLayer
-                                            url="https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png"
-                                            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                                        />
-                                    </LayersControl.BaseLayer>
                                 </LayersControl>
 
-                                {/* Маркер коворкинга */}
                                 <Marker
                                     position={[location.latitude, location.longitude]}
                                     icon={L.divIcon({
                                         html: `
-                                <div style="
-                                    background-color: #1976d2;
-                                    color: white;
-                                    padding: 8px 12px;
-                                    border-radius: 20px;
-                                    font-weight: bold;
-                                    font-size: 14px;
-                                    border: 3px solid white;
-                                    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
-                                    white-space: nowrap;
-                                ">
-                                    🏢 ${coworking.name}
-                                </div>
-                            `,
+                                            <div style="
+                                                background-color: #1976d2;
+                                                color: white;
+                                                padding: 8px 12px;
+                                                border-radius: 20px;
+                                                font-weight: bold;
+                                                font-size: 14px;
+                                                border: 3px solid white;
+                                                box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+                                                white-space: nowrap;
+                                            ">
+                                                🏢 ${coworking.name}
+                                            </div>
+                                        `,
                                         className: 'custom-div-icon',
                                         iconSize: [100, 40],
                                         iconAnchor: [50, 40]
@@ -743,39 +863,23 @@ const CoworkingDetailPage: React.FC = () => {
                                             <Typography variant="body2" gutterBottom>
                                                 {location.city}, {location.street}, {location.addres}
                                             </Typography>
-                                            <Typography variant="body2" color="text.secondary">
-                                                Вместимость: {coworking.capacity} чел.
-                                            </Typography>
-                                            <Typography variant="body2" color="text.secondary">
-                                                Цена: {coworking.price} ₽/час
-                                            </Typography>
                                             <Button
                                                 variant="contained"
                                                 size="small"
                                                 fullWidth
-                                                sx={{ mt: 1 }}
-                                                onClick={() => {
-                                                    setMapModalOpen(false);
-                                                }}
+                                                sx={{ mt: 1, borderRadius: 2 }}
+                                                onClick={() => setMapModalOpen(false)}
                                             >
                                                 Закрыть карту
                                             </Button>
                                         </Box>
                                     </Popup>
                                 </Marker>
-
-                                {/* Слой общественного транспорта (метро) */}
-                                <TileLayer
-                                    url="https://tileserver.memomaps.de/tilegen/{z}/{x}/{y}.png"
-                                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Tiles by <a href="https://memomaps.de/">memomaps.de</a>'
-                                    opacity={0.7}
-                                />
                             </MapContainer>
                         </Box>
                     </DialogContent>
                 </Dialog>
             )}
-
         </Container>
     );
 };

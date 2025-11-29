@@ -86,6 +86,7 @@ const UserCoworkingPage: React.FC = () => {
                 ...filters,
                 search: searchTerm,
                 sort: sortOption,
+                take: 1,
             };
             const { data, total, totalPages } = await fetchFilteredCoworkings(
                 params,

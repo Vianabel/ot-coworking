@@ -26,6 +26,7 @@ export class CoworkingService {
       facilityTypeIds?: number[];
       status?: boolean;
       sort?: string;
+      takeImages?:number;
     },
     page = 1,
     limit = 12,
@@ -90,8 +91,10 @@ export class CoworkingService {
         orderBy = {};
     }
 
-    const include = {
-      Pictures: true,
+    const include: any = {
+      Pictures: filters.takeImages
+          ? { take: filters.takeImages }
+          : true,
     };
 
     const { data, total } =

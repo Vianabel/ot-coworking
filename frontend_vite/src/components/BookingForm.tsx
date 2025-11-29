@@ -5,16 +5,22 @@ import {
     Stack,
     Alert,
     CircularProgress,
-    Grid,
     FormControl,
     InputLabel,
     MenuItem,
-    Select
+    Select,
+    Paper,
+    Zoom,
+    Fade,
+    Box
 } from '@mui/material';
 import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { ru } from 'date-fns/locale/ru';
 import { createRental, checkAvailability } from '../api/rental';
+import EventAvailableIcon from '@mui/icons-material/EventAvailable';
+import ScheduleIcon from '@mui/icons-material/Schedule';
+import PaymentIcon from '@mui/icons-material/Payment';
 
 interface BookingFormProps {
     coworkingId: number;
@@ -37,7 +43,6 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
     const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([]);
     const [workHours, setWorkHours] = useState<{ open: number; close: number }>({ open: 0, close: 24 });
 
-    // Загрузка данных о доступных слотах
     useEffect(() => {
         const loadAvailability = async () => {
             if (!selectedDate) {
@@ -69,7 +74,6 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
         loadAvailability();
     }, [selectedDate, coworkingId]);
 
-    // Генерация часов для Select
     const generateHourOptions = (min: number, max: number) => {
         return Array.from({ length: max - min }, (_, i) => min + i)
             .filter(hour =>
@@ -85,18 +89,15 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
             ));
     };
 
-    // Валидация времени окончания
     const getValidEndHours = () => {
         if (!startHour) return [];
 
-        // Найти все слоты, которые покрывают выбранный час начала
         const relevantSlots = timeSlots.filter(
             slot => slot.startHour <= startHour && slot.endHour > startHour
         );
 
         if (relevantSlots.length === 0) return [];
 
-        // Максимально возможный час окончания
         const maxHour = Math.min(
             workHours.close,
             ...relevantSlots.map(slot => slot.endHour)
@@ -108,13 +109,11 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
         );
     };
 
-    // Расчет стоимости
     const calculateTotal = () => {
         if (!startHour || !endHour) return 0;
         return (endHour - startHour) * price;
     };
 
-    // Обработка оплаты
     const handlePayment = async () => {
         if (!selectedDate || !startHour || !endHour) {
             setError('Пожалуйста, заполните все поля');
@@ -148,74 +147,164 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
     };
 
     return (
-        <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={ru}>
-            <Stack spacing={3} sx={{ p: 3, border: '1px solid #ddd', borderRadius: 2 }}>
-                <Typography variant="h6">Оплата аренды</Typography>
+        <Zoom in={true} timeout={800}>
+            <Paper
+                sx={{
+                    p: 4,
+                    borderRadius: 3,
+                    boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+                    background: 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%)',
+                    border: '1px solid',
+                    borderColor: 'divider'
+                }}
+            >
+                <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={ru}>
+                    <Stack spacing={3}>
+                        <Typography
+                            variant="h5"
+                            sx={{
+                                fontWeight: 700,
+                                color: 'primary.main',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 1
+                            }}
+                        >
+                            <EventAvailableIcon />
+                            Бронирование коворкинга
+                        </Typography>
 
-                <DatePicker
-                    label="Выберите дату"
-                    value={selectedDate}
-                    onChange={setSelectedDate}
-                    minDate={new Date()}
-                    format="dd.MM.yyyy"
-                    sx={{ width: '100%' }}
-                />
+                        <Fade in={true} timeout={1000}>
+                            <DatePicker
+                                label="Выберите дату"
+                                value={selectedDate}
+                                onChange={setSelectedDate}
+                                minDate={new Date()}
+                                format="dd.MM.yyyy"
+                                sx={{ width: '100%' }}
+                                slotProps={{
+                                    textField: {
+                                        sx: {
+                                            '& .MuiOutlinedInput-root': {
+                                                borderRadius: 2,
+                                            }
+                                        }
+                                    }
+                                }}
+                            />
+                        </Fade>
 
-                {selectedDate && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
-                        <div style={{ flex: '1 1 300px', minWidth: '250px' }}>
-                            <FormControl fullWidth>
-                                <InputLabel>Начало аренды</InputLabel>
-                                <Select
-                                    value={startHour ?? ''}
-                                    onChange={(e) => {
-                                        setStartHour(Number(e.target.value));
-                                        setEndHour(null);
+                        {selectedDate && (
+                            <Fade in={true} timeout={1200}>
+                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+                                    <Box sx={{ flex: '1 1 300px', minWidth: '250px' }}>
+                                        <FormControl fullWidth>
+                                            <InputLabel>Начало аренды</InputLabel>
+                                            <Select
+                                                value={startHour ?? ''}
+                                                onChange={(e) => {
+                                                    setStartHour(Number(e.target.value));
+                                                    setEndHour(null);
+                                                }}
+                                                label="Начало аренды"
+                                                sx={{ borderRadius: 2 }}
+                                            >
+                                                {generateHourOptions(workHours.open, workHours.close)}
+                                            </Select>
+                                        </FormControl>
+                                    </Box>
+
+                                    <Box sx={{ flex: '1 1 300px', minWidth: '250px' }}>
+                                        <FormControl fullWidth>
+                                            <InputLabel>Конец аренды</InputLabel>
+                                            <Select
+                                                value={endHour ?? ''}
+                                                onChange={(e) => setEndHour(Number(e.target.value))}
+                                                label="Конец аренды"
+                                                disabled={!startHour}
+                                                sx={{ borderRadius: 2 }}
+                                            >
+                                                {getValidEndHours().map(hour => (
+                                                    <MenuItem key={hour} value={hour}>
+                                                        {hour}:00
+                                                    </MenuItem>
+                                                ))}
+                                            </Select>
+                                        </FormControl>
+                                    </Box>
+                                </Box>
+                            </Fade>
+                        )}
+
+                        <Fade in={!!startHour && !!endHour} timeout={1400}>
+                            <Paper
+                                sx={{
+                                    p: 3,
+                                    backgroundColor: 'primary.50',
+                                    borderRadius: 2,
+                                    border: '2px solid',
+                                    borderColor: 'primary.main'
+                                }}
+                            >
+                                <Typography
+                                    variant="h6"
+                                    sx={{
+                                        fontWeight: 700,
+                                        color: 'primary.main',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 1
                                     }}
-                                    label="Начало аренды"
                                 >
-                                    {generateHourOptions(workHours.open, workHours.close)}
-                                </Select>
-                            </FormControl>
-                        </div>
+                                    <PaymentIcon />
+                                    Итого: {calculateTotal().toFixed(2)} ₽
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                                    {startHour && endHour && `С ${startHour}:00 до ${endHour}:00 (${endHour - startHour} часов)`}
+                                </Typography>
+                            </Paper>
+                        </Fade>
 
-                        <div style={{ flex: '1 1 300px', minWidth: '250px' }}>
-                            <FormControl fullWidth>
-                                <InputLabel>Конец аренды</InputLabel>
-                                <Select
-                                    value={endHour ?? ''}
-                                    onChange={(e) => setEndHour(Number(e.target.value))}
-                                    label="Конец аренды"
-                                    disabled={!startHour}
+                        {error && (
+                            <Fade in={!!error}>
+                                <Alert
+                                    severity="error"
+                                    sx={{ borderRadius: 2 }}
                                 >
-                                    {getValidEndHours().map(hour => (
-                                        <MenuItem key={hour} value={hour}>
-                                            {hour}:00
-                                        </MenuItem>
-                                    ))}
-                                </Select>
-                            </FormControl>
-                        </div>
-                    </div>
-                )}
+                                    {error}
+                                </Alert>
+                            </Fade>
+                        )}
 
-                <Typography variant="h6">
-                    Итого: {calculateTotal().toFixed(2)} ₽
-                </Typography>
-
-                {error && <Alert severity="error">{error}</Alert>}
-
-                <Button
-                    variant="contained"
-                    size="large"
-                    onClick={handlePayment}
-                    disabled={!startHour || !endHour || loading}
-                    fullWidth
-                >
-                    {loading ? <CircularProgress size={24} /> : 'Перейти к оплате'}
-                </Button>
-            </Stack>
-        </LocalizationProvider>
+                        <Fade in={true} timeout={1600}>
+                            <Button
+                                variant="contained"
+                                size="large"
+                                onClick={handlePayment}
+                                disabled={!startHour || !endHour || loading}
+                                fullWidth
+                                sx={{
+                                    borderRadius: 2,
+                                    py: 1.5,
+                                    fontSize: '1.1rem',
+                                    fontWeight: 600,
+                                    textTransform: 'none',
+                                    boxShadow: 3,
+                                    '&:hover': {
+                                        boxShadow: 6,
+                                        transform: 'translateY(-2px)',
+                                        transition: 'all 0.3s ease'
+                                    }
+                                }}
+                                startIcon={loading ? <CircularProgress size={20} /> : <PaymentIcon />}
+                            >
+                                {loading ? 'Обработка...' : 'Перейти к оплате'}
+                            </Button>
+                        </Fade>
+                    </Stack>
+                </LocalizationProvider>
+            </Paper>
+        </Zoom>
     );
 };
 

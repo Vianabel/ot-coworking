@@ -31,6 +31,10 @@ export const fetchFilteredCoworkings = async (filters: any, page: number, limit:
         params.sort = filters.sort;
     }
 
+    if (filters.take !== undefined) {
+        params.take = filters.take.toString();
+    }
+
     params.page = page.toString();
     params.limit = limit.toString();
 
