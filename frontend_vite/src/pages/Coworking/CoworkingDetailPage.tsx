@@ -6,7 +6,6 @@ import {
     Container,
     Typography,
     Box,
-    Grid,
     Chip,
     Stack,
     styled,

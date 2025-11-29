@@ -372,9 +372,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({coworking, onDel
                                             <WorkspacePremium fontSize="small" />
                                         </IconButton>
                                     </Tooltip>
-                                </Box>
 
-                                <Box sx={{ display: 'flex', gap: 1 }}>
                                     <Tooltip title="Отзывы">
                                         <IconButton
                                             onClick={handleFeedbacks}
@@ -391,7 +389,9 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({coworking, onDel
                                             <RateReview fontSize="small" />
                                         </IconButton>
                                     </Tooltip>
+                                </Box>
 
+                                <Box sx={{ display: 'flex', gap: 1 }}>
                                     <Tooltip title="Удалить">
                                         <IconButton
                                             onClick={onDelete}

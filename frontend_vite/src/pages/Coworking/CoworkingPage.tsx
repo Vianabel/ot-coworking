@@ -1,3 +1,4 @@
+// CoworkingPage.tsx
 import React, { useEffect, useState } from 'react';
 import {
     Container,
@@ -5,9 +6,12 @@ import {
     Pagination,
     Stack,
     Box, Button,
+    Fade,
+    Zoom,
+    Chip,
+    Alert
 } from '@mui/material';
 import CoworkingCard from '../../components/CoworkingCard';
-import CoworkingSearchBar from '../../components/CoworkingSearchBar';
 import FilterSidebar from '../../components/FilterSidebar';
 import { fetchFilteredCoworkings } from '../../api/coworking';
 import { fetchCategories } from '../../api/category';
@@ -22,6 +26,15 @@ import { useNavigate } from "react-router-dom";
 import {useAuth} from "../../auth/AuthContext";
 import MapModal from '../../components/MapModal';
 import {CompareToggleBtn} from "../../components/CompareToggleBtn";
+import {
+    Person,
+    ShoppingBag,
+    Favorite,
+    Login,
+    Logout,
+    Map,
+    Workspaces
+} from '@mui/icons-material';
 
 const UserCoworkingPage: React.FC = () => {
     const [coworkings, setCoworkings] = useState<Coworking[]>([]);
@@ -92,12 +105,12 @@ const UserCoworkingPage: React.FC = () => {
     };
 
     useEffect(() => {
-    loadData(pagination.page, activeFilters);
+        loadData(pagination.page, activeFilters);
     }, [pagination.page]);
 
     useEffect(() => {
-    setPagination(prev => ({ ...prev, page: 1 }));
-    loadData(1, activeFilters);
+        setPagination(prev => ({ ...prev, page: 1 }));
+        loadData(1, activeFilters);
     }, [activeFilters, searchTerm, sortOption]);
 
     const handleFilterChange = (filters: any) => {
@@ -127,47 +140,185 @@ const UserCoworkingPage: React.FC = () => {
         navigate('/favorites');
     };
 
+    const handleLogin = () => {
+        navigate('/login');
+    };
+
     return (
-        <Container sx={{ mt: 4 }}>
-            {/*<Typography variant="h4" align="center" gutterBottom>*/}
-            {/*    Найди коворкинг*/}
-            {/*</Typography>*/}
+        <Container sx={{ mt: 4, mb: 4 }}>
+            {/* Красивая верхняя часть с анимациями */}
+            <Fade in={true} timeout={800}>
+                <Box sx={{ mb: 4 }}>
+                    <Box sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 2,
+                        mb: 3
+                    }}>
+                        <Box>
+                            <Typography
+                                variant="h3"
+                                fontWeight={700}
+                                sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 2,
+                                    color: 'primary.main'
+                                }}
+                            >
+                                <Workspaces sx={{ fontSize: 40 }} />
+                                Найди коворкинг
+                            </Typography>
+                            <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
+                                Откройте для себя лучшие рабочие пространства города
+                            </Typography>
+                        </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'row', justifyContent: 'flex-end', gap: 2 }}>
-                <Button variant="contained" sx={{ backgroundColor: '#c0c0c0', color: '#333' }} onClick={handleProfile}>
-                    Профиль
-                </Button>
+                        <Zoom in={true} timeout={1000}>
+                            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                                <Button
+                                    startIcon={<Person />}
+                                    onClick={handleProfile}
+                                    variant="outlined"
+                                    sx={{
+                                        borderRadius: 3,
+                                        textTransform: 'none',
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    Профиль
+                                </Button>
 
-                <Button variant="contained" sx={{ backgroundColor: '#c0c0c0', color: '#333' }} onClick={handleRentals}>
-                    Аренды
-                </Button>
+                                <Button
+                                    startIcon={<ShoppingBag />}
+                                    onClick={handleRentals}
+                                    variant="outlined"
+                                    sx={{
+                                        borderRadius: 3,
+                                        textTransform: 'none',
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    Аренды
+                                </Button>
 
-                <Button variant="contained" sx={{ backgroundColor: '#c0c0c0', color: '#333' }} onClick={handleFavorites}>
-                    Избранное
-                </Button>
+                                <Button
+                                    startIcon={<Favorite />}
+                                    onClick={handleFavorites}
+                                    variant="outlined"
+                                    sx={{
+                                        borderRadius: 3,
+                                        textTransform: 'none',
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    Избранное
+                                </Button>
 
-                <Button
-                    variant="contained"
-                    sx={{ backgroundColor: isAuthenticated ? '#ff8a8a' : '#1976d2', color: isAuthenticated ? '#333' : 'white' }}
-                    onClick={handleLogout}
-                >
-                    {isAuthenticated ? 'Выйти с аккаунта' : 'Войти в аккаунт'}
-                </Button>
+                                {isAuthenticated ? (
+                                    <Button
+                                        startIcon={<Logout />}
+                                        onClick={handleLogout}
+                                        variant="contained"
+                                        color="error"
+                                        sx={{
+                                            borderRadius: 3,
+                                            textTransform: 'none',
+                                            fontWeight: 600
+                                        }}
+                                    >
+                                        Выйти
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        startIcon={<Login />}
+                                        onClick={handleLogin}
+                                        variant="contained"
+                                        color="success"
+                                        sx={{
+                                            borderRadius: 3,
+                                            textTransform: 'none',
+                                            fontWeight: 600
+                                        }}
+                                    >
+                                        Войти
+                                    </Button>
+                                )}
+                            </Box>
+                        </Zoom>
+                    </Box>
+
+                    {/* Статистика */}
+                    <Fade in={!loading} timeout={1200}>
+                        <Box sx={{ display: 'flex', gap: 2, mt: 3, flexWrap: 'wrap' }}>
+                            <Chip
+                                label={`Найдено коворкингов: ${pagination.total}`}
+                                variant="outlined"
+                                color="primary"
+                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
+                            />
+                            <Chip
+                                label={`Страница: ${pagination.page} из ${pagination.totalPages}`}
+                                variant="outlined"
+                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
+                            />
+                        </Box>
+                    </Fade>
+                </Box>
+            </Fade>
+
+            {/* Уведомления */}
+            <Box sx={{ mb: 3 }}>
+                {error && (
+                    <Fade in={!!error}>
+                        <Alert severity="error" sx={{ borderRadius: 2 }}>
+                            {error}
+                        </Alert>
+                    </Fade>
+                )}
             </Box>
 
-            <Button
-                variant="contained"
-                onClick={() => setMapOpen(true)}
-                sx={{ mt: 2, mb: 2 }}
-            >
-                Показать на карте
-            </Button>
+            {/* Кнопка карты с анимацией */}
+            <Zoom in={true}>
+                <Button
+                    variant="contained"
+                    startIcon={<Map />}
+                    onClick={() => setMapOpen(true)}
+                    sx={{
+                        mb: 3,
+                        borderRadius: 3,
+                        px: 4,
+                        py: 1.5,
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        fontSize: '1.1rem',
+                        boxShadow: 3,
+                        '&:hover': {
+                            boxShadow: 6,
+                            transform: 'translateY(-2px)',
+                            transition: 'all 0.3s ease'
+                        }
+                    }}
+                >
+                    Показать на карте
+                </Button>
+            </Zoom>
 
-            <MapModal
-                open={mapOpen}
-                onClose={() => setMapOpen(false)}
-            />
+            {/* Фиксированная кнопка сравнения */}
+            <Fade in={true}>
+                <Box sx={{
+                    position: 'fixed',
+                    bottom: 24,
+                    right: 24,
+                    zIndex: 1000
+                }}>
+                    <CompareToggleBtn />
+                </Box>
+            </Fade>
 
+            {/* Остальная часть без изменений */}
             <Box display="flex" gap={4}>
                 <Box width="30%">
                     <FilterSidebar
@@ -180,7 +331,6 @@ const UserCoworkingPage: React.FC = () => {
                 </Box>
 
                 <Box flex={1}>
-
                     <Box display="flex" justifyContent="flex-end" mb={2} width={250} sx={{ position: 'relative', left: '20px' }}>
                         <SortSelect value={sortOption} onChange={setSortOption} />
                     </Box>
@@ -205,9 +355,6 @@ const UserCoworkingPage: React.FC = () => {
                                 ))}
                             </Box>
 
-                            {/*кнопка сравнения*/}
-                            <CompareToggleBtn />
-
                             {pagination.totalPages > 1 && (
                                 <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
                                     <Stack spacing={2} alignItems="center">
@@ -231,6 +378,11 @@ const UserCoworkingPage: React.FC = () => {
                     )}
                 </Box>
             </Box>
+
+            <MapModal
+                open={mapOpen}
+                onClose={() => setMapOpen(false)}
+            />
         </Container>
     );
 };

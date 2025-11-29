@@ -1,4 +1,3 @@
-// FavoritePage.tsx
 import React, { useEffect, useState, useCallback } from 'react';
 import {
     Container,
@@ -9,12 +8,19 @@ import {
     CircularProgress,
     Pagination,
     Stack,
+    Fade,
+    Zoom,
+    Chip,
+    Alert,
+    Paper
 } from '@mui/material';
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import CoworkingCard from '../../components/CoworkingCard';
 import { fetchUserFavoritesPaginated } from '../../api/favorite';
 import { Coworking } from '../../types/coworking';
+import FavoriteIcon from '@mui/icons-material/Favorite';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
 const FavoritePage: React.FC = () => {
     const [favorites, setFavorites] = useState<Coworking[]>([]);
@@ -95,13 +101,8 @@ const FavoritePage: React.FC = () => {
         loadFavorites(pagination.page, debouncedSearch);
     }, [pagination.page, debouncedSearch]);
 
-    // Остальной код без изменений...
-    const handleProfile = () => navigate('/profiles');
-    const handleRentals = () => navigate('/rentals');
-    const handleCoworkings = () => navigate('/coworkings');
-    const handleLogout = () => {
-        logout();
-        navigate('/login');
+    const handleBack = () => {
+        navigate('/coworkings');
     };
 
     if (!isAuthenticated) {
@@ -115,29 +116,83 @@ const FavoritePage: React.FC = () => {
     }
 
     return (
-        <Container sx={{ mt: 4 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'row', justifyContent: 'flex-end', gap: 2, mb: 3 }}>
-                <Button variant="contained" sx={{ backgroundColor: '#c0c0c0', color: '#333' }} onClick={handleCoworkings}>
-                    Коворкинги
-                </Button>
-                <Button variant="contained" sx={{ backgroundColor: '#c0c0c0', color: '#333' }} onClick={handleProfile}>
-                    Профиль
-                </Button>
-                <Button variant="contained" sx={{ backgroundColor: '#c0c0c0', color: '#333' }} onClick={handleRentals}>
-                    Аренды
-                </Button>
-                <Button
-                    variant="contained"
-                    sx={{ backgroundColor: '#ff8a8a', color: '#333' }}
-                    onClick={handleLogout}
-                >
-                    Выйти с аккаунта
-                </Button>
-            </Box>
+        <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+            {/* Заголовок и кнопка назад */}
+            <Fade in={true} timeout={800}>
+                <Box sx={{ mb: 4 }}>
+                    <Button
+                        startIcon={<ArrowBackIcon />}
+                        onClick={handleBack}
+                        variant="outlined"
+                        sx={{
+                            mb: 3,
+                            borderRadius: 2,
+                            textTransform: 'none',
+                            fontWeight: 600
+                        }}
+                    >
+                        Назад к коворкингам
+                    </Button>
 
-            <Typography variant="h4" align="center" gutterBottom>
-                Избранные коворкинги
-            </Typography>
+                    <Box sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 2
+                    }}>
+                        <Box>
+                            <Typography
+                                variant="h3"
+                                fontWeight={700}
+                                sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 2,
+                                    color: 'primary.main'
+                                }}
+                            >
+                                <FavoriteIcon sx={{ fontSize: 40 }} />
+                                Избранные коворкинги
+                            </Typography>
+                            <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
+                                Ваши сохраненные места для работы и отдыха
+                            </Typography>
+                        </Box>
+                    </Box>
+
+                    {/* Статистика */}
+                    <Fade in={!loading} timeout={1200}>
+                        <Box sx={{ display: 'flex', gap: 2, mt: 3, flexWrap: 'wrap' }}>
+                            <Chip
+                                label={`Найдено коворкингов: ${pagination.total}`}
+                                variant="outlined"
+                                color="primary"
+                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
+                            />
+                            {debouncedSearch && (
+                                <Chip
+                                    label={`Поиск: "${debouncedSearch}"`}
+                                    variant="outlined"
+                                    color="secondary"
+                                    sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
+                                />
+                            )}
+                        </Box>
+                    </Fade>
+                </Box>
+            </Fade>
+
+            {/* Уведомления */}
+            <Box sx={{ mb: 3 }}>
+                {error && (
+                    <Fade in={!!error}>
+                        <Alert severity="error" sx={{ borderRadius: 2 }}>
+                            {error}
+                        </Alert>
+                    </Fade>
+                )}
+            </Box>
 
             {/* Строка поиска */}
             <Box sx={{ mb: 3, display: 'flex', justifyContent: 'center' }}>
@@ -155,7 +210,16 @@ const FavoritePage: React.FC = () => {
             </Box>
 
             {loading ? (
-                <Typography align="center">Загрузка избранных коворкингов...</Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}>
+                    <Zoom in={true}>
+                        <Box sx={{ textAlign: 'center' }}>
+                            <CircularProgress size={60} thickness={4} />
+                            <Typography variant="h6" sx={{ mt: 2, color: 'text.secondary' }}>
+                                Загрузка избранных...
+                            </Typography>
+                        </Box>
+                    </Zoom>
+                </Box>
             ) : (
                 <>
                     {error && (
@@ -165,9 +229,33 @@ const FavoritePage: React.FC = () => {
                     )}
 
                     {favorites.length === 0 ? (
-                        <Typography align="center">
-                            {searchTerm ? 'По вашему запросу ничего не найдено' : 'У вас пока нет избранных коворкингов'}
-                        </Typography>
+                        <Fade in={true}>
+                            <Paper
+                                sx={{
+                                    p: 8,
+                                    textAlign: 'center',
+                                    borderRadius: 4,
+                                    background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)'
+                                }}
+                            >
+                                <FavoriteIcon sx={{ fontSize: 80, color: 'text.secondary', mb: 2 }} />
+                                <Typography variant="h5" color="text.secondary" gutterBottom>
+                                    {debouncedSearch ? 'По вашему запросу ничего не найдено' : 'У вас пока нет избранных коворкингов'}
+                                </Typography>
+                                <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+                                    {debouncedSearch ? 'Попробуйте изменить поисковый запрос' : 'Добавляйте коворкинги в избранное для быстрого доступа'}
+                                </Typography>
+                                {!debouncedSearch && (
+                                    <Button
+                                        variant="contained"
+                                        onClick={handleBack}
+                                        size="large"
+                                    >
+                                        Найти коворкинги
+                                    </Button>
+                                )}
+                            </Paper>
+                        </Fade>
                     ) : (
                         <>
                             <Box
@@ -175,18 +263,25 @@ const FavoritePage: React.FC = () => {
                                 gridTemplateColumns="repeat(auto-fill, minmax(300px, 1fr))"
                                 gap={2}
                             >
-                                {favorites.map(cw => (
-                                    <CoworkingCard
+                                {favorites.map((cw, index) => (
+                                    <Zoom
                                         key={cw.id}
-                                        coworking={cw}
-                                        isFavorite={true}
-                                        onFavoriteChange={(isFavorite) => {
-                                            if (!isFavorite) {
-                                                // Удаляем из списка при снятии избранного
-                                                setFavorites(prev => prev.filter(item => item.id !== cw.id));
-                                            }
-                                        }}
-                                    />
+                                        in={true}
+                                        style={{ transitionDelay: `${index * 100}ms` }}
+                                    >
+                                        <Box>
+                                            <CoworkingCard
+                                                coworking={cw}
+                                                isFavorite={true}
+                                                onFavoriteChange={(isFavorite) => {
+                                                    if (!isFavorite) {
+                                                        // Удаляем из списка при снятии избранного
+                                                        setFavorites(prev => prev.filter(item => item.id !== cw.id));
+                                                    }
+                                                }}
+                                            />
+                                        </Box>
+                                    </Zoom>
                                 ))}
                             </Box>
 

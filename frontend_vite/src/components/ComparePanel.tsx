@@ -7,17 +7,25 @@ import {
     Backdrop,
     CircularProgress,
     Chip,
-    Tooltip
+    Tooltip,
+    Fade,
+    Zoom,
+    Card,
+    CardContent,
+    CardMedia,
+    Divider,
+    Paper
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteIcon from '@mui/icons-material/Delete';
+import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import { useCompare } from '../CompareContext';
 import { fetchCategoryById } from '../api/category';
 import { fetchLocationById } from '../api/location';
 import { Coworking } from '../types/coworking';
 import { Category } from '../types/category';
 import { Location } from '../types/location';
-import {useNavigate} from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
 
@@ -70,7 +78,7 @@ export const ComparePanel: React.FC = () => {
         })();
 
         return () => { active = false; };
-    }, [open, items]); // Зависимость от items
+    }, [open, items]);
 
     if (!open) return null;
 
@@ -146,17 +154,26 @@ export const ComparePanel: React.FC = () => {
         { key: 'name', label: 'Название', render: (c: Coworking) => c.name || '—' },
         { key: 'description', label: 'Описание', render: (c: Coworking) => c.description || '—' },
         { key: 'capacity', label: 'Вместимость', render: (c: Coworking) => c.capacity ?? '—' },
-        { key: 'hours', label: 'Часы открытия', render: (c: Coworking) =>
+        { key: 'hours', label: 'Часы работы', render: (c: Coworking) =>
                 c.openingTime
                     ? `${new Date(c.openingTime).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} - ${new Date(c.closingTime).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`
                     : '—'
         },
         { key: 'dateWhenOpen', label: 'Дата открытия', render: (c: Coworking) => c.dateWhenOpen ? new Date(c.dateWhenOpen).toLocaleDateString('ru-RU') : '—' },
-        { key: 'status', label: 'Статус', render: (c: Coworking) => (c.status ? 'Открыт' : 'Закрыт') },
+        { key: 'status', label: 'Статус', render: (c: Coworking) => (
+                <Chip
+                    label={c.status ? 'Открыт' : 'Закрыт'}
+                    color={c.status ? 'success' : 'error'}
+                    size="small"
+                />
+            )},
         { key: 'category', label: 'Категория', render: (c: Coworking) => (c.categoryId && categoriesMap[c.categoryId] ? categoriesMap[c.categoryId].name : (c.categoryId ? `#${c.categoryId}` : '—')) },
         { key: 'location', label: 'Адрес', render: (c: Coworking) => (c.locationId && locationsMap[c.locationId] ? formatLocation(locationsMap[c.locationId]) : (c.locationId ? `#${c.locationId}` : '—')) },
-        { key: 'price', label: 'Цена в час', render: (c: Coworking) => `${c.price.toLocaleString('ru-RU')} ₽` },
-        // Новая строка с оборудованием
+        { key: 'price', label: 'Цена в час', render: (c: Coworking) => (
+                <Typography variant="h6" color="primary" fontWeight="bold">
+                    {c.price.toLocaleString('ru-RU')} ₽
+                </Typography>
+            )},
         {
             key: 'facilities',
             label: 'Оборудование',
@@ -165,196 +182,311 @@ export const ComparePanel: React.FC = () => {
     ];
 
     // Рассчитываем общую ширину таблицы с учетом отступов между карточками
-    const tableWidth = 220 + (items.length * 300) + ((items.length - 1) * 50);
+    const tableWidth = 220 + (items.length * 320) + ((items.length - 1) * 20);
 
     return (
-        <Backdrop open sx={{ zIndex: 1400, color: '#fff' }}>
-            <Box
-                bgcolor="background.paper"
-                color="text.primary"
-                sx={{
-                    width: '95vw',
-                    height: '95vh',
-                    borderRadius: 2,
-                    p: 2,
-                    boxShadow: 24,
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column'
-                }}
-            >
-                {/* Header */}
-                <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                    <Typography variant="h6">Сравнение коворкингов ({ids.length})</Typography>
-                    <Box>
-                        <Button onClick={() => { clear(); setOpen(false); }}>Очистить</Button>
-                        <IconButton onClick={() => setOpen(false)}><CloseIcon /></IconButton>
-                    </Box>
-                </Box>
-
-                {/* Loader */}
-                {loading ? (
-                    <Box flex={1} display="flex" alignItems="center" justifyContent="center">
-                        <CircularProgress />
-                    </Box>
-                ) : (
-                    <Box display="flex" flexDirection="column" flex={1} sx={{ overflow: 'hidden' }}>
-                        {/* Верхняя полоса карточек */}
-                        <Box sx={{ overflowX: 'auto', pb: 1 }}>
-                            <Box sx={{
+        <Fade in={open} timeout={400}>
+            <Backdrop open sx={{ zIndex: 1400, color: '#fff' }}>
+                <Zoom in={open} timeout={600}>
+                    <Paper
+                        elevation={24}
+                        sx={{
+                            width: '95vw',
+                            height: '95vh',
+                            borderRadius: 3,
+                            overflow: 'hidden',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            background: 'linear-gradient(135deg, #f5f7fa 0%, #ffffff 100%)'
+                        }}
+                    >
+                        {/* Header */}
+                        <Box
+                            sx={{
+                                backgroundColor: 'primary.main',
+                                color: 'white',
+                                p: 3,
                                 display: 'flex',
-                                alignItems: 'stretch',
-                                minWidth: tableWidth,
-                                marginLeft: '25px',      // общий сдвиг контейнера
-                                gap: '85px',
-                                '& > *:first-of-type': {
-                                    marginLeft: '-85px'    // компенсируем для первого ребёнка
-                                }
-                            }}>
-                                {/* Заглушка для выравнивания с левой колонкой параметров */}
-                                <Box sx={{ width: 220, flexShrink: 0 }} />
-
-                                {items.map(c => (
-                                    <Box
-                                        key={c.id}
-                                        sx={{
-                                            width: 300,
-                                            flexShrink: 0,
-                                            border: '1px solid',
-                                            borderColor: 'divider',
-                                            borderRadius: 1,
-                                            bgcolor: 'background.paper',
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            overflow: 'hidden'
-                                        }}
-                                    >
-                                        <Box sx={{ position: 'relative' }}>
-                                            <Box sx={{ height: 120, overflow: 'hidden', bgcolor: 'grey.100' }}>
-                                                {c.Pictures && c.Pictures.length > 0 ? (
-                                                    <img
-                                                        src={
-                                                            typeof c.Pictures[0] === 'string'
-                                                                ? (c.Pictures[0] as string)
-                                                                : (() => {
-                                                                    const link = (c.Pictures[0] as any).linkToPicture || '';
-                                                                    return /^https?:\/\//.test(link) ? link : `${API_URL}${link}`;
-                                                                })()
-                                                        }
-                                                        alt={c.name}
-                                                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                                                        loading="lazy"
-                                                    />
-                                                ) : (
-                                                    <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                                        <Typography color="text.secondary">Нет изображения</Typography>
-                                                    </Box>
-                                                )}
-                                            </Box>
-                                        </Box>
-
-                                        {/* Контент карточки - только кнопки */}
-                                        <Box sx={{
-                                            p: 1,
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center',
-                                            gap: 1
-                                        }}>
-                                            <Button
-                                                variant="outlined"
-                                                size="small"
-                                                onClick={() => {
-                                                    setOpen(false);
-                                                    navigate(`/coworkings/${c.id}`);
-                                                }}
-                                            >
-                                                Открыть
-                                            </Button>
-                                            <IconButton
-                                                size="small"
-                                                onClick={() => remove(c.id)}
-                                                sx={{
-                                                    bgcolor: 'rgba(0,0,0,0.04)',
-                                                    '&:hover': {
-                                                        bgcolor: 'rgba(0,0,0,0.08)'
-                                                    }
-                                                }}
-                                                aria-label={`Удалить ${c.name} из сравнения`}
-                                            >
-                                                <DeleteIcon fontSize="small" />
-                                            </IconButton>
-                                        </Box>
-                                    </Box>
-                                ))}
+                                justifyContent: 'space-between',
+                                alignItems: 'center'
+                            }}
+                        >
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                                <CompareArrowsIcon sx={{ fontSize: 32 }} />
+                                <Typography variant="h4" fontWeight={700}>
+                                    Сравнение коворкингов
+                                </Typography>
+                                <Chip
+                                    label={ids.length}
+                                    variant="outlined"
+                                    sx={{
+                                        color: 'white',
+                                        borderColor: 'white',
+                                        fontWeight: 600
+                                    }}
+                                />
+                            </Box>
+                            <Box sx={{ display: 'flex', gap: 1 }}>
+                                <Button
+                                    onClick={() => { clear(); setOpen(false); }}
+                                    variant="outlined"
+                                    sx={{
+                                        color: 'white',
+                                        borderColor: 'white',
+                                        borderRadius: 2,
+                                        textTransform: 'none',
+                                        fontWeight: 600,
+                                        '&:hover': {
+                                            backgroundColor: 'rgba(255,255,255,0.1)'
+                                        }
+                                    }}
+                                >
+                                    Очистить всё
+                                </Button>
+                                <IconButton
+                                    onClick={() => setOpen(false)}
+                                    sx={{
+                                        color: 'white',
+                                        '&:hover': {
+                                            backgroundColor: 'rgba(255,255,255,0.1)'
+                                        }
+                                    }}
+                                >
+                                    <CloseIcon />
+                                </IconButton>
                             </Box>
                         </Box>
 
-                        {/* Табличная область с общей горизонтальной прокруткой */}
-                        <Box sx={{ flex: 1, overflow: 'auto', mt: 2 }}>
-                            <Box sx={{ minWidth: tableWidth }}>
-                                {params.map((param) => (
-                                    <Box
-                                        key={param.key}
-                                        sx={{
-                                            display: 'flex',
-                                            borderBottom: '1px solid',
-                                            borderColor: 'divider',
-                                            minHeight: param.key === 'facilities' ? '80px' : '60px', // Больше места для оборудования
-                                            alignItems: param.key === 'facilities' ? 'flex-start' : 'stretch'
-                                        }}
-                                    >
-                                        {/* Ячейка с названием параметра */}
-                                        <Box
-                                            sx={{
-                                                width: 220,
-                                                flexShrink: 0,
-                                                borderRight: '1px solid',
-                                                borderColor: 'divider',
-                                                p: 1.5,
-                                                bgcolor: 'background.paper',
-                                                display: 'flex',
-                                                alignItems: param.key === 'facilities' ? 'flex-start' : 'flex-start'
-                                            }}
-                                        >
-                                            <Typography sx={{ fontWeight: 600 }}>{param.label}</Typography>
-                                        </Box>
+                        <Divider />
 
-                                        {/* Ячейки со значениями параметров */}
-                                        <Box sx={{ display: 'flex', flex: 1, gap: '50px' }}>
-                                            {items.map((c, index) => (
-                                                <Box
-                                                    key={c.id}
+                        {/* Loader */}
+                        {loading ? (
+                            <Box flex={1} display="flex" alignItems="center" justifyContent="center">
+                                <Zoom in={true}>
+                                    <Box sx={{ textAlign: 'center' }}>
+                                        <CircularProgress size={60} thickness={4} />
+                                        <Typography variant="h6" sx={{ mt: 2, color: 'text.secondary' }}>
+                                            Загрузка данных...
+                                        </Typography>
+                                    </Box>
+                                </Zoom>
+                            </Box>
+                        ) : (
+                            <Box display="flex" flexDirection="column" flex={1} sx={{ overflow: 'hidden' }}>
+                                {/* Верхняя полоса карточек */}
+                                <Box sx={{ overflowX: 'auto', pb: 1, pt: 2 }}>
+                                    <Box sx={{
+                                        display: 'flex',
+                                        alignItems: 'stretch',
+                                        minWidth: tableWidth,
+                                        marginLeft: '25px',
+                                        gap: '60px',
+                                        '& > *:first-of-type': {
+                                            marginLeft: '-125px'
+                                        }
+                                    }}>
+                                        {/* Заглушка для выравнивания с левой колонкой параметров */}
+                                        <Box sx={{ width: 310, flexShrink: 0 }} />
+
+                                        {items.map((c, index) => (
+                                            <Zoom
+                                                key={c.id}
+                                                in={true}
+                                                style={{ transitionDelay: `${index * 100}ms` }}
+                                            >
+                                                <Card
                                                     sx={{
                                                         width: 300,
                                                         flexShrink: 0,
-                                                        p: param.key === 'facilities' ? 1 : 1.5, // Меньше отступов для оборудования
-                                                        display: 'flex',
-                                                        alignItems: param.key === 'facilities' ? 'flex-start' : 'flex-start'
+                                                        borderRadius: 3,
+                                                        boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+                                                        transition: 'all 0.3s ease',
+                                                        overflow: 'visible',
+                                                        '&:hover': {
+                                                            transform: 'translateY(-4px)',
+                                                            boxShadow: '0 8px 30px rgba(0,0,0,0.12)',
+                                                        }
                                                     }}
                                                 >
-                                                    {param.key === 'facilities' ? (
-                                                        // Специальный рендер для оборудования
-                                                        param.render(c)
-                                                    ) : (
-                                                        <Typography sx={{
-                                                            whiteSpace: 'normal',
-                                                            wordBreak: 'break-word',
-                                                            width: '100%'
-                                                        }}>
-                                                            {param.render(c)}
+                                                    <Box sx={{ position: 'relative' }}>
+                                                        <CardMedia
+                                                            sx={{
+                                                                height: 140,
+                                                                objectFit: 'cover'
+                                                            }}
+                                                            image={
+                                                                c.Pictures && c.Pictures.length > 0
+                                                                    ? (typeof c.Pictures[0] === 'string'
+                                                                            ? (c.Pictures[0] as string)
+                                                                            : (() => {
+                                                                                const link = (c.Pictures[0] as any).linkToPicture || '';
+                                                                                return /^https?:\/\//.test(link) ? link : `${API_URL}${link}`;
+                                                                            })()
+                                                                    )
+                                                                    : '/Image-not-found.png'
+                                                            }
+                                                            title={c.name}
+                                                        />
+                                                    </Box>
+
+                                                    <CardContent sx={{ p: 2, pb: 1 }}>
+                                                        <Typography
+                                                            variant="h6"
+                                                            fontWeight={600}
+                                                            sx={{
+                                                                mb: 1,
+                                                                display: '-webkit-box',
+                                                                WebkitLineClamp: 2,
+                                                                WebkitBoxOrient: 'vertical',
+                                                                overflow: 'hidden',
+                                                                minHeight: '2.8em'
+                                                            }}
+                                                        >
+                                                            {c.name}
                                                         </Typography>
-                                                    )}
-                                                </Box>
-                                            ))}
-                                        </Box>
+                                                    </CardContent>
+
+                                                    {/* Контент карточки - только кнопки */}
+                                                    <Box sx={{
+                                                        p: 2,
+                                                        pt: 0,
+                                                        display: 'flex',
+                                                        justifyContent: 'space-between',
+                                                        alignItems: 'center',
+                                                        gap: 1
+                                                    }}>
+                                                        <Button
+                                                            variant="contained"
+                                                            size="small"
+                                                            onClick={() => {
+                                                                setOpen(false);
+                                                                navigate(`/coworkings/${c.id}`);
+                                                            }}
+                                                            sx={{
+                                                                borderRadius: 2,
+                                                                textTransform: 'none',
+                                                                fontWeight: 600
+                                                            }}
+                                                        >
+                                                            Открыть
+                                                        </Button>
+                                                        <IconButton
+                                                            size="small"
+                                                            onClick={() => remove(c.id)}
+                                                            sx={{
+                                                                backgroundColor: 'error.light',
+                                                                color: 'white',
+                                                                '&:hover': {
+                                                                    backgroundColor: 'error.main',
+                                                                    transform: 'scale(1.1)'
+                                                                },
+                                                                transition: 'all 0.2s ease'
+                                                            }}
+                                                            aria-label={`Удалить ${c.name} из сравнения`}
+                                                        >
+                                                            <DeleteIcon fontSize="small" />
+                                                        </IconButton>
+                                                    </Box>
+                                                </Card>
+                                            </Zoom>
+                                        ))}
                                     </Box>
-                                ))}
+                                </Box>
+
+                                {/* Табличная область с общей горизонтальной прокруткой */}
+                                <Box sx={{ flex: 1, overflow: 'auto', mt: 2, p: 2 }}>
+                                    <Box sx={{
+                                        minWidth: tableWidth,
+                                        borderRadius: 2,
+                                        overflow: 'hidden',
+                                        boxShadow: '0 4px 20px rgba(0,0,0,0.06)'
+                                    }}>
+                                        {params.map((param, paramIndex) => (
+                                            <Fade
+                                                key={param.key}
+                                                in={true}
+                                                style={{ transitionDelay: `${paramIndex * 50}ms` }}
+                                            >
+                                                <Box
+                                                    sx={{
+                                                        display: 'flex',
+                                                        borderBottom: '1px solid',
+                                                        borderColor: 'divider',
+                                                        minHeight: param.key === 'facilities' ? '80px' : '60px',
+                                                        alignItems: param.key === 'facilities' ? 'flex-start' : 'stretch',
+                                                        backgroundColor: 'background.paper',
+                                                        transition: 'all 0.2s ease',
+                                                        '&:hover': {
+                                                            backgroundColor: 'grey.50'
+                                                        }
+                                                    }}
+                                                >
+                                                    {/* Ячейка с названием параметра */}
+                                                    <Box
+                                                        sx={{
+                                                            width: 220,
+                                                            flexShrink: 0,
+                                                            borderRight: '1px solid',
+                                                            borderColor: 'divider',
+                                                            p: 2,
+                                                            backgroundColor: 'grey.50',
+                                                            display: 'flex',
+                                                            alignItems: param.key === 'facilities' ? 'flex-start' : 'center'
+                                                        }}
+                                                    >
+                                                        <Typography sx={{
+                                                            fontWeight: 600,
+                                                            color: 'primary.main'
+                                                        }}>
+                                                            {param.label}
+                                                        </Typography>
+                                                    </Box>
+
+                                                    {/* Ячейки со значениями параметров */}
+                                                    <Box sx={{
+                                                        display: 'flex',
+                                                        flex: 1,
+                                                        gap: '20px',
+                                                        backgroundColor: 'background.paper'
+                                                    }}>
+                                                        {items.map((c, index) => (
+                                                            <Box
+                                                                key={c.id}
+                                                                sx={{
+                                                                    width: 320,
+                                                                    flexShrink: 0,
+                                                                    p: param.key === 'facilities' ? 2 : 2,
+                                                                    display: 'flex',
+                                                                    alignItems: param.key === 'facilities' ? 'flex-start' : 'center',
+                                                                    borderRight: index < items.length - 1 ? '1px solid' : 'none',
+                                                                    borderColor: 'divider'
+                                                                }}
+                                                            >
+                                                                {param.key === 'facilities' ? (
+                                                                    param.render(c)
+                                                                ) : (
+                                                                    <Typography sx={{
+                                                                        whiteSpace: 'normal',
+                                                                        wordBreak: 'break-word',
+                                                                        width: '100%',
+                                                                        lineHeight: 1.5
+                                                                    }}>
+                                                                        {param.render(c)}
+                                                                    </Typography>
+                                                                )}
+                                                            </Box>
+                                                        ))}
+                                                    </Box>
+                                                </Box>
+                                            </Fade>
+                                        ))}
+                                    </Box>
+                                </Box>
                             </Box>
-                        </Box>
-                    </Box>
-                )}
-            </Box>
-        </Backdrop>
+                        )}
+                    </Paper>
+                </Zoom>
+            </Backdrop>
+        </Fade>
     );
 };

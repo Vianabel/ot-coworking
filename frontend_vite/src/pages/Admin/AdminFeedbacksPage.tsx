@@ -10,15 +10,21 @@ import {
     Alert,
     Rating,
     Card,
-    CardContent, Button,
+    CardContent,
+    Button,
+    Fade,
+    Zoom,
+    Chip,
+    CircularProgress,
+    Paper
 } from '@mui/material';
-import { Edit, Delete } from '@mui/icons-material';
+import { Edit, Delete, ArrowBack, RateReview, Search, Person } from '@mui/icons-material';
 import { fetchFeedbacks, updateFeedback, deleteFeedback } from '../../api/feedback';
 import { Feedback, FeedbackPagination } from '../../types/feedback';
 import { useAuth } from '../../auth/AuthContext';
 import ConfirmDeleteDialog from '../../components/ConfirmDeleteDialog';
 import FeedbackForm from './FeedbackForm';
-import {useNavigate, useParams} from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 const AdminFeedbacksPage: React.FC = () => {
     const navigate = useNavigate();
@@ -29,6 +35,7 @@ const AdminFeedbacksPage: React.FC = () => {
     });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
     const [searchText, setSearchText] = useState('');
     const [userName, setUserName] = useState('');
 
@@ -56,12 +63,12 @@ const AdminFeedbacksPage: React.FC = () => {
 
     const loadFeedbacks = async (page: number = 1) => {
         setLoading(true);
+        setError('');
         try {
             const data = await fetchFeedbacks(Number(id), page, 10, searchText, userName);
             setFeedbacks(data);
-            setError('');
         } catch (err) {
-            setError(`Не удалось загрузить отзывы, ${id}`);
+            setError('Не удалось загрузить отзывы');
         } finally {
             setLoading(false);
         }
@@ -78,12 +85,10 @@ const AdminFeedbacksPage: React.FC = () => {
         const value = e.target.value;
         setSearchText(value);
 
-        // Очищаем предыдущий таймер
         if (searchTimerRef.current) {
             clearTimeout(searchTimerRef.current);
         }
 
-        // Устанавливаем новый таймер
         searchTimerRef.current = setTimeout(() => {
             loadFeedbacks(1);
         }, 500);
@@ -94,12 +99,10 @@ const AdminFeedbacksPage: React.FC = () => {
         const value = e.target.value;
         setUserName(value);
 
-        // Очищаем предыдущий таймер
         if (userNameTimerRef.current) {
             clearTimeout(userNameTimerRef.current);
         }
 
-        // Устанавливаем новый таймер
         userNameTimerRef.current = setTimeout(() => {
             loadFeedbacks(1);
         }, 500);
@@ -133,7 +136,9 @@ const AdminFeedbacksPage: React.FC = () => {
         if (confirm && deleteDialog.feedbackId) {
             try {
                 await deleteFeedback(deleteDialog.feedbackId);
+                setSuccess('Отзыв успешно удален!');
                 loadFeedbacks(feedbacks.page);
+                setTimeout(() => setSuccess(''), 3000);
             } catch (err) {
                 setError('Не удалось удалить отзыв');
             }
@@ -155,8 +160,10 @@ const AdminFeedbacksPage: React.FC = () => {
     const handleUpdateFeedback = async (feedbackId: number, dto: { feedbackText: string; rating: number }) => {
         try {
             await updateFeedback(feedbackId, dto);
+            setSuccess('Отзыв успешно обновлен!');
             loadFeedbacks(feedbacks.page);
             handleCloseEditDialog();
+            setTimeout(() => setSuccess(''), 3000);
         } catch (err) {
             setError('Не удалось обновить отзыв');
         }
@@ -169,109 +176,300 @@ const AdminFeedbacksPage: React.FC = () => {
     if (!isAuthenticated || role !== 'administrator') {
         return (
             <Container maxWidth="lg" sx={{ mt: 4 }}>
-                <Typography variant="h6" color="error">
+                <Alert severity="error" sx={{ borderRadius: 2 }}>
                     Доступ запрещен. Требуются права администратора.
-                </Typography>
+                </Alert>
             </Container>
         );
     }
 
     return (
         <Container maxWidth="lg" sx={{ py: 4 }}>
-            <Button
-                variant="contained"
-                color="primary"
-                onClick={handleBack}
-                sx={{
-                    mb: 2,
-                    backgroundColor: '#6c757d',
-                    '&:hover': { backgroundColor: '#5a6268' }
-                }}
-            >
-                Вернуться назад
-            </Button>
-            <Typography variant="h4" gutterBottom sx={{ mb: 4 }}>
-                Управление отзывами
-            </Typography>
+            {/* Заголовок и кнопки */}
+            <Fade in={true} timeout={800}>
+                <Box sx={{ mb: 4 }}>
+                    <Button
+                        startIcon={<ArrowBack />}
+                        onClick={handleBack}
+                        variant="outlined"
+                        sx={{
+                            mb: 3,
+                            borderRadius: 2,
+                            textTransform: 'none',
+                            fontWeight: 600
+                        }}
+                    >
+                        Назад к коворкингам
+                    </Button>
 
-            {/* Поиск и фильтры */}
-            <Card sx={{ mb: 3, p: 2 }}>
-                <CardContent>
-                    <Stack spacing={2}>
-                        <TextField
-                            label="Поиск по тексту отзыва"
-                            value={searchText}
-                            onChange={handleSearchTextChange}
-                            fullWidth
-                            placeholder="Начните вводить текст для поиска..."
-                        />
-                        <TextField
-                            label="Поиск по имени пользователя"
-                            value={userName}
-                            onChange={handleUserNameChange}
-                            fullWidth
-                            placeholder="Введите имя пользователя..."
-                        />
-                    </Stack>
-                </CardContent>
-            </Card>
+                    <Box sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 2
+                    }}>
+                        <Box>
+                            <Typography
+                                variant="h3"
+                                fontWeight={700}
+                                sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 2,
+                                    color: 'primary.main'
+                                }}
+                            >
+                                <RateReview sx={{ fontSize: 40 }} />
+                                Управление отзывами
+                            </Typography>
+                            <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
+                                Модерация отзывов пользователей
+                            </Typography>
+                        </Box>
+                    </Box>
 
-            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-
-            {loading ? (
-                <Typography align="center">Загрузка отзывов...</Typography>
-            ) : (
-                <>
-                    <Typography variant="h6" gutterBottom>
-                        Найдено отзывов: {feedbacks.total}
-                    </Typography>
-
-                    <Stack spacing={2}>
-                        {feedbacks.data.map((feedback) => (
-                            <Card key={feedback.id} variant="outlined">
-                                <CardContent>
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                        <Box sx={{ flex: 1 }}>
-                                            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                                                Пользователь: {feedback.name}
-                                            </Typography>
-                                            <Rating value={feedback.rating} readOnly />
-                                            <Typography variant="body1" sx={{ mt: 1, mb: 1 }}>
-                                                {feedback.feedbackText}
-                                            </Typography>
-                                            <Typography variant="caption" color="text.secondary">
-                                                {new Date(feedback.dateOfFeedback).toLocaleDateString('ru-RU')}
-                                            </Typography>
-                                        </Box>
-                                        <Box>
-                                            <IconButton
-                                                onClick={() => handleOpenEditDialog(feedback)}
-                                                color="primary"
-                                            >
-                                                <Edit />
-                                            </IconButton>
-                                            <IconButton
-                                                onClick={() => handleOpenDeleteDialog(feedback)}
-                                                color="error"
-                                            >
-                                                <Delete />
-                                            </IconButton>
-                                        </Box>
-                                    </Box>
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </Stack>
-
-                    {feedbacks.totalPages > 1 && (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-                            <Pagination
-                                count={feedbacks.totalPages}
-                                page={feedbacks.page}
-                                onChange={handlePageChange}
+                    {/* Статистика */}
+                    <Fade in={!loading} timeout={1200}>
+                        <Box sx={{ display: 'flex', gap: 2, mt: 3, flexWrap: 'wrap' }}>
+                            <Chip
+                                label={`Всего отзывов: ${feedbacks.total}`}
+                                variant="outlined"
                                 color="primary"
+                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
+                            />
+                            <Chip
+                                label={`Страница: ${feedbacks.page} из ${feedbacks.totalPages}`}
+                                variant="outlined"
+                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
                             />
                         </Box>
+                    </Fade>
+                </Box>
+            </Fade>
+
+            {/* Уведомления */}
+            <Box sx={{ mb: 3 }}>
+                {error && (
+                    <Fade in={!!error}>
+                        <Alert severity="error" sx={{ borderRadius: 2 }}>
+                            {error}
+                        </Alert>
+                    </Fade>
+                )}
+                {success && (
+                    <Fade in={!!success}>
+                        <Alert severity="success" sx={{ borderRadius: 2 }}>
+                            {success}
+                        </Alert>
+                    </Fade>
+                )}
+            </Box>
+
+            {/* Поиск и фильтры */}
+            <Fade in={true} timeout={1000}>
+                <Card sx={{
+                    mb: 4,
+                    p: 3,
+                    borderRadius: 3,
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+                    background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)'
+                }}>
+                    <CardContent>
+                        <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Search />
+                            Поиск и фильтрация
+                        </Typography>
+                        <Stack spacing={3}>
+                            <TextField
+                                label="Поиск по тексту отзыва"
+                                value={searchText}
+                                onChange={handleSearchTextChange}
+                                fullWidth
+                                placeholder="Начните вводить текст для поиска..."
+                                InputProps={{
+                                    sx: { borderRadius: 2 }
+                                }}
+                            />
+                            <TextField
+                                label="Поиск по имени пользователя"
+                                value={userName}
+                                onChange={handleUserNameChange}
+                                fullWidth
+                                placeholder="Введите имя пользователя..."
+                                InputProps={{
+                                    sx: { borderRadius: 2 }
+                                }}
+                            />
+                        </Stack>
+                    </CardContent>
+                </Card>
+            </Fade>
+
+            {/* Список отзывов */}
+            {loading ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}>
+                    <Zoom in={true}>
+                        <Box sx={{ textAlign: 'center' }}>
+                            <CircularProgress size={60} thickness={4} />
+                            <Typography variant="h6" sx={{ mt: 2, color: 'text.secondary' }}>
+                                Загрузка отзывов...
+                            </Typography>
+                        </Box>
+                    </Zoom>
+                </Box>
+            ) : (
+                <>
+                    {feedbacks.data.length === 0 ? (
+                        <Fade in={true}>
+                            <Paper
+                                sx={{
+                                    p: 8,
+                                    textAlign: 'center',
+                                    borderRadius: 4,
+                                    background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)'
+                                }}
+                            >
+                                <RateReview sx={{ fontSize: 80, color: 'text.secondary', mb: 2 }} />
+                                <Typography variant="h5" color="text.secondary" gutterBottom>
+                                    Отзывы не найдены
+                                </Typography>
+                                <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+                                    {searchText || userName ? 'Попробуйте изменить параметры поиска' : 'Для этого коворкинга пока нет отзывов'}
+                                </Typography>
+                            </Paper>
+                        </Fade>
+                    ) : (
+                        <>
+                            <Stack spacing={3}>
+                                {feedbacks.data.map((feedback, index) => (
+                                    <Zoom
+                                        key={feedback.id}
+                                        in={true}
+                                        style={{ transitionDelay: `${index * 100}ms` }}
+                                    >
+                                        <Card
+                                            sx={{
+                                                borderRadius: 3,
+                                                boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+                                                transition: 'all 0.3s ease',
+                                                '&:hover': {
+                                                    transform: 'translateY(-4px)',
+                                                    boxShadow: '0 8px 30px rgba(0,0,0,0.12)',
+                                                }
+                                            }}
+                                        >
+                                            <CardContent sx={{ p: 3 }}>
+                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                                    <Box sx={{ flex: 1 }}>
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                                                            <Box
+                                                                sx={{
+                                                                    backgroundColor: 'primary.main',
+                                                                    borderRadius: '50%',
+                                                                    p: 1,
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center'
+                                                                }}
+                                                            >
+                                                                <Person sx={{ fontSize: 20, color: 'white' }} />
+                                                            </Box>
+                                                            <Box>
+                                                                <Typography variant="h6" fontWeight={600}>
+                                                                    {feedback.name}
+                                                                </Typography>
+                                                                <Typography variant="body2" color="text.secondary">
+                                                                    {new Date(feedback.dateOfFeedback).toLocaleDateString('ru-RU', {
+                                                                        year: 'numeric',
+                                                                        month: 'long',
+                                                                        day: 'numeric',
+                                                                        hour: '2-digit',
+                                                                        minute: '2-digit'
+                                                                    })}
+                                                                </Typography>
+                                                            </Box>
+                                                        </Box>
+
+                                                        <Rating
+                                                            value={feedback.rating}
+                                                            readOnly
+                                                            sx={{ mb: 2 }}
+                                                        />
+
+                                                        <Typography
+                                                            variant="body1"
+                                                            sx={{
+                                                                mt: 1,
+                                                                mb: 1,
+                                                                lineHeight: 1.6,
+                                                                p: 2,
+                                                                backgroundColor: 'grey.50',
+                                                                borderRadius: 2
+                                                            }}
+                                                        >
+                                                            {feedback.feedbackText}
+                                                        </Typography>
+                                                    </Box>
+                                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                                        <IconButton
+                                                            onClick={() => handleOpenEditDialog(feedback)}
+                                                            color="primary"
+                                                            sx={{
+                                                                backgroundColor: 'primary.light',
+                                                                color: 'white',
+                                                                '&:hover': {
+                                                                    backgroundColor: 'primary.main',
+                                                                    transform: 'scale(1.1)'
+                                                                },
+                                                                transition: 'all 0.2s ease'
+                                                            }}
+                                                        >
+                                                            <Edit />
+                                                        </IconButton>
+                                                        <IconButton
+                                                            onClick={() => handleOpenDeleteDialog(feedback)}
+                                                            color="error"
+                                                            sx={{
+                                                                backgroundColor: 'error.light',
+                                                                color: 'white',
+                                                                '&:hover': {
+                                                                    backgroundColor: 'error.main',
+                                                                    transform: 'scale(1.1)'
+                                                                },
+                                                                transition: 'all 0.2s ease'
+                                                            }}
+                                                        >
+                                                            <Delete />
+                                                        </IconButton>
+                                                    </Box>
+                                                </Box>
+                                            </CardContent>
+                                        </Card>
+                                    </Zoom>
+                                ))}
+                            </Stack>
+
+                            {feedbacks.totalPages > 1 && (
+                                <Fade in={true}>
+                                    <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+                                        <Pagination
+                                            count={feedbacks.totalPages}
+                                            page={feedbacks.page}
+                                            onChange={handlePageChange}
+                                            color="primary"
+                                            size="large"
+                                            sx={{
+                                                '& .MuiPaginationItem-root': {
+                                                    borderRadius: 2,
+                                                    fontWeight: 600
+                                                }
+                                            }}
+                                        />
+                                    </Box>
+                                </Fade>
+                            )}
+                        </>
                     )}
                 </>
             )}
