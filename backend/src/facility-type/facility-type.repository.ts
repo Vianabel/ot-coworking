@@ -9,7 +9,23 @@ import {
 export class FacilityTypeRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getFacilityTypes() {
+  async getFacilityTypesWithPagination(skip: number, take: number) {
+    const [facilityTypes, total] = await Promise.all([
+      this.prisma.facilityType.findMany({
+        skip,
+        take,
+        include: {
+          FacilityCategory: true,
+          Properties: true,
+        },
+      }),
+      this.prisma.facilityType.count(),
+    ]);
+
+    return { facilityTypes, total };
+  }
+
+  async getAllFacilityTypes() {
     return this.prisma.facilityType.findMany({
       include: {
         FacilityCategory: true,

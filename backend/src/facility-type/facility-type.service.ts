@@ -11,8 +11,26 @@ import { FacilityTypeRepository } from './facility-type.repository';
 export class FacilityTypeService {
   constructor(private facilityTypeRepository: FacilityTypeRepository) {}
 
-  async getFacilityTypes() {
-    return this.facilityTypeRepository.getFacilityTypes();
+  async getFacilityTypes(page: number = 1, limit: number = 12) {
+    if (isNaN(page) || page < 1) page = 1;
+    if (isNaN(limit) || limit < 1) limit = 12;
+
+    const skip = (page - 1) * limit;
+    const { facilityTypes, total } = await this.facilityTypeRepository.getFacilityTypesWithPagination(
+        skip,
+        limit,
+    );
+
+    return {
+      data: facilityTypes,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  async getAllFacilityTypes() {
+    return this.facilityTypeRepository.getAllFacilityTypes();
   }
 
   async getFacilityTypeById(id: number) {
