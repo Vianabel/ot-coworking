@@ -38,6 +38,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
     const [selectedDate, setSelectedDate] = useState<Date | null>(null);
     const [startHour, setStartHour] = useState<number | null>(null);
     const [endHour, setEndHour] = useState<number | null>(null);
+    const [hours, setHours] = useState<string | null>(null);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([]);
@@ -73,6 +74,23 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
         };
         loadAvailability();
     }, [selectedDate, coworkingId]);
+
+    // Функция для получения правильного склонения часов
+    const getHoursWord = (hoursCount: number): string => {
+        if (hoursCount === 1) return 'час';
+        if (hoursCount > 1 && hoursCount < 5) return 'часа';
+        return 'часов';
+    };
+
+    // Обновляем hours при изменении startHour или endHour
+    useEffect(() => {
+        if (startHour !== null && endHour !== null) {
+            const timeGap = endHour - startHour;
+            setHours(getHoursWord(timeGap));
+        } else {
+            setHours(null);
+        }
+    }, [startHour, endHour]);
 
     const generateHourOptions = (min: number, max: number) => {
         return Array.from({ length: max - min }, (_, i) => min + i)
@@ -171,7 +189,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
                             }}
                         >
                             <EventAvailableIcon />
-                            Бронирование коворкинга
+                            Аренда коворкинга
                         </Typography>
 
                         <Fade in={true} timeout={1000}>
@@ -260,7 +278,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
                                     Итого: {calculateTotal().toFixed(2)} ₽
                                 </Typography>
                                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                                    {startHour && endHour && `С ${startHour}:00 до ${endHour}:00 (${endHour - startHour} часов)`}
+                                    {startHour && endHour && `С ${startHour}:00 до ${endHour}:00 (${endHour - startHour} ${hours})`}
                                 </Typography>
                             </Paper>
                         </Fade>

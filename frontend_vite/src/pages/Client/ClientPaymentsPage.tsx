@@ -99,49 +99,44 @@ const ClientPaymentsPage: React.FC = () => {
                         Назад к коворкингам
                     </Button>
 
-                    <Box sx={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: 2
-                    }}>
-                        <Box>
-                            <Typography
-                                variant="h3"
-                                fontWeight={700}
-                                sx={{
+                    <Grid container justifyContent="center">
+                        <Grid item xs={12} md={6} lg={6}>
+                            <Box>
+                                <Typography
+                                    variant="h3"
+                                    fontWeight={700}
+                                    sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 2,
+                                        color: 'primary.main'
+                                    }}
+                                >
+                                    <History sx={{ fontSize: 40 }} />
+                                    История аренд
+                                </Typography>
+                                <Box sx={{
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 2,
-                                    color: 'primary.main'
-                                }}
-                            >
-                                <History sx={{ fontSize: 40 }} />
-                                История аренд
-                            </Typography>
-                            <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
-                                Просмотр ваших бронирований и платежей
-                            </Typography>
-                        </Box>
-                    </Box>
-
-                    {/* Статистика */}
-                    <Fade in={!loading} timeout={1200}>
-                        <Box sx={{ display: 'flex', gap: 2, mt: 3, flexWrap: 'wrap' }}>
-                            <Chip
-                                label={`Всего аренд: ${payments.length}`}
-                                variant="outlined"
-                                color="primary"
-                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
-                            />
-                            <Chip
-                                label={`Страница: ${page} из ${totalPages}`}
-                                variant="outlined"
-                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
-                            />
-                        </Box>
-                    </Fade>
+                                    mt: 1,
+                                    flexWrap: 'wrap'
+                                }}>
+                                    <Typography variant="h6" color="text.secondary">
+                                        Просмотр ваших аренд
+                                    </Typography>
+                                    <Fade in={!loading} timeout={1200}>
+                                        <Chip
+                                            label={`Всего аренд: ${payments.length}`}
+                                            variant="outlined"
+                                            color="primary"
+                                            sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
+                                        />
+                                    </Fade>
+                                </Box>
+                            </Box>
+                        </Grid>
+                    </Grid>
                 </Box>
             </Fade>
 
@@ -184,20 +179,20 @@ const ClientPaymentsPage: React.FC = () => {
                                     Аренды не найдены
                                 </Typography>
                                 <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-                                    У вас пока нет завершенных аренд коворкингов
+                                    У вас пока нет завершенных или активных аренд коворкингов
                                 </Typography>
                             </Paper>
                         </Fade>
                     ) : (
                         <>
-                            <Grid container spacing={3}>
+                            <Grid container spacing={3} justifyContent="center">
                                 {currentPayments.map((payment, index) => (
-                                    <Grid item xs={12} md={6} lg={4} key={payment.paymentId}>
+                                    <Grid item xs={12} md={6} lg={6} key={payment.paymentId}>
                                         <Zoom
                                             in={true}
                                             style={{ transitionDelay: `${index * 100}ms` }}
                                         >
-                                            <Box>
+                                            <Box sx={{ display: 'flex', justifyContent: 'center' }}>
                                                 <PaymentCard
                                                     payment={payment}
                                                     onCancelSuccess={handleCancelSuccess}

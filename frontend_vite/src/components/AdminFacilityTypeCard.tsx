@@ -142,6 +142,9 @@ const AdminFacilityTypeCard: React.FC<AdminFacilityTypeCardProps> = ({
                             sx={{
                                 backgroundColor: 'info.light',
                                 color: 'white',
+                                width: 40,
+                                height: 40,
+                                borderRadius: 2, // 👈 квадратная форма
                                 '&:hover': {
                                     backgroundColor: 'info.main',
                                     transform: 'scale(1.1)'
@@ -161,6 +164,9 @@ const AdminFacilityTypeCard: React.FC<AdminFacilityTypeCardProps> = ({
                             sx={{
                                 backgroundColor: 'primary.light',
                                 color: 'white',
+                                width: 40,
+                                height: 40,
+                                borderRadius: 2,
                                 '&:hover': {
                                     backgroundColor: 'primary.main',
                                     transform: 'scale(1.1)'
@@ -180,6 +186,9 @@ const AdminFacilityTypeCard: React.FC<AdminFacilityTypeCardProps> = ({
                             sx={{
                                 backgroundColor: 'error.light',
                                 color: 'white',
+                                width: 40,
+                                height: 40,
+                                borderRadius: 2,
                                 '&:hover': {
                                     backgroundColor: 'error.main',
                                     transform: 'scale(1.1)'

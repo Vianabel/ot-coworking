@@ -17,7 +17,7 @@ import { useNavigate } from 'react-router-dom';
 import { deleteCoworking, fetchFilteredCoworkings } from '../../api/coworking';
 import { fetchCitiesForFilter } from '../../api/location';
 import { fetchCategories } from '../../api/category';
-import { fetchFacilityTypes } from '../../api/facilityType';
+import {fetchAllFacilityTypes, fetchFacilityTypes} from '../../api/facilityType';
 import { Coworking } from '../../types/coworking';
 import { Category } from '../../types/category';
 import { Location } from '../../types/location';
@@ -62,7 +62,7 @@ const AdminCoworkingPage: React.FC = () => {
                 const [cats, locs, facs] = await Promise.all([
                     fetchCategories(),
                     fetchCitiesForFilter(),
-                    fetchFacilityTypes()
+                    fetchAllFacilityTypes()
                 ]);
 
 
@@ -370,20 +370,10 @@ const AdminCoworkingPage: React.FC = () => {
                                                             }
                                                         }}
                                                     />
-                                                    <Typography variant="body2" color="text.secondary">
-                                                        Показано {coworkings.length} из {pagination.total} коворкингов
-                                                    </Typography>
                                                 </Stack>
                                             </Box>
                                         </Fade>
                                     )}
-                                    <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
-                                        <Chip
-                                            label={`Страница ${pagination.page} из ${pagination.totalPages}`}
-                                            variant="outlined"
-                                            sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
-                                        />
-                                    </Box>
                                 </>
                             )}
                         </>

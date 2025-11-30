@@ -9,6 +9,8 @@ import BusinessIcon from "@mui/icons-material/Business"
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney"
 import StarIcon from "@mui/icons-material/Star"
 import FavoriteIcon from "@mui/icons-material/Favorite"
+import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf"
+import TableChartIcon from "@mui/icons-material/TableChart"
 import {
     BarChart,
     Bar,
@@ -42,6 +44,12 @@ import {
 
 import {CoworkingRatingDto, CoworkingStatsDto, PeriodDto, TimeOccupancyDto} from "types/statistics"
 
+import pdfMake from "pdfmake/build/pdfmake";
+import pdfFonts from "pdfmake/build/vfs_fonts";
+
+// нужно связать pdfMake с виртуальными шрифтами
+(pdfMake as any).vfs = (pdfFonts as any).vfs;
+
 interface TabPanelProps {
     children?: React.ReactNode
     index: number
@@ -59,6 +67,7 @@ function TabPanel(props: TabPanelProps) {
 
 const CoworkingsStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(false)
+    const [exportLoading, setExportLoading] = useState(false)
     const [tabValue, setTabValue] = useState(0)
 
     // Состояния для данных
@@ -184,6 +193,13 @@ const CoworkingsStatisticsPage: React.FC = () => {
         }).format(value)
     }
 
+    // Форматирование для PDF (без символа валюты)
+    const formatCurrencyForPDF = (value: number) => {
+        return new Intl.NumberFormat("ru-RU", {
+            maximumFractionDigits: 0,
+        }).format(value) + " ₽"
+    }
+
     // Расчет общих показателей для KPI карточек
     const totalRevenue = byRevenue.reduce((sum, cw) => sum + (cw.totalRevenue || 0), 0)
     const averageRating = byRating.length > 0
@@ -191,6 +207,319 @@ const CoworkingsStatisticsPage: React.FC = () => {
         : 0
     const totalFavorites = byFavorites.reduce((sum, cw) => sum + (cw.favoritesCount || cw.userFavorite || 0), 0)
     const totalCoworkings = summary?.overallStats?.totalCoworkings || byBookings.length
+
+    // Функция для экспорта в PDF
+    const exportToPDF = async () => {
+        setExportLoading(true)
+        try {
+            const documentDefinition = {
+                pageSize: 'A4',
+                pageMargins: [40, 60, 40, 60],
+                content: [
+                    // Заголовок
+                    {
+                        text: 'Статистика коворкингов',
+                        style: 'header',
+                        alignment: 'center',
+                        margin: [0, 0, 0, 10]
+                    },
+                    // Период отчета
+                    {
+                        text: `Период: ${new Date(startDate).toLocaleDateString('ru-RU')} - ${new Date(endDate).toLocaleDateString('ru-RU')}`,
+                        style: 'subheader',
+                        alignment: 'center',
+                        margin: [0, 0, 0, 20]
+                    },
+                    // Ключевые показатели
+                    {
+                        text: 'Ключевые показатели',
+                        style: 'sectionHeader',
+                        margin: [0, 0, 0, 10]
+                    },
+                    {
+                        table: {
+                            headerRows: 1,
+                            widths: ['*', '*'],
+                            body: [
+                                [
+                                    { text: 'Показатель', style: 'tableHeader' },
+                                    { text: 'Значение', style: 'tableHeader' }
+                                ],
+                                [
+                                    'Всего коворкингов',
+                                    totalCoworkings.toString()
+                                ],
+                                [
+                                    'Общая выручка',
+                                    formatCurrencyForPDF(totalRevenue)
+                                ],
+                                [
+                                    'Средний рейтинг',
+                                    `${averageRating.toFixed(1)} ⭐`
+                                ],
+                                [
+                                    'В избранном (всего)',
+                                    totalFavorites.toString()
+                                ]
+                            ]
+                        },
+                        layout: {
+                            fillColor: function (rowIndex: number) {
+                                return rowIndex === 0 ? '#2196f3' : null;
+                            }
+                        },
+                        margin: [0, 0, 0, 20]
+                    },
+                    // Топ по арендам
+                    ...(byBookings.length > 0 ? [
+                        {
+                            text: 'Топ коворкингов по арендам',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['auto', '*', 'auto', 'auto', 'auto', 'auto', 'auto'],
+                                body: [
+                                    [
+                                        { text: 'Место', style: 'tableHeader' },
+                                        { text: 'Название', style: 'tableHeader' },
+                                        { text: 'Город', style: 'tableHeader' },
+                                        { text: 'Категория', style: 'tableHeader' },
+                                        { text: 'Аренды', style: 'tableHeader' },
+                                        { text: 'Выручка', style: 'tableHeader' },
+                                        { text: 'Рейтинг', style: 'tableHeader' }
+                                    ],
+                                    ...byBookings.map((cw, index) => [
+                                        (index + 1).toString(),
+                                        cw.name || "Без названия",
+                                        cw.city || "Город не указан",
+                                        cw.category || "—",
+                                        (cw.totalBookings || 0).toString(),
+                                        formatCurrencyForPDF(cw.totalRevenue || 0),
+                                        (cw.avgRating?.toFixed(1) || "—")
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#4caf50' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Топ по выручке
+                    ...(byRevenue.length > 0 ? [
+                        {
+                            text: 'Топ коворкингов по выручке',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['auto', '*', 'auto', 'auto', 'auto', 'auto'],
+                                body: [
+                                    [
+                                        { text: 'Место', style: 'tableHeader' },
+                                        { text: 'Название', style: 'tableHeader' },
+                                        { text: 'Город', style: 'tableHeader' },
+                                        { text: 'Выручка', style: 'tableHeader' },
+                                        { text: 'Аренды', style: 'tableHeader' },
+                                        { text: 'Рейтинг', style: 'tableHeader' }
+                                    ],
+                                    ...byRevenue.map((cw, index) => [
+                                        (index + 1).toString(),
+                                        cw.name || "Без названия",
+                                        cw.city || "Город не указан",
+                                        formatCurrencyForPDF(cw.totalRevenue || 0),
+                                        (cw.totalBookings || 0).toString(),
+                                        (cw.avgRating?.toFixed(1) || "—")
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#ff9800' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Топ по рейтингу
+                    ...(byRating.length > 0 ? [
+                        {
+                            text: 'Топ коворкингов по рейтингу',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['auto', '*', 'auto', 'auto', 'auto', 'auto'],
+                                body: [
+                                    [
+                                        { text: 'Место', style: 'tableHeader' },
+                                        { text: 'Название', style: 'tableHeader' },
+                                        { text: 'Город', style: 'tableHeader' },
+                                        { text: 'Рейтинг', style: 'tableHeader' },
+                                        { text: 'Отзывов', style: 'tableHeader' },
+                                        { text: 'Аренды', style: 'tableHeader' }
+                                    ],
+                                    ...byRating.map((cw, index) => [
+                                        (index + 1).toString(),
+                                        cw.name || "Без названия",
+                                        cw.city || "Город не указан",
+                                        (cw.avgRating?.toFixed(1) || "—"),
+                                        (cw.reviewsCount || 0).toString(),
+                                        (cw.totalBookings || 0).toString()
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#9c27b0' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Загрузка по часам
+                    ...(timeOccupancy.length > 0 ? [
+                        {
+                            text: 'Загрузка по часам',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['*', '*'],
+                                body: [
+                                    [
+                                        { text: 'Время', style: 'tableHeader' },
+                                        { text: 'Загрузка (%)', style: 'tableHeader' }
+                                    ],
+                                    ...timeOccupancy.map(item => [
+                                        item.hourLabel || "—",
+                                        `${(item.percentage?.toFixed(1) || 0)}%`
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#f44336' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : [])
+                ],
+                styles: {
+                    header: {
+                        fontSize: 20,
+                        bold: true,
+                        color: '#2c3e50'
+                    },
+                    subheader: {
+                        fontSize: 14,
+                        color: '#7f8c8d'
+                    },
+                    sectionHeader: {
+                        fontSize: 16,
+                        bold: true,
+                        color: '#34495e',
+                        margin: [0, 10, 0, 5]
+                    },
+                    tableHeader: {
+                        bold: true,
+                        fontSize: 12,
+                        color: 'white'
+                    }
+                },
+                defaultStyle: {
+                    fontSize: 10,
+                    lineHeight: 1.3
+                }
+            };
+
+            // Создаем и скачиваем PDF
+            pdfMake.createPdf(documentDefinition as any).download(`coworkings-report-${new Date().toISOString().split('T')[0]}.pdf`);
+
+        } catch (error) {
+            console.error("Error generating PDF:", error)
+        } finally {
+            setExportLoading(false)
+        }
+    }
+
+    // Функция для экспорта в CSV
+    const exportToCSV = () => {
+        setExportLoading(true)
+        try {
+            // Создаем CSV содержимое
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF"
+
+            // Заголовок
+            csvContent += "Статистика коворкингов\r\n"
+            csvContent += `Период: ${startDate} - ${endDate}\r\n\r\n`
+
+            // Ключевые показатели
+            csvContent += "Ключевые показатели\r\n"
+            csvContent += "Показатель;Значение\r\n"
+            csvContent += `Всего коворкингов;${totalCoworkings}\r\n`
+            csvContent += `Общая выручка;${totalRevenue}\r\n`
+            csvContent += `Средний рейтинг;${averageRating.toFixed(1)}\r\n`
+            csvContent += `В избранном (всего);${totalFavorites}\r\n\r\n`
+
+            // Топ по арендам
+            csvContent += "Топ коворкингов по арендам\r\n"
+            csvContent += "Место;Название;Город;Категория;Аренды;Выручка;Рейтинг\r\n"
+            byBookings.forEach((cw, index) => {
+                csvContent += `${index + 1};${cw.name || "Без названия"};${cw.city || "Город не указан"};${cw.category || "—"};${cw.totalBookings || 0};${cw.totalRevenue || 0};${cw.avgRating?.toFixed(1) || "—"}\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Топ по выручке
+            csvContent += "Топ коворкингов по выручке\r\n"
+            csvContent += "Место;Название;Город;Выручка;Аренды;Рейтинг\r\n"
+            byRevenue.forEach((cw, index) => {
+                csvContent += `${index + 1};${cw.name || "Без названия"};${cw.city || "Город не указан"};${cw.totalRevenue || 0};${cw.totalBookings || 0};${cw.avgRating?.toFixed(1) || "—"}\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Топ по рейтингу
+            csvContent += "Топ коворкингов по рейтингу\r\n"
+            csvContent += "Место;Название;Город;Рейтинг;Отзывов;Аренды\r\n"
+            byRating.forEach((cw, index) => {
+                csvContent += `${index + 1};${cw.name || "Без названия"};${cw.city || "Город не указан"};${cw.avgRating?.toFixed(1) || "—"};${cw.reviewsCount || 0};${cw.totalBookings || 0}\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Загрузка по часам
+            csvContent += "Загрузка по часам\r\n"
+            csvContent += "Время;Загрузка (%)\r\n"
+            timeOccupancy.forEach(item => {
+                csvContent += `${item.hourLabel || "—"};${item.percentage?.toFixed(1) || 0}\r\n`
+            })
+
+            // Создаем ссылку для скачивания
+            const encodedUri = encodeURI(csvContent)
+            const link = document.createElement("a")
+            link.setAttribute("href", encodedUri)
+            link.setAttribute("download", `coworkings-report-${new Date().toISOString().split('T')[0]}.csv`)
+            document.body.appendChild(link)
+            link.click()
+            document.body.removeChild(link)
+
+        } catch (error) {
+            console.error("Error generating CSV:", error)
+        } finally {
+            setExportLoading(false)
+        }
+    }
 
     const tableColumns = [
         { id: "rank", label: "#", minWidth: 50 },
@@ -263,18 +592,44 @@ const CoworkingsStatisticsPage: React.FC = () => {
     return (
         <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
             <Box sx={{ mb: 3 }}>
-                <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
-                    <Button
-                        startIcon={<ArrowBackIcon />}
-                        variant="outlined"
-                        sx={{ mb: 2 }}
-                    >
-                        Назад
-                    </Button>
-                </Link>
-                <Typography variant="h4" fontWeight={700}>
-                    🏢 Статистика коворкингов
-                </Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
+                            <Button
+                                startIcon={<ArrowBackIcon />}
+                                variant="outlined"
+                            >
+                                Назад
+                            </Button>
+                        </Link>
+                        <Typography variant="h4" fontWeight={700}>
+                            🏢 Статистика коворкингов
+                        </Typography>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            startIcon={<PictureAsPdfIcon />}
+                            onClick={exportToPDF}
+                            disabled={loading || exportLoading}
+                            size="small"
+                        >
+                            PDF отчёт
+                        </Button>
+                        <Button
+                            variant="contained"
+                            color="success"
+                            startIcon={<TableChartIcon />}
+                            onClick={exportToCSV}
+                            disabled={loading || exportLoading}
+                            size="small"
+                        >
+                            Экспорт в CSV
+                        </Button>
+                    </Box>
+                </Box>
             </Box>
 
             <DateRangeFilter

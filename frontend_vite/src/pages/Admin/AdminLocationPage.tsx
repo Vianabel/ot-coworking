@@ -236,11 +236,6 @@ const AdminLocationPage: React.FC = () => {
                                 color="primary"
                                 sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
                             />
-                            <Chip
-                                label={`Страница ${pagination.page} из ${pagination.totalPages}`}
-                                variant="outlined"
-                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
-                            />
                         </Box>
                     </Fade>
                 </Box>
@@ -358,9 +353,6 @@ const AdminLocationPage: React.FC = () => {
                                                     }
                                                 }}
                                             />
-                                            <Typography variant="body2" color="text.secondary">
-                                                Показано {locations.length} из {pagination.total} адресов
-                                            </Typography>
                                         </Stack>
                                     </Box>
                                 </Fade>

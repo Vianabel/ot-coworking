@@ -9,6 +9,8 @@ import EventIcon from "@mui/icons-material/Event"
 import AccessTimeIcon from "@mui/icons-material/AccessTime"
 import HotelIcon from "@mui/icons-material/Hotel"
 import TimelineIcon from "@mui/icons-material/Timeline"
+import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf"
+import TableChartIcon from "@mui/icons-material/TableChart"
 import {
     BarChart,
     Bar,
@@ -42,10 +44,17 @@ import {
 
 import {PeriodDto} from "types/statistics"
 
+import pdfMake from "pdfmake/build/pdfmake";
+import pdfFonts from "pdfmake/build/vfs_fonts";
+
+// нужно связать pdfMake с виртуальными шрифтами
+(pdfMake as any).vfs = (pdfFonts as any).vfs;
+
 const COLORS = ["#4caf50", "#2196f3", "#ff9800", "#f44336", "#9c27b0", "#00bcd4"]
 
 const BookingsStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(false)
+    const [exportLoading, setExportLoading] = useState(false)
 
     // Состояния для данных
     const [rentalCount, setRentalCount] = useState<any>(null)
@@ -192,23 +201,338 @@ const BookingsStatisticsPage: React.FC = () => {
         }
     }
 
+    // Функция для экспорта в PDF
+    const exportToPDF = async () => {
+        setExportLoading(true)
+        try {
+            const documentDefinition = {
+                pageSize: 'A4',
+                pageMargins: [40, 60, 40, 60],
+                content: [
+                    // Заголовок
+                    {
+                        text: 'Статистика аренд',
+                        style: 'header',
+                        alignment: 'center',
+                        margin: [0, 0, 0, 10]
+                    },
+                    // Период отчета
+                    {
+                        text: `Период: ${new Date(startDate).toLocaleDateString('ru-RU')} - ${new Date(endDate).toLocaleDateString('ru-RU')}`,
+                        style: 'subheader',
+                        alignment: 'center',
+                        margin: [0, 0, 0, 20]
+                    },
+                    // Ключевые показатели
+                    {
+                        text: 'Ключевые показатели',
+                        style: 'sectionHeader',
+                        margin: [0, 0, 0, 10]
+                    },
+                    {
+                        table: {
+                            headerRows: 1,
+                            widths: ['*', '*'],
+                            body: [
+                                [
+                                    { text: 'Показатель', style: 'tableHeader' },
+                                    { text: 'Значение', style: 'tableHeader' }
+                                ],
+                                [
+                                    'Всего аренд',
+                                    (rentalCount?.total || 0).toString()
+                                ],
+                                [
+                                    'Средняя длительность',
+                                    `${duration?.averageHours?.toFixed(1) || 0} ч ${duration?.averageMinutes?.toFixed(0) || 0} мин`
+                                ],
+                                [
+                                    'Средняя загрузка',
+                                    `${calculateAverageOccupancy().toFixed(1)}%`
+                                ],
+                                [
+                                    'Пиковый час',
+                                    `${getPeakHourInfo().hour} (${getPeakHourInfo().count} аренд)`
+                                ]
+                            ]
+                        },
+                        layout: {
+                            fillColor: function (rowIndex: number) {
+                                return rowIndex === 0 ? '#2196f3' : null;
+                            }
+                        },
+                        margin: [0, 0, 0, 20]
+                    },
+                    // Пиковые часы
+                    ...(peakHours.length > 0 ? [
+                        {
+                            text: 'Пиковые часы аренд',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['*', '*'],
+                                body: [
+                                    [
+                                        { text: 'Время', style: 'tableHeader' },
+                                        { text: 'Количество аренд', style: 'tableHeader' }
+                                    ],
+                                    ...peakHours.map(item => [
+                                        item.hourLabel,
+                                        item.count.toString()
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#4caf50' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Статусы аренд
+                    ...(statusBreakdown?.breakdown?.length > 0 ? [
+                        {
+                            text: 'Статусы аренд',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['*', '*', '*'],
+                                body: [
+                                    [
+                                        { text: 'Статус', style: 'tableHeader' },
+                                        { text: 'Количество', style: 'tableHeader' },
+                                        { text: 'Процент', style: 'tableHeader' }
+                                    ],
+                                    ...statusBreakdown.breakdown.map((item: any) => [
+                                        item.statusName,
+                                        item.count.toString(),
+                                        `${((item.count / (statusBreakdown?.total || 1)) * 100).toFixed(0)}%`
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#ff9800' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Сезонность
+                    ...(seasonality.length > 0 ? [
+                        {
+                            text: 'Сезонность аренд',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['*', '*'],
+                                body: [
+                                    [
+                                        { text: 'Месяц', style: 'tableHeader' },
+                                        { text: 'Количество аренд', style: 'tableHeader' }
+                                    ],
+                                    ...seasonality.map(item => [
+                                        item.monthName,
+                                        item.bookings.toString()
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#9c27b0' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Загрузка коворкингов
+                    ...(occupancy.length > 0 ? [
+                        {
+                            text: 'Загрузка коворкингов',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['*', '*'],
+                                body: [
+                                    [
+                                        { text: 'Коворкинг', style: 'tableHeader' },
+                                        { text: 'Загрузка (%)', style: 'tableHeader' }
+                                    ],
+                                    ...occupancy.slice(0, 10).map(item => [
+                                        item.coworkingName,
+                                        `${item.occupancyRate?.toFixed(1) || 0}%`
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#f44336' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : [])
+                ],
+                styles: {
+                    header: {
+                        fontSize: 20,
+                        bold: true,
+                        color: '#2c3e50'
+                    },
+                    subheader: {
+                        fontSize: 14,
+                        color: '#7f8c8d'
+                    },
+                    sectionHeader: {
+                        fontSize: 16,
+                        bold: true,
+                        color: '#34495e',
+                        margin: [0, 10, 0, 5]
+                    },
+                    tableHeader: {
+                        bold: true,
+                        fontSize: 12,
+                        color: 'white'
+                    }
+                },
+                defaultStyle: {
+                    fontSize: 10,
+                    lineHeight: 1.3
+                }
+            };
+
+            // Создаем и скачиваем PDF
+            pdfMake.createPdf(documentDefinition as any).download(`bookings-report-${new Date().toISOString().split('T')[0]}.pdf`);
+
+        } catch (error) {
+            console.error("Error generating PDF:", error)
+        } finally {
+            setExportLoading(false)
+        }
+    }
+
+    // Функция для экспорта в CSV
+    const exportToCSV = () => {
+        setExportLoading(true)
+        try {
+            // Создаем CSV содержимое
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF"
+
+            // Заголовок
+            csvContent += "Статистика аренд\r\n"
+            csvContent += `Период: ${startDate} - ${endDate}\r\n\r\n`
+
+            // Ключевые показатели
+            csvContent += "Ключевые показатели\r\n"
+            csvContent += "Показатель;Значение\r\n"
+            csvContent += `Всего аренд;${rentalCount?.total || 0}\r\n`
+            csvContent += `Средняя длительность;${duration?.averageHours?.toFixed(1) || 0} ч ${duration?.averageMinutes?.toFixed(0) || 0} мин\r\n`
+            csvContent += `Средняя загрузка;${calculateAverageOccupancy().toFixed(1)}%\r\n`
+            csvContent += `Пиковый час;${getPeakHourInfo().hour} (${getPeakHourInfo().count} аренд)\r\n\r\n`
+
+            // Пиковые часы
+            csvContent += "Пиковые часы аренд\r\n"
+            csvContent += "Время;Количество аренд\r\n"
+            peakHours.forEach(item => {
+                csvContent += `${item.hourLabel};${item.count}\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Статусы аренд
+            csvContent += "Статусы аренд\r\n"
+            csvContent += "Статус;Количество;Процент\r\n"
+            statusBreakdown?.breakdown?.forEach((item: any) => {
+                csvContent += `${item.statusName};${item.count};${((item.count / (statusBreakdown?.total || 1)) * 100).toFixed(0)}%\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Сезонность
+            csvContent += "Сезонность аренд\r\n"
+            csvContent += "Месяц;Количество аренд\r\n"
+            seasonality.forEach(item => {
+                csvContent += `${item.monthName};${item.bookings}\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Загрузка коворкингов
+            csvContent += "Загрузка коворкингов\r\n"
+            csvContent += "Коворкинг;Загрузка (%)\r\n"
+            occupancy.slice(0, 10).forEach(item => {
+                csvContent += `${item.coworkingName};${item.occupancyRate?.toFixed(1) || 0}\r\n`
+            })
+
+            // Создаем ссылку для скачивания
+            const encodedUri = encodeURI(csvContent)
+            const link = document.createElement("a")
+            link.setAttribute("href", encodedUri)
+            link.setAttribute("download", `bookings-report-${new Date().toISOString().split('T')[0]}.csv`)
+            document.body.appendChild(link)
+            link.click()
+            document.body.removeChild(link)
+
+        } catch (error) {
+            console.error("Error generating CSV:", error)
+        } finally {
+            setExportLoading(false)
+        }
+    }
+
     const peakHourInfo = getPeakHourInfo()
 
     return (
         <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
             <Box sx={{ mb: 3 }}>
-                <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
-                    <Button
-                        startIcon={<ArrowBackIcon />}
-                        variant="outlined"
-                        sx={{ mb: 2 }}
-                    >
-                        Назад
-                    </Button>
-                </Link>
-                <Typography variant="h4" fontWeight={700}>
-                    📅 Статистика аренд
-                </Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
+                            <Button
+                                startIcon={<ArrowBackIcon />}
+                                variant="outlined"
+                            >
+                                Назад
+                            </Button>
+                        </Link>
+                        <Typography variant="h4" fontWeight={700}>
+                            📅 Статистика аренд
+                        </Typography>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            startIcon={<PictureAsPdfIcon />}
+                            onClick={exportToPDF}
+                            disabled={loading || exportLoading}
+                            size="small"
+                        >
+                            PDF отчёт
+                        </Button>
+                        <Button
+                            variant="contained"
+                            color="success"
+                            startIcon={<TableChartIcon />}
+                            onClick={exportToCSV}
+                            disabled={loading || exportLoading}
+                            size="small"
+                        >
+                            Экспорт в CSV
+                        </Button>
+                    </Box>
+                </Box>
             </Box>
 
             <DateRangeFilter

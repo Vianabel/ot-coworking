@@ -35,7 +35,7 @@ const FavoritePage: React.FC = () => {
 
     const [pagination, setPagination] = useState({
         page: 1,
-        limit: 10,
+        limit: 6,
         total: 0,
         totalPages: 1
     });
@@ -141,7 +141,7 @@ const FavoritePage: React.FC = () => {
                         flexWrap: 'wrap',
                         gap: 2
                     }}>
-                        <Box>
+                        <Box sx={{ flex: 1 }}>
                             <Typography
                                 variant="h3"
                                 fontWeight={700}
@@ -155,31 +155,39 @@ const FavoritePage: React.FC = () => {
                                 <FavoriteIcon sx={{ fontSize: 40 }} />
                                 Избранные коворкинги
                             </Typography>
-                            <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
-                                Ваши сохраненные места для работы и отдыха
-                            </Typography>
+
+                            <Box sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 2,
+                                mt: 1,
+                                flexWrap: 'wrap'
+                            }}>
+                                <Typography variant="h6" color="text.secondary">
+                                    Ваши сохраненные места для работы и отдыха
+                                </Typography>
+
+                                <Fade in={!loading} timeout={1200}>
+                                    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                                        <Chip
+                                            label={`Найдено коворкингов: ${pagination.total}`}
+                                            variant="outlined"
+                                            color="primary"
+                                            sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
+                                        />
+                                        {debouncedSearch && (
+                                            <Chip
+                                                label={`Поиск: "${debouncedSearch}"`}
+                                                variant="outlined"
+                                                color="secondary"
+                                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
+                                            />
+                                        )}
+                                    </Box>
+                                </Fade>
+                            </Box>
                         </Box>
                     </Box>
-
-                    {/* Статистика */}
-                    <Fade in={!loading} timeout={1200}>
-                        <Box sx={{ display: 'flex', gap: 2, mt: 3, flexWrap: 'wrap' }}>
-                            <Chip
-                                label={`Найдено коворкингов: ${pagination.total}`}
-                                variant="outlined"
-                                color="primary"
-                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
-                            />
-                            {debouncedSearch && (
-                                <Chip
-                                    label={`Поиск: "${debouncedSearch}"`}
-                                    variant="outlined"
-                                    color="secondary"
-                                    sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
-                                />
-                            )}
-                        </Box>
-                    </Fade>
                 </Box>
             </Fade>
 

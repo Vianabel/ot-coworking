@@ -9,6 +9,8 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney"
 import ReceiptIcon from "@mui/icons-material/Receipt"
 import TrendingUpIcon from "@mui/icons-material/TrendingUp"
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday"
+import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf"
+import TableChartIcon from "@mui/icons-material/TableChart"
 import {
     LineChart,
     Line,
@@ -41,6 +43,12 @@ import {
 } from "../../../api/statistics"
 
 import {CoworkingStatsDto, PeriodDto} from "types/statistics"
+
+import pdfMake from "pdfmake/build/pdfmake";
+import pdfFonts from "pdfmake/build/vfs_fonts";
+
+// нужно связать pdfMake с виртуальными шрифтами
+(pdfMake as any).vfs = (pdfFonts as any).vfs;
 
 
 const COLORS = ["#4caf50", "#2196f3", "#ff9800", "#f44336", "#9c27b0"]
@@ -78,6 +86,7 @@ const STATUS_LABELS: { [key: string]: string } = {
 
 const FinanceStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(true)
+    const [exportLoading, setExportLoading] = useState(false)
 
     // Фильтры
     const [startDate, setStartDate] = useState(() => {
@@ -232,26 +241,324 @@ const FinanceStatisticsPage: React.FC = () => {
         }).format(value)
     }
 
+    // Форматирование для PDF (без символа валюты)
+    const formatCurrencyForPDF = (value: number) => {
+        return new Intl.NumberFormat("ru-RU", {
+            maximumFractionDigits: 0,
+        }).format(value) + " ₽"
+    }
+
     // Расчет общего количества коворкингов с выручкой
     const getTotalCoworkingsWithRevenue = () => {
         return topCoworkings.filter(cw => cw.totalRevenue > 0).length
     }
 
+    // Функция для экспорта в PDF с использованием pdfmake
+    const exportToPDF = async () => {
+        setExportLoading(true)
+        try {
+            const documentDefinition = {
+                pageSize: 'A4',
+                pageMargins: [40, 60, 40, 60],
+                content: [
+                    // Заголовок
+                    {
+                        text: 'Финансовая статистика',
+                        style: 'header',
+                        alignment: 'center',
+                        margin: [0, 0, 0, 10]
+                    },
+                    // Период отчета
+                    {
+                        text: `Период: ${new Date(startDate).toLocaleDateString('ru-RU')} - ${new Date(endDate).toLocaleDateString('ru-RU')}`,
+                        style: 'subheader',
+                        alignment: 'center',
+                        margin: [0, 0, 0, 20]
+                    },
+                    // Ключевые показатели
+                    {
+                        text: 'Ключевые показатели',
+                        style: 'sectionHeader',
+                        margin: [0, 0, 0, 10]
+                    },
+                    {
+                        table: {
+                            headerRows: 1,
+                            widths: ['*', '*'],
+                            body: [
+                                [
+                                    { text: 'Показатель', style: 'tableHeader' },
+                                    { text: 'Значение', style: 'tableHeader' }
+                                ],
+                                [
+                                    'Общая выручка',
+                                    formatCurrencyForPDF(revenue?.totalRevenue || 0)
+                                ],
+                                [
+                                    'Средний чек',
+                                    formatCurrencyForPDF(averageTicket?.average || 0)
+                                ],
+                                [
+                                    'Конверсия',
+                                    `${(conversion?.conversionRate || 0).toFixed(1)}%`
+                                ],
+                                [
+                                    'Коворкингов с выручкой',
+                                    getTotalCoworkingsWithRevenue().toString()
+                                ]
+                            ]
+                        },
+                        layout: {
+                            fillColor: function (rowIndex: number) {
+                                return rowIndex === 0 ? '#4caf50' : null;
+                            }
+                        },
+                        margin: [0, 0, 0, 20]
+                    },
+                    // Динамика выручки
+                    ...(revenueTrend.length > 0 ? [
+                        {
+                            text: 'Динамика выручки',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['*', '*', '*'],
+                                body: [
+                                    [
+                                        { text: 'Период', style: 'tableHeader' },
+                                        { text: 'Выручка', style: 'tableHeader' },
+                                        { text: 'Количество аренд', style: 'tableHeader' }
+                                    ],
+                                    ...revenueTrend.map(item => [
+                                        item.period,
+                                        formatCurrencyForPDF(item.revenue),
+                                        item.count.toString()
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#2196f3' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Топ коворкингов
+                    ...(topCoworkings.length > 0 ? [
+                        {
+                            text: 'Топ коворкингов по выручке',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['auto', '*', '*', '*', 'auto'],
+                                body: [
+                                    [
+                                        { text: 'Место', style: 'tableHeader' },
+                                        { text: 'Название', style: 'tableHeader' },
+                                        { text: 'Город', style: 'tableHeader' },
+                                        { text: 'Выручка', style: 'tableHeader' },
+                                        { text: 'Аренды', style: 'tableHeader' }
+                                    ],
+                                    ...topCoworkings.map((item, index) => [
+                                        (index + 1).toString(),
+                                        item.name || "Без названия",
+                                        item.city || "Город не указан",
+                                        formatCurrencyForPDF(item.totalRevenue),
+                                        item.bookingCount.toString()
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#9c27b0' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Выручка по дням недели
+                    ...(profitableDays.length > 0 ? [
+                        {
+                            text: 'Выручка по дням недели',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['*', '*'],
+                                body: [
+                                    [
+                                        { text: 'День недели', style: 'tableHeader' },
+                                        { text: 'Выручка', style: 'tableHeader' }
+                                    ],
+                                    ...profitableDays.map(item => [
+                                        item.dayName,
+                                        formatCurrencyForPDF(item.revenue)
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#ff9800' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : [])
+                ],
+                styles: {
+                    header: {
+                        fontSize: 20,
+                        bold: true,
+                        color: '#2c3e50'
+                    },
+                    subheader: {
+                        fontSize: 14,
+                        color: '#7f8c8d'
+                    },
+                    sectionHeader: {
+                        fontSize: 16,
+                        bold: true,
+                        color: '#34495e',
+                        margin: [0, 10, 0, 5]
+                    },
+                    tableHeader: {
+                        bold: true,
+                        fontSize: 12,
+                        color: 'white'
+                    }
+                },
+                defaultStyle: {
+                    fontSize: 10,
+                    lineHeight: 1.3
+                }
+            };
+
+            // Создаем и скачиваем PDF
+            pdfMake.createPdf(documentDefinition as any).download(`finance-report-${new Date().toISOString().split('T')[0]}.pdf`);
+
+        } catch (error) {
+            console.error("Error generating PDF:", error)
+        } finally {
+            setExportLoading(false)
+        }
+    }
+
+    // Функция для экспорта в CSV (остается без изменений)
+    const exportToCSV = () => {
+        setExportLoading(true)
+        try {
+            // Создаем CSV содержимое
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF"
+
+            // Заголовок
+            csvContent += "Финансовая статистика\r\n"
+            csvContent += `Период: ${startDate} - ${endDate}\r\n\r\n`
+
+            // Ключевые показатели
+            csvContent += "Ключевые показатели\r\n"
+            csvContent += "Показатель;Значение\r\n"
+            csvContent += `Общая выручка;${revenue?.totalRevenue || 0}\r\n`
+            csvContent += `Средний чек;${averageTicket?.average || 0}\r\n`
+            csvContent += `Конверсия;${(conversion?.conversionRate || 0).toFixed(1)}%\r\n`
+            csvContent += `Коворкингов с выручкой;${getTotalCoworkingsWithRevenue()}\r\n\r\n`
+
+            // Динамика выручки
+            csvContent += "Динамика выручки\r\n"
+            csvContent += "Период;Выручка;Количество аренд\r\n"
+            revenueTrend.forEach(item => {
+                csvContent += `${item.period};${item.revenue};${item.count}\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Топ коворкингов
+            csvContent += "Топ коворкингов по выручке\r\n"
+            csvContent += "Место;Название;Город;Выручка;Количество аренд\r\n"
+            topCoworkings.forEach((item, index) => {
+                csvContent += `${index + 1};${item.name};${item.city};${item.totalRevenue};${item.bookingCount}\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Выручка по дням недели
+            csvContent += "Выручка по дням недели\r\n"
+            csvContent += "День;Выручка\r\n"
+            profitableDays.forEach(item => {
+                csvContent += `${item.dayName};${item.revenue}\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Статусы аренд
+            csvContent += "Статусы аренд\r\n"
+            csvContent += "Статус;Количество;Процент\r\n"
+            bookingStatus.forEach(item => {
+                csvContent += `${item.statusName};${item.count};${item.percentage || 0}\r\n`
+            })
+
+            // Создаем ссылку для скачивания
+            const encodedUri = encodeURI(csvContent)
+            const link = document.createElement("a")
+            link.setAttribute("href", encodedUri)
+            link.setAttribute("download", `finance-report-${new Date().toISOString().split('T')[0]}.csv`)
+            document.body.appendChild(link)
+            link.click()
+            document.body.removeChild(link)
+
+        } catch (error) {
+            console.error("Error generating CSV:", error)
+        } finally {
+            setExportLoading(false)
+        }
+    }
+
     return (
         <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
             <Box sx={{ mb: 3 }}>
-                <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
-                    <Button
-                        startIcon={<ArrowBackIcon />}
-                        variant="outlined"
-                        sx={{ mb: 2 }}
-                    >
-                        Назад
-                    </Button>
-                </Link>
-                <Typography variant="h4" fontWeight={700}>
-                    💰 Финансовая статистика
-                </Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
+                            <Button
+                                startIcon={<ArrowBackIcon />}
+                                variant="outlined"
+                            >
+                                Назад
+                            </Button>
+                        </Link>
+                        <Typography variant="h4" fontWeight={700}>
+                            💰 Финансовая статистика
+                        </Typography>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            startIcon={<PictureAsPdfIcon />}
+                            onClick={exportToPDF}
+                            disabled={loading || exportLoading}
+                            size="small"
+                        >
+                            PDF отчёт
+                        </Button>
+                        <Button
+                            variant="contained"
+                            color="success"
+                            startIcon={<TableChartIcon />}
+                            onClick={exportToCSV}
+                            disabled={loading || exportLoading}
+                            size="small"
+                        >
+                            Экспорт в CSV
+                        </Button>
+                    </Box>
+                </Box>
             </Box>
 
             <DateRangeFilter
@@ -265,6 +572,7 @@ const FinanceStatisticsPage: React.FC = () => {
                 onReset={handleResetFilter}
             />
 
+            {/* Остальная часть кода без изменений */}
             {/* KPI Cards */}
             <div
                 style={{

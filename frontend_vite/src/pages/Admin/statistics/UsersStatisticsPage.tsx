@@ -9,6 +9,8 @@ import PersonAddIcon from "@mui/icons-material/PersonAdd"
 import GroupIcon from "@mui/icons-material/Group"
 import TrendingUpIcon from "@mui/icons-material/TrendingUp"
 import StarIcon from "@mui/icons-material/Star"
+import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf"
+import TableChartIcon from "@mui/icons-material/TableChart"
 import {
     LineChart,
     Line,
@@ -36,9 +38,15 @@ import {
 
 import {UserConversionDto, UserStatsDto} from "types/statistics"
 
+import pdfMake from "pdfmake/build/pdfmake";
+import pdfFonts from "pdfmake/build/vfs_fonts";
+
+// нужно связать pdfMake с виртуальными шрифтами
+(pdfMake as any).vfs = (pdfFonts as any).vfs;
 
 const UsersStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(false)
+    const [exportLoading, setExportLoading] = useState(false)
 
     // Состояния для данных
     const [newUsers, setNewUsers] = useState<any>(null)
@@ -144,6 +152,13 @@ const UsersStatisticsPage: React.FC = () => {
         }).format(value)
     }
 
+    // Форматирование для PDF (без символа валюты)
+    const formatCurrencyForPDF = (value: number) => {
+        return new Intl.NumberFormat("ru-RU", {
+            maximumFractionDigits: 0,
+        }).format(value) + " ₽"
+    }
+
     // Форматирование даты для отображения
     const formatDate = (dateString: string | null) => {
         if (!dateString) return "—"
@@ -177,6 +192,283 @@ const UsersStatisticsPage: React.FC = () => {
                 color: "#4caf50"
             },
         ]
+    }
+
+    // Функция для экспорта в PDF
+    const exportToPDF = async () => {
+        setExportLoading(true)
+        try {
+            const documentDefinition = {
+                pageSize: 'A4',
+                pageMargins: [40, 60, 40, 60],
+                content: [
+                    // Заголовок
+                    {
+                        text: 'Статистика пользователей',
+                        style: 'header',
+                        alignment: 'center',
+                        margin: [0, 0, 0, 10]
+                    },
+                    // Период отчета
+                    {
+                        text: `Период: ${new Date(startDate).toLocaleDateString('ru-RU')} - ${new Date(endDate).toLocaleDateString('ru-RU')}`,
+                        style: 'subheader',
+                        alignment: 'center',
+                        margin: [0, 0, 0, 20]
+                    },
+                    // Ключевые показатели
+                    {
+                        text: 'Ключевые показатели',
+                        style: 'sectionHeader',
+                        margin: [0, 0, 0, 10]
+                    },
+                    {
+                        table: {
+                            headerRows: 1,
+                            widths: ['*', '*'],
+                            body: [
+                                [
+                                    { text: 'Показатель', style: 'tableHeader' },
+                                    { text: 'Значение', style: 'tableHeader' }
+                                ],
+                                [
+                                    'Новые пользователи',
+                                    (newUsers?.total || 0).toString()
+                                ],
+                                [
+                                    'Активные пользователи',
+                                    (activeUsers?.total || 0).toString()
+                                ],
+                                [
+                                    'Конверсия',
+                                    `${(conversion?.conversionRate || 0).toFixed(1)}%`
+                                ],
+                                [
+                                    'Ср. время до первой аренды',
+                                    `${(conversion?.averageTimeToFirstBooking || 0).toFixed(0)} дней`
+                                ]
+                            ]
+                        },
+                        layout: {
+                            fillColor: function (rowIndex: number) {
+                                return rowIndex === 0 ? '#4caf50' : null;
+                            }
+                        },
+                        margin: [0, 0, 0, 20]
+                    },
+                    // Уровни активности
+                    ...(activeUsers?.activityLevels ? [
+                        {
+                            text: 'Уровни активности пользователей',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['*', '*'],
+                                body: [
+                                    [
+                                        { text: 'Уровень активности', style: 'tableHeader' },
+                                        { text: 'Количество пользователей', style: 'tableHeader' }
+                                    ],
+                                    [
+                                        'Низкая',
+                                        (activeUsers.activityLevels.low || 0).toString()
+                                    ],
+                                    [
+                                        'Средняя',
+                                        (activeUsers.activityLevels.medium || 0).toString()
+                                    ],
+                                    [
+                                        'Высокая',
+                                        (activeUsers.activityLevels.high || 0).toString()
+                                    ]
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#2196f3' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Топ пользователей
+                    ...(topUsers.length > 0 ? [
+                        {
+                            text: 'Топ пользователей по арендам',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['auto', '*', '*', 'auto', 'auto', 'auto'],
+                                body: [
+                                    [
+                                        { text: 'Место', style: 'tableHeader' },
+                                        { text: 'Имя', style: 'tableHeader' },
+                                        { text: 'Email', style: 'tableHeader' },
+                                        { text: 'Аренды', style: 'tableHeader' },
+                                        { text: 'Потрачено', style: 'tableHeader' },
+                                        { text: 'Первая аренда', style: 'tableHeader' }
+                                    ],
+                                    ...topUsers.map((user, index) => [
+                                        (index + 1).toString(),
+                                        user.name || "Неизвестный пользователь",
+                                        user.email || "Нет email",
+                                        user.totalBookings.toString(),
+                                        formatCurrencyForPDF(user.totalSpent),
+                                        formatDate(user.firstBooking)
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#ff9800' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Динамика регистраций
+                    ...(newUsers?.dailyStats?.length > 0 ? [
+                        {
+                            text: 'Динамика регистраций (первые 10 записей)',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['*', '*', '*', '*', '*'],
+                                body: [
+                                    [
+                                        { text: 'Дата', style: 'tableHeader' },
+                                        { text: 'Всего', style: 'tableHeader' },
+                                        { text: 'Активировано', style: 'tableHeader' },
+                                        { text: 'Администраторы', style: 'tableHeader' },
+                                        { text: 'Обычные', style: 'tableHeader' }
+                                    ],
+                                    ...newUsers.dailyStats.slice(0, 10).map((stat: any) => [
+                                        formatDate(stat.date),
+                                        (stat.total || stat.count || 0).toString(),
+                                        (stat.activated || 0).toString(),
+                                        (stat.administrators || 0).toString(),
+                                        (stat.regular || 0).toString()
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#9c27b0' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : [])
+                ],
+                styles: {
+                    header: {
+                        fontSize: 20,
+                        bold: true,
+                        color: '#2c3e50'
+                    },
+                    subheader: {
+                        fontSize: 14,
+                        color: '#7f8c8d'
+                    },
+                    sectionHeader: {
+                        fontSize: 16,
+                        bold: true,
+                        color: '#34495e',
+                        margin: [0, 10, 0, 5]
+                    },
+                    tableHeader: {
+                        bold: true,
+                        fontSize: 12,
+                        color: 'white'
+                    }
+                },
+                defaultStyle: {
+                    fontSize: 10,
+                    lineHeight: 1.3
+                }
+            };
+
+            // Создаем и скачиваем PDF
+            pdfMake.createPdf(documentDefinition as any).download(`users-report-${new Date().toISOString().split('T')[0]}.pdf`);
+
+        } catch (error) {
+            console.error("Error generating PDF:", error)
+        } finally {
+            setExportLoading(false)
+        }
+    }
+
+    // Функция для экспорта в CSV
+    const exportToCSV = () => {
+        setExportLoading(true)
+        try {
+            // Создаем CSV содержимое
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF"
+
+            // Заголовок
+            csvContent += "Статистика пользователей\r\n"
+            csvContent += `Период: ${startDate} - ${endDate}\r\n\r\n`
+
+            // Ключевые показатели
+            csvContent += "Ключевые показатели\r\n"
+            csvContent += "Показатель;Значение\r\n"
+            csvContent += `Новые пользователи;${newUsers?.total || 0}\r\n`
+            csvContent += `Активные пользователи;${activeUsers?.total || 0}\r\n`
+            csvContent += `Конверсия;${(conversion?.conversionRate || 0).toFixed(1)}%\r\n`
+            csvContent += `Ср. время до первой аренды;${(conversion?.averageTimeToFirstBooking || 0).toFixed(0)} дней\r\n\r\n`
+
+            // Уровни активности
+            csvContent += "Уровни активности пользователей\r\n"
+            csvContent += "Уровень активности;Количество пользователей\r\n"
+            if (activeUsers?.activityLevels) {
+                csvContent += `Низкая;${activeUsers.activityLevels.low || 0}\r\n`
+                csvContent += `Средняя;${activeUsers.activityLevels.medium || 0}\r\n`
+                csvContent += `Высокая;${activeUsers.activityLevels.high || 0}\r\n`
+            } else {
+                csvContent += `Низкая;0\r\n`
+                csvContent += `Средняя;0\r\n`
+                csvContent += `Высокая;0\r\n`
+            }
+            csvContent += "\r\n"
+
+            // Топ пользователей
+            csvContent += "Топ пользователей по арендам\r\n"
+            csvContent += "Место;Имя;Email;Аренды;Потрачено;Первая аренда\r\n"
+            topUsers.forEach((user, index) => {
+                csvContent += `${index + 1};${user.name};${user.email};${user.totalBookings};${user.totalSpent};${formatDate(user.firstBooking)}\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Динамика регистраций
+            csvContent += "Динамика регистраций\r\n"
+            csvContent += "Дата;Всего;Активировано;Администраторы;Обычные\r\n"
+            newUsers?.dailyStats?.forEach((stat: any) => {
+                csvContent += `${formatDate(stat.date)};${stat.total || stat.count || 0};${stat.activated || 0};${stat.administrators || 0};${stat.regular || 0}\r\n`
+            })
+
+            // Создаем ссылку для скачивания
+            const encodedUri = encodeURI(csvContent)
+            const link = document.createElement("a")
+            link.setAttribute("href", encodedUri)
+            link.setAttribute("download", `users-report-${new Date().toISOString().split('T')[0]}.csv`)
+            document.body.appendChild(link)
+            link.click()
+            document.body.removeChild(link)
+
+        } catch (error) {
+            console.error("Error generating CSV:", error)
+        } finally {
+            setExportLoading(false)
+        }
     }
 
     const activityLevelsData = getActivityLevelsData()
@@ -223,18 +515,44 @@ const UsersStatisticsPage: React.FC = () => {
     return (
         <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
             <Box sx={{ mb: 3 }}>
-                <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
-                    <Button
-                        startIcon={<ArrowBackIcon />}
-                        variant="outlined"
-                        sx={{ mb: 2 }}
-                    >
-                        Назад
-                    </Button>
-                </Link>
-                <Typography variant="h4" fontWeight={700}>
-                    👥 Статистика пользователей
-                </Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
+                            <Button
+                                startIcon={<ArrowBackIcon />}
+                                variant="outlined"
+                            >
+                                Назад
+                            </Button>
+                        </Link>
+                        <Typography variant="h4" fontWeight={700}>
+                            👥 Статистика пользователей
+                        </Typography>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            startIcon={<PictureAsPdfIcon />}
+                            onClick={exportToPDF}
+                            disabled={loading || exportLoading}
+                            size="small"
+                        >
+                            PDF отчёт
+                        </Button>
+                        <Button
+                            variant="contained"
+                            color="success"
+                            startIcon={<TableChartIcon />}
+                            onClick={exportToCSV}
+                            disabled={loading || exportLoading}
+                            size="small"
+                        >
+                            Экспорт в CSV
+                        </Button>
+                    </Box>
+                </Box>
             </Box>
 
             <DateRangeFilter

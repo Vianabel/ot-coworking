@@ -238,11 +238,6 @@ const AdminFeedbacksPage: React.FC = () => {
                                 color="primary"
                                 sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
                             />
-                            <Chip
-                                label={`Страница: ${feedbacks.page} из ${feedbacks.totalPages}`}
-                                variant="outlined"
-                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
-                            />
                         </Box>
                     </Fade>
                 </Box>

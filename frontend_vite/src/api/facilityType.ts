@@ -3,11 +3,23 @@ import {
     FacilityType,
     CreateFacilityTypeDto,
     UpdateFacilityTypeDto,
-    CoworkingFacility,
+    CoworkingFacility, FacilityTypePagination,
 } from '../types/facilityType';
 
-export const fetchFacilityTypes = async (): Promise<FacilityType[]> => {
-    const response = await api.get('/facility-types');
+export const fetchAllFacilityTypes = async (): Promise<FacilityType[]> => {
+    const response = await api.get('/facility-types/all');
+    return response.data;
+};
+
+export const fetchFacilityTypes = async (
+    page: number = 1,
+    limit: number = 12,
+    categoryId?: number
+): Promise<FacilityTypePagination> => {
+    const params: any = { page, limit };
+    if (categoryId) params.categoryId = categoryId;
+
+    const response = await api.get('/facility-types', { params });
     return response.data;
 };
 

@@ -9,6 +9,8 @@ import StarIcon from "@mui/icons-material/Star"
 import RateReviewIcon from "@mui/icons-material/RateReview"
 import TrendingUpIcon from "@mui/icons-material/TrendingUp"
 import TextFieldsIcon from "@mui/icons-material/TextFields"
+import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf"
+import TableChartIcon from "@mui/icons-material/TableChart"
 import {
     LineChart,
     Line,
@@ -39,11 +41,17 @@ import {
 
 import {FeedbackStatsDto, TextAnalyticsDto} from "types/statistics"
 
+import pdfMake from "pdfmake/build/pdfmake";
+import pdfFonts from "pdfmake/build/vfs_fonts";
+
+// нужно связать pdfMake с виртуальными шрифтами
+(pdfMake as any).vfs = (pdfFonts as any).vfs;
 
 const RATING_COLORS = ["#f44336", "#ff9800", "#ffeb3b", "#8bc34a", "#4caf50"]
 
 const FeedbackStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(false)
+    const [exportLoading, setExportLoading] = useState(false)
 
     // Состояния для данных
     const [averageRating, setAverageRating] = useState<any>(null)
@@ -208,21 +216,324 @@ const FeedbackStatisticsPage: React.FC = () => {
 
     const sentimentData = getSentimentData()
 
+    // Функция для экспорта в PDF
+    const exportToPDF = async () => {
+        setExportLoading(true)
+        try {
+            const documentDefinition = {
+                pageSize: 'A4',
+                pageMargins: [40, 60, 40, 60],
+                content: [
+                    // Заголовок
+                    {
+                        text: 'Статистика отзывов',
+                        style: 'header',
+                        alignment: 'center',
+                        margin: [0, 0, 0, 10]
+                    },
+                    // Период отчета
+                    {
+                        text: `Период: ${new Date(startDate).toLocaleDateString('ru-RU')} - ${new Date(endDate).toLocaleDateString('ru-RU')}`,
+                        style: 'subheader',
+                        alignment: 'center',
+                        margin: [0, 0, 0, 20]
+                    },
+                    // Ключевые показатели
+                    {
+                        text: 'Ключевые показатели',
+                        style: 'sectionHeader',
+                        margin: [0, 0, 0, 10]
+                    },
+                    {
+                        table: {
+                            headerRows: 1,
+                            widths: ['*', '*'],
+                            body: [
+                                [
+                                    { text: 'Показатель', style: 'tableHeader' },
+                                    { text: 'Значение', style: 'tableHeader' }
+                                ],
+                                [
+                                    'Средний рейтинг',
+                                    `${averageRating?.averageRating?.toFixed(2) || '0.00'} ⭐`
+                                ],
+                                [
+                                    'Всего отзывов',
+                                    (averageRating?.totalReviews || 0).toString()
+                                ],
+                                [
+                                    'Позитивных отзывов',
+                                    `${sentimentData[0]?.value || 0}%`
+                                ],
+                                [
+                                    'Уникальных слов',
+                                    (textAnalytics?.uniqueWords || 0).toString()
+                                ]
+                            ]
+                        },
+                        layout: {
+                            fillColor: function (rowIndex: number) {
+                                return rowIndex === 0 ? '#ff9800' : null;
+                            }
+                        },
+                        margin: [0, 0, 0, 20]
+                    },
+                    // Динамика рейтинга
+                    ...(ratingTrend.length > 0 ? [
+                        {
+                            text: 'Динамика рейтинга',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['*', '*', '*'],
+                                body: [
+                                    [
+                                        { text: 'Период', style: 'tableHeader' },
+                                        { text: 'Средний рейтинг', style: 'tableHeader' },
+                                        { text: 'Количество отзывов', style: 'tableHeader' }
+                                    ],
+                                    ...ratingTrend.map(item => [
+                                        item.period,
+                                        item.avgRating?.toFixed(2) || '0.00',
+                                        item.count.toString()
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#2196f3' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Распределение оценок
+                    ...(distribution.length > 0 ? [
+                        {
+                            text: 'Распределение оценок',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['*', '*', '*'],
+                                body: [
+                                    [
+                                        { text: 'Оценка', style: 'tableHeader' },
+                                        { text: 'Количество', style: 'tableHeader' },
+                                        { text: 'Процент', style: 'tableHeader' }
+                                    ],
+                                    ...distribution.map(item => [
+                                        `${item.rating} ⭐`,
+                                        item.count.toString(),
+                                        `${item.percentage?.toFixed(0) || 0}%`
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#4caf50' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Топ коворкингов
+                    ...(reviewsByCoworking.length > 0 ? [
+                        {
+                            text: 'Топ коворкингов по отзывам',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                widths: ['auto', '*', '*', 'auto'],
+                                body: [
+                                    [
+                                        { text: 'Место', style: 'tableHeader' },
+                                        { text: 'Название', style: 'tableHeader' },
+                                        { text: 'Количество отзывов', style: 'tableHeader' },
+                                        { text: 'Рейтинг', style: 'tableHeader' }
+                                    ],
+                                    ...reviewsByCoworking.map((item, index) => [
+                                        (index + 1).toString(),
+                                        item.name || "Без названия",
+                                        item.totalReviews.toString(),
+                                        `${item.averageRating?.toFixed(1) || '0.0'} ⭐`
+                                    ])
+                                ]
+                            },
+                            layout: {
+                                fillColor: function (rowIndex: number) {
+                                    return rowIndex === 0 ? '#9c27b0' : null;
+                                }
+                            },
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : []),
+                    // Частые слова
+                    ...(textAnalytics?.topWords?.length > 0 ? [
+                        {
+                            text: 'Частые слова в отзывах',
+                            style: 'sectionHeader',
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            text: textAnalytics.topWords.map((word: any) => `${word.word} (${word.count})`).join(', '),
+                            margin: [0, 0, 0, 20]
+                        }
+                    ] : [])
+                ],
+                styles: {
+                    header: {
+                        fontSize: 20,
+                        bold: true,
+                        color: '#2c3e50'
+                    },
+                    subheader: {
+                        fontSize: 14,
+                        color: '#7f8c8d'
+                    },
+                    sectionHeader: {
+                        fontSize: 16,
+                        bold: true,
+                        color: '#34495e',
+                        margin: [0, 10, 0, 5]
+                    },
+                    tableHeader: {
+                        bold: true,
+                        fontSize: 12,
+                        color: 'white'
+                    }
+                },
+                defaultStyle: {
+                    fontSize: 10,
+                    lineHeight: 1.3
+                }
+            };
+
+            // Создаем и скачиваем PDF
+            pdfMake.createPdf(documentDefinition as any).download(`feedback-report-${new Date().toISOString().split('T')[0]}.pdf`);
+
+        } catch (error) {
+            console.error("Error generating PDF:", error)
+        } finally {
+            setExportLoading(false)
+        }
+    }
+
+    // Функция для экспорта в CSV
+    const exportToCSV = () => {
+        setExportLoading(true)
+        try {
+            // Создаем CSV содержимое
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF"
+
+            // Заголовок
+            csvContent += "Статистика отзывов\r\n"
+            csvContent += `Период: ${startDate} - ${endDate}\r\n\r\n`
+
+            // Ключевые показатели
+            csvContent += "Ключевые показатели\r\n"
+            csvContent += "Показатель;Значение\r\n"
+            csvContent += `Средний рейтинг;${averageRating?.averageRating?.toFixed(2) || '0.00'}\r\n`
+            csvContent += `Всего отзывов;${averageRating?.totalReviews || 0}\r\n`
+            csvContent += `Позитивных отзывов;${sentimentData[0]?.value || 0}%\r\n`
+            csvContent += `Уникальных слов;${textAnalytics?.uniqueWords || 0}\r\n\r\n`
+
+            // Динамика рейтинга
+            csvContent += "Динамика рейтинга\r\n"
+            csvContent += "Период;Средний рейтинг;Количество отзывов\r\n"
+            ratingTrend.forEach(item => {
+                csvContent += `${item.period};${item.avgRating?.toFixed(2) || '0.00'};${item.count}\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Распределение оценок
+            csvContent += "Распределение оценок\r\n"
+            csvContent += "Оценка;Количество;Процент\r\n"
+            distribution.forEach(item => {
+                csvContent += `${item.rating};${item.count};${item.percentage?.toFixed(0) || 0}%\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Топ коворкингов
+            csvContent += "Топ коворкингов по отзывам\r\n"
+            csvContent += "Место;Название;Количество отзывов;Рейтинг\r\n"
+            reviewsByCoworking.forEach((item, index) => {
+                csvContent += `${index + 1};${item.name};${item.totalReviews};${item.averageRating?.toFixed(1) || '0.0'}\r\n`
+            })
+            csvContent += "\r\n"
+
+            // Частые слова
+            csvContent += "Частые слова в отзывах\r\n"
+            csvContent += "Слово;Количество\r\n"
+            textAnalytics?.topWords?.forEach((word: any) => {
+                csvContent += `${word.word};${word.count}\r\n`
+            })
+
+            // Создаем ссылку для скачивания
+            const encodedUri = encodeURI(csvContent)
+            const link = document.createElement("a")
+            link.setAttribute("href", encodedUri)
+            link.setAttribute("download", `feedback-report-${new Date().toISOString().split('T')[0]}.csv`)
+            document.body.appendChild(link)
+            link.click()
+            document.body.removeChild(link)
+
+        } catch (error) {
+            console.error("Error generating CSV:", error)
+        } finally {
+            setExportLoading(false)
+        }
+    }
+
     return (
         <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
             <Box sx={{ mb: 3 }}>
-                <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
-                    <Button
-                        startIcon={<ArrowBackIcon />}
-                        variant="outlined"
-                        sx={{ mb: 2 }}
-                    >
-                        Назад
-                    </Button>
-                </Link>
-                <Typography variant="h4" fontWeight={700}>
-                    ⭐ Статистика отзывов
-                </Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Link to="/admin/statistics" style={{ textDecoration: "none" }}>
+                            <Button
+                                startIcon={<ArrowBackIcon />}
+                                variant="outlined"
+                            >
+                                Назад
+                            </Button>
+                        </Link>
+                        <Typography variant="h4" fontWeight={700}>
+                            ⭐ Статистика отзывов
+                        </Typography>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            startIcon={<PictureAsPdfIcon />}
+                            onClick={exportToPDF}
+                            disabled={loading || exportLoading}
+                            size="small"
+                        >
+                            PDF отчёт
+                        </Button>
+                        <Button
+                            variant="contained"
+                            color="success"
+                            startIcon={<TableChartIcon />}
+                            onClick={exportToCSV}
+                            disabled={loading || exportLoading}
+                            size="small"
+                        >
+                            Экспорт в CSV
+                        </Button>
+                    </Box>
+                </Box>
             </Box>
 
             <DateRangeFilter

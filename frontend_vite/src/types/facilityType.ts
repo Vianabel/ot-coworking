@@ -54,5 +54,12 @@ export interface CreateFacilityTypeDto {
     facilityCategoryId: number;
 }
 
+export interface FacilityTypePagination {
+    data: FacilityType[];
+    total: number;
+    page: number;
+    totalPages: number;
+}
+
 export interface UpdateFacilityTypeDto extends CreateFacilityTypeDto {}
 

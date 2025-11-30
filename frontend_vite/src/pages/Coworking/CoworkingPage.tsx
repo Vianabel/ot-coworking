@@ -16,7 +16,7 @@ import FilterSidebar from '../../components/FilterSidebar';
 import { fetchFilteredCoworkings } from '../../api/coworking';
 import { fetchCategories } from '../../api/category';
 import {fetchCitiesForFilter} from '../../api/location';
-import { fetchFacilityTypes } from '../../api/facilityType';
+import {fetchAllFacilityTypes, fetchFacilityTypes} from '../../api/facilityType';
 import { Coworking } from '../../types/coworking';
 import { Category } from '../../types/category';
 import { Location } from '../../types/location';
@@ -55,7 +55,7 @@ const UserCoworkingPage: React.FC = () => {
     // Pagination state
     const [pagination, setPagination] = useState({
         page: 1,
-        limit: 12,
+        limit: 6,
         total: 0,
         totalPages: 1,
     });
@@ -67,7 +67,7 @@ const UserCoworkingPage: React.FC = () => {
                 const [cats, locs, facs] = await Promise.all([
                     fetchCategories(),
                     fetchCitiesForFilter(),
-                    fetchFacilityTypes(),
+                    fetchAllFacilityTypes(),
                 ]);
                 setCategories(cats);
                 setLocations(locs);
@@ -250,23 +250,6 @@ const UserCoworkingPage: React.FC = () => {
                             </Box>
                         </Zoom>
                     </Box>
-
-                    {/* Статистика */}
-                    <Fade in={!loading} timeout={1200}>
-                        <Box sx={{ display: 'flex', gap: 2, mt: 3, flexWrap: 'wrap' }}>
-                            <Chip
-                                label={`Найдено коворкингов: ${pagination.total}`}
-                                variant="outlined"
-                                color="primary"
-                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
-                            />
-                            <Chip
-                                label={`Страница: ${pagination.page} из ${pagination.totalPages}`}
-                                variant="outlined"
-                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
-                            />
-                        </Box>
-                    </Fade>
                 </Box>
             </Fade>
 
@@ -332,8 +315,16 @@ const UserCoworkingPage: React.FC = () => {
                 </Box>
 
                 <Box flex={1}>
-                    <Box display="flex" justifyContent="flex-end" mb={2} width={250} sx={{ position: 'relative', left: '20px' }}>
+                    <Box display="flex" justifyContent="flex-end" alignItems={'center'} mb={2} width={450} sx={{ position: 'relative', left: '20px' }}>
                         <SortSelect value={sortOption} onChange={setSortOption} />
+
+                        <Chip
+                            label={`Найдено коворкингов: ${pagination.total}`}
+                            variant="outlined"
+                            color="primary"
+                            sx={{ px: 2, py: 1, fontSize: '0.9rem', marginLeft:'20px' }}
+
+                        />
                     </Box>
 
                     {loading ? (

@@ -13,12 +13,13 @@ import {
     FormControl,
     InputLabel,
     Select,
-    MenuItem
+    MenuItem,
+    Pagination
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { fetchFacilityTypes, deleteFacilityType } from '../../api/facilityType';
 import { fetchFacilityCategories } from '../../api/facilityCategory';
-import { FacilityType } from '../../types/facilityType';
+import { FacilityType, FacilityTypePagination } from '../../types/facilityType';
 import { FacilityCategory } from '../../types/facilityCategory';
 import AdminFacilityTypeCard from '../../components/AdminFacilityTypeCard';
 import ConfirmDeleteDialog from '../../components/ConfirmDeleteDialog';
@@ -29,7 +30,12 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import FilterListIcon from '@mui/icons-material/FilterList';
 
 const AdminFacilityTypePage: React.FC = () => {
-    const [facilityTypes, setFacilityTypes] = useState<FacilityType[]>([]);
+    const [pagination, setPagination] = useState<FacilityTypePagination>({
+        data: [],
+        total: 0,
+        page: 1,
+        totalPages: 1
+    });
     const [categories, setCategories] = useState<FacilityCategory[]>([]);
     const [selectedCategory, setSelectedCategory] = useState<string>('all');
     const [loading, setLoading] = useState(true);
@@ -43,34 +49,47 @@ const AdminFacilityTypePage: React.FC = () => {
     const [modalOpen, setModalOpen] = useState(false);
     const [editingFacilityType, setEditingFacilityType] = useState<FacilityType | null>(null);
 
+    const loadData = async (page: number = 1, category: string = 'all') => {
+        setLoading(true);
+        setError('');
+        try {
+            const categoryId = category && category !== 'all' ? parseInt(category) : undefined;
+            const data = await fetchFacilityTypes(page, 12, categoryId);
+            setPagination(data);
+        } catch (err) {
+            console.error('Error loading data:', err);
+            setError('Ошибка загрузки данных');
+        } finally {
+            setLoading(false);
+        }
+    };
+
     useEffect(() => {
-        const loadData = async () => {
-            setLoading(true);
-            setError('');
+        const loadCategories = async () => {
+            setCategoriesLoading(true);
             try {
-                const [typesData, categoriesData] = await Promise.all([
-                    fetchFacilityTypes(),
-                    fetchFacilityCategories()
-                ]);
-                setFacilityTypes(typesData);
+                const categoriesData = await fetchFacilityCategories();
                 setCategories(categoriesData);
             } catch (err) {
-                console.error('Error loading data:', err);
-                setError('Ошибка загрузки данных');
+                console.error('Error loading categories:', err);
+                setError('Ошибка загрузки категорий');
             } finally {
-                setLoading(false);
                 setCategoriesLoading(false);
             }
         };
-        loadData();
+
+        loadCategories();
+        loadData(1, selectedCategory);
     }, []);
 
-    const filteredTypes = selectedCategory === 'all'
-        ? facilityTypes
-        : facilityTypes.filter(ft => ft.facilityCategoryId.toString() === selectedCategory);
-
     const handleCategoryChange = (event: any) => {
-        setSelectedCategory(event.target.value as string);
+        const newCategory = event.target.value as string;
+        setSelectedCategory(newCategory);
+        loadData(1, newCategory);
+    };
+
+    const handlePageChange = (event: React.ChangeEvent<unknown>, page: number) => {
+        loadData(page, selectedCategory);
     };
 
     const handleDeleteClick = (facilityType: FacilityType) => {
@@ -95,19 +114,9 @@ const AdminFacilityTypePage: React.FC = () => {
 
     const handleModalSuccess = (message: string, facilityTypeData?: FacilityType, isEdit?: boolean) => {
         setSuccess(message);
-
         if (facilityTypeData) {
-            if (isEdit) {
-                // ОБНОВЛЯЕМ существующий тип
-                setFacilityTypes(prev =>
-                    prev.map(ft => ft.id === facilityTypeData.id ? facilityTypeData : ft)
-                );
-            } else {
-                // ДОБАВЛЯЕМ новый тип в начало списка
-                setFacilityTypes(prev => [facilityTypeData, ...prev]);
-            }
+            loadData(pagination.page, selectedCategory);
         }
-
         setTimeout(() => setSuccess(""), 3000);
     };
 
@@ -117,10 +126,7 @@ const AdminFacilityTypePage: React.FC = () => {
             try {
                 await deleteFacilityType(facilityTypeToDelete.id);
                 setSuccess('Тип оборудования успешно удален!');
-
-                // УДАЛЯЕМ ТИП ИЗ СОСТОЯНИЯ БЕЗ ПЕРЕЗАГРУЗКИ
-                setFacilityTypes(prev => prev.filter(ft => ft.id !== facilityTypeToDelete.id));
-
+                loadData(pagination.page, selectedCategory);
                 setTimeout(() => setSuccess(""), 3000);
             } catch (err) {
                 console.error('Error deleting facility type:', err);
@@ -210,15 +216,9 @@ const AdminFacilityTypePage: React.FC = () => {
                     <Fade in={!loading} timeout={1200}>
                         <Box sx={{ display: 'flex', gap: 2, mt: 3, flexWrap: 'wrap', alignItems: 'center' }}>
                             <Chip
-                                label={`Всего типов: ${facilityTypes.length}`}
+                                label={`Типов оборудования: ${pagination.total}`}
                                 variant="outlined"
                                 color="primary"
-                                sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
-                            />
-                            <Chip
-                                label={`Отфильтровано: ${filteredTypes.length}`}
-                                variant="outlined"
-                                color="secondary"
                                 sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
                             />
 
@@ -284,7 +284,7 @@ const AdminFacilityTypePage: React.FC = () => {
                 </Box>
             ) : (
                 <>
-                    {filteredTypes.length === 0 ? (
+                    {pagination.data.length === 0 ? (
                         <Fade in={true}>
                             <Paper
                                 sx={{
@@ -315,36 +315,59 @@ const AdminFacilityTypePage: React.FC = () => {
                             </Paper>
                         </Fade>
                     ) : (
-                        <Box
-                            sx={{
-                                display: 'grid',
-                                gridTemplateColumns: {
-                                    xs: '1fr',
-                                    sm: 'repeat(2, 1fr)',
-                                    md: 'repeat(3, 1fr)',
-                                    lg: 'repeat(4, 1fr)'
-                                },
-                                gap: 3,
-                                width: '100%'
-                            }}
-                        >
-                            {filteredTypes.map((facilityType, index) => (
-                                <Zoom
-                                    key={facilityType.id}
-                                    in={true}
-                                    style={{ transitionDelay: `${index * 100}ms` }}
-                                >
-                                    <Box>
-                                        <AdminFacilityTypeCard
-                                            facilityType={facilityType}
-                                            onDelete={() => handleDeleteClick(facilityType)}
-                                            onEdit={() => handleEditClick(facilityType)}
-                                            onManageProperties={() => handleManageProperties(facilityType)}
+                        <>
+                            <Box
+                                sx={{
+                                    display: 'grid',
+                                    gridTemplateColumns: {
+                                        xs: '1fr',
+                                        sm: 'repeat(2, 1fr)',
+                                        md: 'repeat(3, 1fr)',
+                                        lg: 'repeat(4, 1fr)'
+                                    },
+                                    gap: 3,
+                                    width: '100%'
+                                }}
+                            >
+                                {pagination.data.map((facilityType, index) => (
+                                    <Zoom
+                                        key={facilityType.id}
+                                        in={true}
+                                        style={{ transitionDelay: `${index * 100}ms` }}
+                                    >
+                                        <Box>
+                                            <AdminFacilityTypeCard
+                                                facilityType={facilityType}
+                                                onDelete={() => handleDeleteClick(facilityType)}
+                                                onEdit={() => handleEditClick(facilityType)}
+                                                onManageProperties={() => handleManageProperties(facilityType)}
+                                            />
+                                        </Box>
+                                    </Zoom>
+                                ))}
+                            </Box>
+
+                            {/* Пагинация */}
+                            {pagination.totalPages > 1 && (
+                                <Fade in={true}>
+                                    <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+                                        <Pagination
+                                            count={pagination.totalPages}
+                                            page={pagination.page}
+                                            onChange={handlePageChange}
+                                            color="primary"
+                                            size="large"
+                                            sx={{
+                                                '& .MuiPaginationItem-root': {
+                                                    borderRadius: 2,
+                                                    fontWeight: 600
+                                                }
+                                            }}
                                         />
                                     </Box>
-                                </Zoom>
-                            ))}
-                        </Box>
+                                </Fade>
+                            )}
+                        </>
                     )}
                 </>
             )}
