@@ -6,7 +6,8 @@ import {
   Param,
   ParseIntPipe,
   Post,
-  Put, Query,
+  Put,
+  Query,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
@@ -30,8 +31,8 @@ export class FacilityTypeController {
     description: 'Список типов оборудования успешно получен',
   })
   async getFacilityTypes(
-      @Query('page') page: number = 1,
-      @Query('limit') limit: number = 12,
+    @Query('page') page: number = 1,
+    @Query('limit') limit: number = 12,
   ) {
     return this.facilityTypeService.getFacilityTypes(page, limit);
   }

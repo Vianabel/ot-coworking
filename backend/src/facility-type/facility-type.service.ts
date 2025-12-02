@@ -16,10 +16,11 @@ export class FacilityTypeService {
     if (isNaN(limit) || limit < 1) limit = 12;
 
     const skip = (page - 1) * limit;
-    const { facilityTypes, total } = await this.facilityTypeRepository.getFacilityTypesWithPagination(
+    const { facilityTypes, total } =
+      await this.facilityTypeRepository.getFacilityTypesWithPagination(
         skip,
         limit,
-    );
+      );
 
     return {
       data: facilityTypes,

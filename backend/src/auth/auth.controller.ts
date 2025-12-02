@@ -28,27 +28,34 @@ export class AuthController {
   @UseGuards(AuthGuard('google'))
   googleLogin() {}
 
-// auth.controller.ts - в методе googleLoginCallback
+  // auth.controller.ts - в методе googleLoginCallback
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
   async googleLoginCallback(@Req() req: any, @Res() res: express.Response) {
     try {
       const googleUser = req.user;
-      const user: User = await this.authService.findOrCreateGoogleUser(googleUser);
+      const user: User =
+        await this.authService.findOrCreateGoogleUser(googleUser);
       const userPayload = new UserPayloadDto(user);
 
       const tokens = await this.tokenService.generateTokens({ ...userPayload });
-      await this.tokenService.saveToken(userPayload.id, tokens.refreshToken, req);
+      await this.tokenService.saveToken(
+        userPayload.id,
+        tokens.refreshToken,
+        req,
+      );
 
       res.cookie('refreshToken', tokens.refreshToken, {
-        maxAge: Number(process.env.REFRESH_TOKEN_LIVE_TIME) * Number(process.env.DAY),
+        maxAge:
+          Number(process.env.REFRESH_TOKEN_LIVE_TIME) * Number(process.env.DAY),
         httpOnly: true,
       });
 
       // Убедитесь, что CLIENT_URL правильный
       const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
-      res.redirect(`${clientUrl}/login/success?accessToken=${tokens.accessToken}`);
-
+      res.redirect(
+        `${clientUrl}/login/success?accessToken=${tokens.accessToken}`,
+      );
     } catch (error) {
       console.error('Google auth error:', error);
       const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
