@@ -54,40 +54,6 @@ import { StatisticsModule } from './statistics/statistics.module';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    const publicPaths = [
-      { path: 'payments/webhook/receive', method: RequestMethod.POST },
-
-      { path: 'auth/registration', method: RequestMethod.POST },
-      { path: 'auth/login', method: RequestMethod.POST },
-      { path: 'auth/refresh', method: RequestMethod.GET },
-      { path: 'auth/activate/:link', method: RequestMethod.GET },
-
-      { path: 'coworkings', method: RequestMethod.GET },
-      { path: 'coworkings/:id', method: RequestMethod.GET },
-
-      { path: 'categories', method: RequestMethod.GET },
-      { path: 'categories/:id', method: RequestMethod.GET },
-
-      { path: 'facility-types', method: RequestMethod.GET },
-      { path: 'facility-types/:id', method: RequestMethod.GET },
-      { path: 'facility-types/coworking/:id', method: RequestMethod.GET },
-      { path: 'facility-categories', method: RequestMethod.GET },
-      { path: 'facility-categories/:id', method: RequestMethod.GET },
-
-      { path: 'feedback/coworking/:id', method: RequestMethod.GET },
-
-      { path: 'locations', method: RequestMethod.GET },
-      { path: 'locations/free/:coworkingId', method: RequestMethod.GET },
-      { path: 'locations/free-new', method: RequestMethod.GET },
-      { path: 'locations/:id', method: RequestMethod.GET },
-
-      { path: 'pictures/:id', method: RequestMethod.GET },
-      { path: 'properties/:id', method: RequestMethod.GET },
-      { path: 'properties/item/:id', method: RequestMethod.GET },
-
-      { path: 'favorites/count/:coworkingId', method: RequestMethod.GET },
-    ];
-
     const adminOnly = [
       { path: 'coworkings', method: RequestMethod.POST },
       { path: 'coworkings/:id/copy', method: RequestMethod.POST },
@@ -129,8 +95,7 @@ export class AppModule implements NestModule {
       { path: 'locations/:id', method: RequestMethod.PUT },
       { path: 'locations/:id', method: RequestMethod.DELETE },
 
-      // { path: 'feedback/:id', method: RequestMethod.PATCH },
-      // { path: 'feedback/:id', method: RequestMethod.DELETE },
+      { path: 'statistics/*', method: RequestMethod.GET },
     ];
 
     const userOnly = [

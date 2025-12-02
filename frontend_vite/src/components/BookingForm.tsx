@@ -19,7 +19,6 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { ru } from 'date-fns/locale/ru';
 import { createRental, checkAvailability } from '../api/rental';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
-import ScheduleIcon from '@mui/icons-material/Schedule';
 import PaymentIcon from '@mui/icons-material/Payment';
 
 interface BookingFormProps {
@@ -75,14 +74,12 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
         loadAvailability();
     }, [selectedDate, coworkingId]);
 
-    // Функция для получения правильного склонения часов
     const getHoursWord = (hoursCount: number): string => {
         if (hoursCount === 1) return 'час';
         if (hoursCount > 1 && hoursCount < 5) return 'часа';
         return 'часов';
     };
 
-    // Обновляем hours при изменении startHour или endHour
     useEffect(() => {
         if (startHour !== null && endHour !== null) {
             const timeGap = endHour - startHour;

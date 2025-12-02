@@ -40,7 +40,9 @@ const AddFacilityDialog: React.FC<AddFacilityDialogProps> = ({ open, onClose, on
 
     useEffect(() => {
         if (open) {
-            fetchFacilityTypes().then(setFacilityTypes);
+            fetchFacilityTypes().then((res) => {
+                setFacilityTypes(res.data);
+            });
             setSelectedType(null);
             setQuantity(1);
             setError('');

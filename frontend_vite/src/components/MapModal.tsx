@@ -7,11 +7,9 @@ import {
     CircularProgress,
     Box,
     Typography,
-    Chip,
-    Button
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents, LayersControl } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, useMapEvents, LayersControl } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
@@ -20,7 +18,6 @@ import MarkerClusterGroup from 'react-leaflet-cluster';
 import { useNavigate } from 'react-router-dom';
 import { fetchLocationsForMap } from '../api/location';
 
-// Фикс для иконок маркеров в Leaflet
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
     iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
@@ -28,7 +25,6 @@ L.Icon.Default.mergeOptions({
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 
-// Компонент для отслеживания перемещения карты
 const MapEvents: FC<{ onBoundsChange: (bounds: string) => void }> = ({ onBoundsChange }) => {
     useMapEvents({
         moveend: (e) => {
@@ -62,7 +58,6 @@ interface MapModalProps {
     onClose: () => void;
 }
 
-// Тип для облегченных данных карты
 interface MapCoworking {
     id: number;
     name: string;
@@ -88,7 +83,6 @@ const MapModal: FC<MapModalProps> = ({ open, onClose }) => {
     const [error, setError] = useState('');
     const [currentBounds, setCurrentBounds] = useState<string>();
 
-    // Создаем красивую иконку для маркеров
     const createCustomIcon = (coworking: MapCoworking) => {
         return L.divIcon({
             html: `
@@ -133,18 +127,14 @@ const MapModal: FC<MapModalProps> = ({ open, onClose }) => {
         }
     }, []);
 
-    // Первоначальная загрузка при открытии
     useEffect(() => {
         if (open) {
-            // Сначала загружаем без bounds - все коворкинги
             loadCoworkings();
         }
     }, [open, loadCoworkings]);
 
-    // Обработчик изменения видимой области
     const handleBoundsChange = useCallback((bounds: string) => {
         setCurrentBounds(bounds);
-        // При изменении области перезагружаем данные
         loadCoworkings(bounds);
     }, [loadCoworkings]);
 

@@ -28,7 +28,6 @@ export class AuthController {
   @UseGuards(AuthGuard('google'))
   googleLogin() {}
 
-  // auth.controller.ts - в методе googleLoginCallback
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
   async googleLoginCallback(@Req() req: any, @Res() res: express.Response) {
@@ -51,7 +50,6 @@ export class AuthController {
         httpOnly: true,
       });
 
-      // Убедитесь, что CLIENT_URL правильный
       const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
       res.redirect(
         `${clientUrl}/login/success?accessToken=${tokens.accessToken}`,

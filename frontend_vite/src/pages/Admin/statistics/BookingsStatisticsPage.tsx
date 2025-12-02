@@ -1,5 +1,3 @@
-"use client"
-
 import { Link } from "react-router-dom";
 import type React from "react"
 import { useState, useEffect } from "react"
@@ -47,7 +45,6 @@ import {PeriodDto} from "types/statistics"
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 
-// нужно связать pdfMake с виртуальными шрифтами
 (pdfMake as any).vfs = (pdfFonts as any).vfs;
 
 const COLORS = ["#4caf50", "#2196f3", "#ff9800", "#f44336", "#9c27b0", "#00bcd4"]
@@ -56,7 +53,6 @@ const BookingsStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(false)
     const [exportLoading, setExportLoading] = useState(false)
 
-    // Состояния для данных
     const [rentalCount, setRentalCount] = useState<any>(null)
     const [occupancy, setOccupancy] = useState<any[]>([])
     const [peakHours, setPeakHours] = useState<any[]>([])
@@ -64,7 +60,6 @@ const BookingsStatisticsPage: React.FC = () => {
     const [statusBreakdown, setStatusBreakdown] = useState<any>(null)
     const [seasonality, setSeasonality] = useState<any[]>([])
 
-    // Фильтры
     const [startDate, setStartDate] = useState(() => {
         const d = new Date()
         d.setMonth(d.getMonth() - 6)
@@ -73,7 +68,6 @@ const BookingsStatisticsPage: React.FC = () => {
     const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0])
     const [period, setPeriod] = useState("month")
 
-    // Функция загрузки данных
     const loadData = async () => {
         setLoading(true)
         try {
@@ -83,7 +77,6 @@ const BookingsStatisticsPage: React.FC = () => {
                 period: period as "day" | "week" | "month" | "quarter"
             }
 
-            // Параллельная загрузка всех данных
             const [
                 rentalCountData,
                 occupancyData,
@@ -100,7 +93,6 @@ const BookingsStatisticsPage: React.FC = () => {
                 fetchRentalSeasonality(params)
             ])
 
-            // Обновление состояний
             setRentalCount(rentalCountData)
             setOccupancy(occupancyData)
             setPeakHours(transformPeakHoursData(peakHoursData))
@@ -110,23 +102,20 @@ const BookingsStatisticsPage: React.FC = () => {
 
         } catch (error) {
             console.error("Ошибка загрузки данных:", error)
-            // Можно добавить уведомление об ошибке
         } finally {
             setLoading(false)
         }
     }
 
-    // Преобразование данных пиковых часов
     const transformPeakHoursData = (data: any[]) => {
         return data.map((item, index) => ({
             ...item,
             hour: index + 1,
             hourLabel: item.timeSlot,
             count: item.count
-        })).slice(0, 10) // Берем топ-10 часов
+        })).slice(0, 10)
     }
 
-    // Преобразование данных сезонности
     const transformSeasonalityData = (data: any) => {
         const monthNames = [
             "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
@@ -143,7 +132,6 @@ const BookingsStatisticsPage: React.FC = () => {
         return []
     }
 
-    // Загрузка данных при монтировании
     useEffect(() => {
         loadData()
     }, [])
@@ -158,10 +146,8 @@ const BookingsStatisticsPage: React.FC = () => {
         setStartDate(d.toISOString().split("T")[0])
         setEndDate(new Date().toISOString().split("T")[0])
         setPeriod("month")
-        // Данные перезагрузятся автоматически из-за изменений состояний
     }
 
-    // Создаем данные для тепловой карты
     const generateHeatMapData = () => {
         if (!peakHours.length) return []
 
@@ -185,13 +171,11 @@ const BookingsStatisticsPage: React.FC = () => {
         return data
     }
 
-    // Расчет средней загрузки
     const calculateAverageOccupancy = () => {
         if (!occupancy.length) return 0
         return occupancy.reduce((sum, o) => sum + (o.occupancyRate || 0), 0) / occupancy.length
     }
 
-    // Находим пиковый час
     const getPeakHourInfo = () => {
         if (!peakHours.length) return { hour: "N/A", count: 0 }
         const peak = peakHours.reduce((max, p) => p.count > max.count ? p : max, peakHours[0])
@@ -201,7 +185,6 @@ const BookingsStatisticsPage: React.FC = () => {
         }
     }
 
-    // Функция для экспорта в PDF
     const exportToPDF = async () => {
         setExportLoading(true)
         try {
@@ -209,21 +192,18 @@ const BookingsStatisticsPage: React.FC = () => {
                 pageSize: 'A4',
                 pageMargins: [40, 60, 40, 60],
                 content: [
-                    // Заголовок
                     {
                         text: 'Статистика аренд',
                         style: 'header',
                         alignment: 'center',
                         margin: [0, 0, 0, 10]
                     },
-                    // Период отчета
                     {
                         text: `Период: ${new Date(startDate).toLocaleDateString('ru-RU')} - ${new Date(endDate).toLocaleDateString('ru-RU')}`,
                         style: 'subheader',
                         alignment: 'center',
                         margin: [0, 0, 0, 20]
                     },
-                    // Ключевые показатели
                     {
                         text: 'Ключевые показатели',
                         style: 'sectionHeader',
@@ -263,7 +243,6 @@ const BookingsStatisticsPage: React.FC = () => {
                         },
                         margin: [0, 0, 0, 20]
                     },
-                    // Пиковые часы
                     ...(peakHours.length > 0 ? [
                         {
                             text: 'Пиковые часы аренд',
@@ -293,7 +272,6 @@ const BookingsStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Статусы аренд
                     ...(statusBreakdown?.breakdown?.length > 0 ? [
                         {
                             text: 'Статусы аренд',
@@ -325,7 +303,6 @@ const BookingsStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Сезонность
                     ...(seasonality.length > 0 ? [
                         {
                             text: 'Сезонность аренд',
@@ -355,7 +332,6 @@ const BookingsStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Загрузка коворкингов
                     ...(occupancy.length > 0 ? [
                         {
                             text: 'Загрузка коворкингов',
@@ -414,7 +390,6 @@ const BookingsStatisticsPage: React.FC = () => {
                 }
             };
 
-            // Создаем и скачиваем PDF
             pdfMake.createPdf(documentDefinition as any).download(`bookings-report-${new Date().toISOString().split('T')[0]}.pdf`);
 
         } catch (error) {
@@ -424,18 +399,14 @@ const BookingsStatisticsPage: React.FC = () => {
         }
     }
 
-    // Функция для экспорта в CSV
     const exportToCSV = () => {
         setExportLoading(true)
         try {
-            // Создаем CSV содержимое
             let csvContent = "data:text/csv;charset=utf-8,\uFEFF"
 
-            // Заголовок
             csvContent += "Статистика аренд\r\n"
             csvContent += `Период: ${startDate} - ${endDate}\r\n\r\n`
 
-            // Ключевые показатели
             csvContent += "Ключевые показатели\r\n"
             csvContent += "Показатель;Значение\r\n"
             csvContent += `Всего аренд;${rentalCount?.total || 0}\r\n`
@@ -443,7 +414,6 @@ const BookingsStatisticsPage: React.FC = () => {
             csvContent += `Средняя загрузка;${calculateAverageOccupancy().toFixed(1)}%\r\n`
             csvContent += `Пиковый час;${getPeakHourInfo().hour} (${getPeakHourInfo().count} аренд)\r\n\r\n`
 
-            // Пиковые часы
             csvContent += "Пиковые часы аренд\r\n"
             csvContent += "Время;Количество аренд\r\n"
             peakHours.forEach(item => {
@@ -451,7 +421,6 @@ const BookingsStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Статусы аренд
             csvContent += "Статусы аренд\r\n"
             csvContent += "Статус;Количество;Процент\r\n"
             statusBreakdown?.breakdown?.forEach((item: any) => {
@@ -459,7 +428,6 @@ const BookingsStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Сезонность
             csvContent += "Сезонность аренд\r\n"
             csvContent += "Месяц;Количество аренд\r\n"
             seasonality.forEach(item => {
@@ -467,14 +435,12 @@ const BookingsStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Загрузка коворкингов
             csvContent += "Загрузка коворкингов\r\n"
             csvContent += "Коворкинг;Загрузка (%)\r\n"
             occupancy.slice(0, 10).forEach(item => {
                 csvContent += `${item.coworkingName};${item.occupancyRate?.toFixed(1) || 0}\r\n`
             })
 
-            // Создаем ссылку для скачивания
             const encodedUri = encodeURI(csvContent)
             const link = document.createElement("a")
             link.setAttribute("href", encodedUri)

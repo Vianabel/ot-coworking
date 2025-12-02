@@ -1,6 +1,6 @@
 import { useCompare } from '../CompareContext';
 import React from 'react';
-import { Button, Badge } from '@mui/material';
+import { Button } from '@mui/material';
 import CompareIcon from '@mui/icons-material/Compare';
 
 export const CompareToggleBtn: React.FC = () => {

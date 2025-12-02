@@ -40,12 +40,8 @@ export const fetchFilteredCoworkings = async (filters: any, page: number, limit:
 
     try {
         const response = await api.get(`/coworkings`, { params });
-        console.log(response);
-        console.log(filters);
-        console.log(params);
         return response.data;
     } catch (error) {
-        console.error('Ошибка фильтрации:', error);
         throw error;
     }
 };
@@ -57,7 +53,6 @@ export const fetchCoworkingById = async (id: number): Promise<Coworking> => {
 };
 
 export const addCoworking = async (dto: CreateCoworkingDto): Promise<Coworking> => {
-    console.log(dto);
     const response = await api.post('/coworkings', dto);
     return response.data;
 };
@@ -68,12 +63,10 @@ export const copyCoworking = async (id: number, locationId: number): Promise<Cow
 };
 
 export const updateCoworking = async (id: number, dto: UpdateCoworkingDto): Promise<Coworking> => {
-    console.log(dto);
     if (new Date(dto.closingTime) <= new Date(dto.openingTime)) {
         alert("Время закрытия должно быть позже времени открытия");
     }
     const response = await api.put(`/coworkings/${id}`, dto);
-    console.log(response);
     return response.data;
 };
 

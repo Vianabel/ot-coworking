@@ -1,5 +1,3 @@
-"use client"
-
 import { Link } from "react-router-dom";
 import type React from "react"
 import { useState, useEffect } from "react"
@@ -41,14 +39,12 @@ import {UserConversionDto, UserStatsDto} from "types/statistics"
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 
-// нужно связать pdfMake с виртуальными шрифтами
 (pdfMake as any).vfs = (pdfFonts as any).vfs;
 
 const UsersStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(false)
     const [exportLoading, setExportLoading] = useState(false)
 
-    // Состояния для данных
     const [newUsers, setNewUsers] = useState<any>(null)
     const [activeUsers, setActiveUsers] = useState<any>(null)
     const [topUsers, setTopUsers] = useState<any[]>([])
@@ -63,7 +59,6 @@ const UsersStatisticsPage: React.FC = () => {
     const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0])
     const [period, setPeriod] = useState("month")
 
-    // Функция загрузки данных
     const loadData = async () => {
         setLoading(true)
         try {
@@ -82,7 +77,6 @@ const UsersStatisticsPage: React.FC = () => {
                 conversionWindow: 30
             }
 
-            // Параллельная загрузка всех данных
             const [
                 newUsersData,
                 activeUsersData,
@@ -97,7 +91,6 @@ const UsersStatisticsPage: React.FC = () => {
                 fetchUserSummary(params)
             ])
 
-            // Обновление состояний
             setNewUsers(newUsersData)
             setActiveUsers(activeUsersData)
             setTopUsers(transformTopUsersData(topUsersData))
@@ -106,13 +99,11 @@ const UsersStatisticsPage: React.FC = () => {
 
         } catch (error) {
             console.error("Ошибка загрузки данных пользователей:", error)
-            // Можно добавить уведомление об ошибке
         } finally {
             setLoading(false)
         }
     }
 
-    // Преобразование данных топ пользователей
     const transformTopUsersData = (data: any[]) => {
         return data.map((user: any, index: number) => ({
             rank: index + 1,
@@ -127,7 +118,6 @@ const UsersStatisticsPage: React.FC = () => {
         }))
     }
 
-    // Загрузка данных при монтировании
     useEffect(() => {
         loadData()
     }, [])
@@ -152,20 +142,17 @@ const UsersStatisticsPage: React.FC = () => {
         }).format(value)
     }
 
-    // Форматирование для PDF (без символа валюты)
     const formatCurrencyForPDF = (value: number) => {
         return new Intl.NumberFormat("ru-RU", {
             maximumFractionDigits: 0,
         }).format(value) + " ₽"
     }
 
-    // Форматирование даты для отображения
     const formatDate = (dateString: string | null) => {
         if (!dateString) return "—"
         return new Date(dateString).toLocaleDateString("ru-RU")
     }
 
-    // Данные для графика уровней активности
     const getActivityLevelsData = () => {
         if (!activeUsers?.activityLevels) {
             return [
@@ -194,7 +181,6 @@ const UsersStatisticsPage: React.FC = () => {
         ]
     }
 
-    // Функция для экспорта в PDF
     const exportToPDF = async () => {
         setExportLoading(true)
         try {
@@ -202,21 +188,18 @@ const UsersStatisticsPage: React.FC = () => {
                 pageSize: 'A4',
                 pageMargins: [40, 60, 40, 60],
                 content: [
-                    // Заголовок
                     {
                         text: 'Статистика пользователей',
                         style: 'header',
                         alignment: 'center',
                         margin: [0, 0, 0, 10]
                     },
-                    // Период отчета
                     {
                         text: `Период: ${new Date(startDate).toLocaleDateString('ru-RU')} - ${new Date(endDate).toLocaleDateString('ru-RU')}`,
                         style: 'subheader',
                         alignment: 'center',
                         margin: [0, 0, 0, 20]
                     },
-                    // Ключевые показатели
                     {
                         text: 'Ключевые показатели',
                         style: 'sectionHeader',
@@ -256,7 +239,6 @@ const UsersStatisticsPage: React.FC = () => {
                         },
                         margin: [0, 0, 0, 20]
                     },
-                    // Уровни активности
                     ...(activeUsers?.activityLevels ? [
                         {
                             text: 'Уровни активности пользователей',
@@ -294,7 +276,6 @@ const UsersStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Топ пользователей
                     ...(topUsers.length > 0 ? [
                         {
                             text: 'Топ пользователей по арендам',
@@ -332,7 +313,6 @@ const UsersStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Динамика регистраций
                     ...(newUsers?.dailyStats?.length > 0 ? [
                         {
                             text: 'Динамика регистраций (первые 10 записей)',
@@ -397,7 +377,6 @@ const UsersStatisticsPage: React.FC = () => {
                 }
             };
 
-            // Создаем и скачиваем PDF
             pdfMake.createPdf(documentDefinition as any).download(`users-report-${new Date().toISOString().split('T')[0]}.pdf`);
 
         } catch (error) {
@@ -407,18 +386,14 @@ const UsersStatisticsPage: React.FC = () => {
         }
     }
 
-    // Функция для экспорта в CSV
     const exportToCSV = () => {
         setExportLoading(true)
         try {
-            // Создаем CSV содержимое
             let csvContent = "data:text/csv;charset=utf-8,\uFEFF"
 
-            // Заголовок
             csvContent += "Статистика пользователей\r\n"
             csvContent += `Период: ${startDate} - ${endDate}\r\n\r\n`
 
-            // Ключевые показатели
             csvContent += "Ключевые показатели\r\n"
             csvContent += "Показатель;Значение\r\n"
             csvContent += `Новые пользователи;${newUsers?.total || 0}\r\n`
@@ -426,7 +401,6 @@ const UsersStatisticsPage: React.FC = () => {
             csvContent += `Конверсия;${(conversion?.conversionRate || 0).toFixed(1)}%\r\n`
             csvContent += `Ср. время до первой аренды;${(conversion?.averageTimeToFirstBooking || 0).toFixed(0)} дней\r\n\r\n`
 
-            // Уровни активности
             csvContent += "Уровни активности пользователей\r\n"
             csvContent += "Уровень активности;Количество пользователей\r\n"
             if (activeUsers?.activityLevels) {
@@ -440,7 +414,6 @@ const UsersStatisticsPage: React.FC = () => {
             }
             csvContent += "\r\n"
 
-            // Топ пользователей
             csvContent += "Топ пользователей по арендам\r\n"
             csvContent += "Место;Имя;Email;Аренды;Потрачено;Первая аренда\r\n"
             topUsers.forEach((user, index) => {
@@ -448,14 +421,12 @@ const UsersStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Динамика регистраций
             csvContent += "Динамика регистраций\r\n"
             csvContent += "Дата;Всего;Активировано;Администраторы;Обычные\r\n"
             newUsers?.dailyStats?.forEach((stat: any) => {
                 csvContent += `${formatDate(stat.date)};${stat.total || stat.count || 0};${stat.activated || 0};${stat.administrators || 0};${stat.regular || 0}\r\n`
             })
 
-            // Создаем ссылку для скачивания
             const encodedUri = encodeURI(csvContent)
             const link = document.createElement("a")
             link.setAttribute("href", encodedUri)
@@ -473,7 +444,6 @@ const UsersStatisticsPage: React.FC = () => {
 
     const activityLevelsData = getActivityLevelsData()
 
-    // Данные для графика ежедневных регистраций
     const getDailyStatsData = () => {
         if (!newUsers?.dailyStats) return []
 

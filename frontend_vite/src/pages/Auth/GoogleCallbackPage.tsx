@@ -24,14 +24,11 @@ export const GoogleCallbackPage = () => {
                     return;
                 }
 
-                // Сохраняем токен в localStorage
                 localStorage.setItem('accessToken', accessToken);
 
-                // Декодируем токен для получения роли
                 const decoded = jwtDecode<DecodedToken>(accessToken);
                 const userRole = decoded.role?.toLowerCase();
 
-                // Редирект по роли
                 if (userRole === 'administrator') {
                     navigate('/admin/dashboard');
                 } else {

@@ -22,7 +22,7 @@ import {
     SelectChangeEvent
 } from '@mui/material';
 import { Close, Save, WorkspacePremium } from '@mui/icons-material';
-import { addCoworking, updateCoworking, fetchCoworkingById } from '../api/coworking';
+import { addCoworking, updateCoworking } from '../api/coworking';
 import { fetchCategories } from '../api/category';
 import { fetchFreeLocations, fetchFreeLocationsForNew } from '../api/location';
 import { CreateCoworkingDto, UpdateCoworkingDto, Coworking as CoworkingType } from '../types/coworking';
@@ -131,7 +131,6 @@ const CoworkingModal: React.FC<CoworkingModalProps> = ({
                 categoryId: coworking.categoryId,
             });
         } else if (open) {
-            // Сброс формы для нового коворкинга
             setFormData({
                 name: '',
                 capacity: 0,

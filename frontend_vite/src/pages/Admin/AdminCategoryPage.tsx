@@ -76,12 +76,10 @@ const AdminCategoryPage: React.FC = () => {
 
         if (categoryData) {
             if (isEdit) {
-                // ОБНОВЛЯЕМ существующую категорию
                 setCategories(prev =>
                     prev.map(cat => cat.id === categoryData.id ? categoryData : cat)
                 );
             } else {
-                // ДОБАВЛЯЕМ новую категорию в начало списка
                 setCategories(prev => [categoryData, ...prev]);
             }
         }
@@ -96,7 +94,6 @@ const AdminCategoryPage: React.FC = () => {
                 await deleteCategory(categoryToDelete);
                 setSuccess('Категория успешно удалена!');
 
-                // УДАЛЯЕМ КАТЕГОРИЮ ИЗ СОСТОЯНИЯ БЕЗ ПЕРЕЗАГРУЗКИ
                 setCategories(prevCategories =>
                     prevCategories.filter(cat => cat.id !== categoryToDelete)
                 );

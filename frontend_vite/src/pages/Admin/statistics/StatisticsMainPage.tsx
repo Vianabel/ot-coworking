@@ -1,5 +1,3 @@
-"use client"
-
 import { Link } from "react-router-dom";
 import type React from "react"
 import {Container, Typography, Box, Button} from "@mui/material"

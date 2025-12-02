@@ -42,7 +42,6 @@ const AdminCoworkingPage: React.FC = () => {
     const [editingCoworking, setEditingCoworking] = useState<Coworking | null>(null);
     const navigate = useNavigate();
 
-    // Фильтры и данные для фильтров
     const [categories, setCategories] = useState<Category[]>([]);
     const [locations, setLocations] = useState<Location[]>([]);
     const [facilityTypes, setFacilityTypes] = useState<FacilityType[]>([]);

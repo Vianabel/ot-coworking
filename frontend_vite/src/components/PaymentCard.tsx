@@ -1,4 +1,3 @@
-// components/PaymentCard.tsx
 import React, { useState } from 'react';
 import {
     Card,
@@ -47,15 +46,12 @@ const PaymentCard: React.FC<PaymentCardProps> = ({ payment, onCancelSuccess, onR
     };
 
     const handleDeleteCancel = async () => {
-        console.log('Отмена аренды для paymentId:', payment.paymentId);
         try {
             const res = await cancelPayment(payment.paymentId);
-            console.log('Cancel response:', res);
             if (onCancelSuccess) {
                 onCancelSuccess(payment.paymentId);
             }
         } catch (error: any) {
-            console.log(error)
             setErrorMessage(error.response?.data?.message || 'Ошибка отмены аренды');
         }
     };
@@ -72,7 +68,6 @@ const PaymentCard: React.FC<PaymentCardProps> = ({ payment, onCancelSuccess, onR
     };
 
     const handleGetReceipt = async () => {
-        console.log('Получить чек для paymentId:', payment.paymentId);
         try {
             const receiptData = await getReceipt(payment.paymentId);
             const extendedReceipt = {
@@ -81,7 +76,6 @@ const PaymentCard: React.FC<PaymentCardProps> = ({ payment, onCancelSuccess, onR
                 timeStart: payment.timeStart,
                 timeEnd: payment.timeEnd,
             };
-            console.log('Extended Receipt data:', extendedReceipt);
             if (onReceiptSuccess) {
                 onReceiptSuccess(extendedReceipt);
             }
@@ -92,7 +86,6 @@ const PaymentCard: React.FC<PaymentCardProps> = ({ payment, onCancelSuccess, onR
 
     const handleRentNow = async () => {
         const coworkingId = await getCoworkingId(payment.paymentId);
-        console.log(coworkingId);
         if (coworkingId) {
             navigate(`/coworkings/${coworkingId}`);
         }

@@ -59,7 +59,6 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({coworking, onDel
 
     const handlePictureSuccess = (message: string, pictureData: Picture) => {
         setSuccess(message);
-        // Добавляем новое изображение в список
         setPictures(prev => [pictureData, ...prev]);
         setTimeout(() => setSuccess(""), 3000);
     };
@@ -134,13 +133,13 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({coworking, onDel
                     style={{
                         display: 'flex',
                         flexWrap: 'wrap',
-                        gap: '0px', // контролируемое расстояние между карточками
-                        justifyContent: 'center', // чтобы карточки не прилипали к левому краю
+                        gap: '0px',
+                        justifyContent: 'center',
                     }}
                 >
                     <Card
                         sx={{
-                            flex: '0 1 calc(95.333% - 1px)', // три карточки в ряд с учётом gap
+                            flex: '0 1 calc(95.333% - 1px)',
                             display: 'flex',
                             flexDirection: 'column',
                             borderRadius: 3,

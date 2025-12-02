@@ -54,7 +54,6 @@ export const fetchMonthlyRevenue = async () => {
     return response.data
 }
 
-// Статистика аренд
 export const fetchRentalCount = async (params: PeriodDto) => {
     const response = await api.get("/statistics/rentals/total", { params })
     return response.data
@@ -90,7 +89,6 @@ export const fetchRentalSummary = async (params: PeriodDto) => {
     return response.data
 }
 
-// Статистика пользователей
 export const fetchNewUsers = async (params: UserStatsDto) => {
     const response = await api.get("/statistics/users/new", { params })
     return response.data
@@ -116,7 +114,6 @@ export const fetchUserSummary = async (params: UserStatsDto) => {
     return response.data
 }
 
-// Статистика коворкингов
 export const fetchCoworkingsByBookings = async (params: CoworkingStatsDto) => {
     const response = await api.get("/statistics/coworkings/by-bookings", { params })
     return response.data
@@ -152,7 +149,6 @@ export const fetchCoworkingDetailedStats = async (coworkingId: number, params: P
     return response.data
 }
 
-// Статистика отзывов
 export const fetchAverageRating = async (params: FeedbackStatsDto) => {
     const response = await api.get("/statistics/feedbacks/average-rating", { params })
     return response.data
@@ -191,7 +187,7 @@ export const fetchCoworkingFeedbackAnalysis = async (coworkingId: number, params
 export const exportRawData = async (params: RawDataExportDto) => {
     const response = await api.get("/statistics/export/raw-data", {
         params,
-        responseType: 'blob' // Важно: указываем blob для скачивания файла
+        responseType: 'blob'
     });
     return response.data;
 }

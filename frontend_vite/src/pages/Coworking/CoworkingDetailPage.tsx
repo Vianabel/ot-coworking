@@ -62,7 +62,7 @@ const DetailItem = styled(Paper)(({ theme }) => ({
     gap: theme.spacing(2),
     alignItems: 'center',
     padding: theme.spacing(2),
-    borderRadius: theme.shape.borderRadius * 2,
+    borderRadius: Number(theme.shape.borderRadius) * 2,
     boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
     transition: 'all 0.3s ease',
     '&:hover': {
@@ -74,7 +74,7 @@ const DetailItem = styled(Paper)(({ theme }) => ({
 const FeedbacksContainer = styled(Paper)(({ theme }) => ({
     marginTop: theme.spacing(6),
     padding: theme.spacing(4),
-    borderRadius: theme.shape.borderRadius * 2,
+    borderRadius: Number(theme.shape.borderRadius) * 2,
     boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
     background: 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%)'
 }));
@@ -82,7 +82,7 @@ const FeedbacksContainer = styled(Paper)(({ theme }) => ({
 const FeedbackCard = styled(Paper)(({ theme }) => ({
     padding: theme.spacing(3),
     marginBottom: theme.spacing(2),
-    borderRadius: theme.shape.borderRadius * 2,
+    borderRadius: Number(theme.shape.borderRadius) * 2,
     boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
     border: `1px solid ${theme.palette.divider}`,
     transition: 'all 0.3s ease',
@@ -595,7 +595,6 @@ const CoworkingDetailPage: React.FC = () => {
                                                                 {item.value}
                                                             </Typography>
                                                         )}
-                                                        {item.button}
                                                     </Box>
                                                 </Box>
                                             </DetailItem>
@@ -710,9 +709,6 @@ const CoworkingDetailPage: React.FC = () => {
                                         </Typography>
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                                             <Rating value={feedback.rating} readOnly size="small" />
-                                            <Typography variant="body2" color="text.secondary">
-                                                {feedback.rating}.0
-                                            </Typography>
                                         </Box>
                                         <Typography variant="body1" sx={{ mt: 1, mb: 2, lineHeight: 1.6 }}>
                                             {feedback.feedbackText}
@@ -766,9 +762,6 @@ const CoworkingDetailPage: React.FC = () => {
                                         showFirstButton
                                         showLastButton
                                     />
-                                    <Typography variant="body2" color="text.secondary">
-                                        Страница {feedbacks.page} из {feedbacks.totalPages}
-                                    </Typography>
                                 </Stack>
                             </Box>
                         </Fade>

@@ -85,8 +85,8 @@ const KPICard: React.FC<KPICardProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color,            // задаёт цвет для вложенной SVG через currentColor
-                    fontSize: 24,     // задаёт размер шрифта/иконки, если иконка использует em
+                    color,
+                    fontSize: 24,
                 }}
             >
                 {icon}

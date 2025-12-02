@@ -45,7 +45,6 @@ export const ComparePanel: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
-    // Загружаем категории и адреса только при открытии панели
     useEffect(() => {
         if (!open || items.length === 0) return;
         let active = true;
@@ -82,7 +81,6 @@ export const ComparePanel: React.FC = () => {
 
     if (!open) return null;
 
-    // Функция для форматирования оборудования
     const formatFacilities = (coworking: Coworking) => {
         if (!coworking.Facilities || coworking.Facilities.length === 0) {
             return '—';
@@ -181,7 +179,6 @@ export const ComparePanel: React.FC = () => {
         },
     ];
 
-    // Рассчитываем общую ширину таблицы с учетом отступов между карточками
     const tableWidth = 220 + (items.length * 320) + ((items.length - 1) * 20);
 
     return (

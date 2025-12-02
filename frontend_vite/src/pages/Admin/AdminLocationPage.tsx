@@ -1,4 +1,3 @@
-// AdminLocationPage.tsx
 import React, { useEffect, useState, useCallback } from 'react';
 import {
     Container,
@@ -47,11 +46,10 @@ const AdminLocationPage: React.FC = () => {
         totalPages: 1
     });
 
-    // Debounce для поиска
     useEffect(() => {
         const timeout = setTimeout(() => {
             setDebouncedSearch(searchQuery.trim());
-            setPagination(prev => ({ ...prev, page: 1 })); // Сбрасываем на первую страницу при поиске
+            setPagination(prev => ({ ...prev, page: 1 }));
         }, 500);
 
         return () => clearTimeout(timeout);
@@ -82,7 +80,6 @@ const AdminLocationPage: React.FC = () => {
         }
     }, [pagination.limit]);
 
-    // Загрузка данных при изменении страницы или поискового запроса
     useEffect(() => {
         loadLocations(pagination.page, debouncedSearch);
     }, [pagination.page, debouncedSearch, loadLocations]);
@@ -110,7 +107,6 @@ const AdminLocationPage: React.FC = () => {
     const handleModalSuccess = (message: string, locationData?: Location, isEdit?: boolean) => {
         setSuccess(message);
 
-        // После успешного добавления/редактирования перезагружаем данные
         loadLocations(pagination.page, debouncedSearch);
 
         setTimeout(() => setSuccess(""), 3000);
@@ -123,7 +119,6 @@ const AdminLocationPage: React.FC = () => {
                 await deleteLocation(locationToDelete);
                 setSuccess('Адрес успешно удалена!');
 
-                // Перезагружаем данные с текущими параметрами
                 await loadLocations(pagination.page, debouncedSearch);
 
                 setTimeout(() => setSuccess(""), 3000);

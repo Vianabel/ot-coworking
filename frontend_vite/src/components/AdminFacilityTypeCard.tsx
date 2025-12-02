@@ -144,7 +144,7 @@ const AdminFacilityTypeCard: React.FC<AdminFacilityTypeCardProps> = ({
                                 color: 'white',
                                 width: 40,
                                 height: 40,
-                                borderRadius: 2, // 👈 квадратная форма
+                                borderRadius: 2,
                                 '&:hover': {
                                     backgroundColor: 'info.main',
                                     transform: 'scale(1.1)'

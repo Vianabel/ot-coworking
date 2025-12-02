@@ -39,7 +39,6 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({
                                                  }) => {
     const handleCopyCode = () => {
         navigator.clipboard.writeText(qrData.accessCode);
-        // Можно добавить уведомление об успешном копировании
     };
 
     const handleDownloadQR = () => {

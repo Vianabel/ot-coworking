@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
     Box,
     Typography,
@@ -9,7 +9,6 @@ import {
     Select,
     MenuItem,
     Checkbox,
-    ListItemText,
     FormGroup,
     FormControlLabel,
     Accordion,
@@ -46,7 +45,6 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
     const [showClosed, setShowClosed] = useState<boolean>(false);
     const cities = Array.from(new Set(locations.map(l => l.city))).filter(Boolean);
 
-    // Группируем оборудование по категориям
     const groupedFacilities = facilityTypes.reduce((acc, facility) => {
         const categoryName = facility.FacilityCategory?.name || 'Без категории';
         if (!acc[categoryName]) {
@@ -85,11 +83,9 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
         onReset();
     };
 
-    // Обработчик выбора/снятия всех оборудований в категории
     const handleCategorySelect = (categoryName: string, selected: boolean) => {
         const categoryFacilities = groupedFacilities[categoryName];
         if (selected) {
-            // Добавляем все оборудования категории
             const newFacilities = [...selectedFacilities];
             categoryFacilities.forEach(facility => {
                 if (!newFacilities.includes(facility.id)) {
@@ -98,13 +94,11 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
             });
             setSelectedFacilities(newFacilities);
         } else {
-            // Удаляем все оборудования категории
             const categoryIds = categoryFacilities.map(f => f.id);
             setSelectedFacilities(selectedFacilities.filter(id => !categoryIds.includes(id)));
         }
     };
 
-    // Проверяем, выбрана ли вся категория
     const isCategorySelected = (categoryName: string) => {
         const categoryFacilities = groupedFacilities[categoryName];
         return categoryFacilities.every(facility =>
@@ -112,7 +106,6 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
         );
     };
 
-    // Проверяем, частично выбрана ли категория
     const isCategoryPartial = (categoryName: string) => {
         const categoryFacilities = groupedFacilities[categoryName];
         const selectedCount = categoryFacilities.filter(facility =>

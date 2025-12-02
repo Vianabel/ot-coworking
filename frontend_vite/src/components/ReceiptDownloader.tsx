@@ -16,9 +16,10 @@ const ReceiptDownloader: React.FC<ReceiptDownloaderProps> = ({ receiptData }) =>
             const canvas = await html2canvas(receiptRef.current, { scale: 2 });
             const imgData = canvas.toDataURL('image/png');
             const pdf = new jsPDF('p', 'pt', 'a4');
+
             const pdfWidth = pdf.internal.pageSize.getWidth();
-            const imgProps = pdf.getImageProperties(imgData);
-            const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
             pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
             pdf.save(`receipt_${receiptData.id}.pdf`);
         }

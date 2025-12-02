@@ -33,7 +33,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     useEffect(() => {
         const handleAuthRefreshFailed = () => {
-            console.log('🔐 Auth refresh failed event received');
             localStorage.removeItem('accessToken');
             setIsAuthenticated(false);
             setRole(null);
@@ -54,7 +53,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const accessTokenFromUrl = urlParams.get('accessToken');
 
         if (accessTokenFromUrl) {
-            console.log('🔐 Found access token in URL, saving...');
             localStorage.setItem('accessToken', accessTokenFromUrl);
 
             // Убираем токен из URL
@@ -74,7 +72,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             setIsLoading(true);
             try {
                 const token = localStorage.getItem('accessToken');
-                console.log('🔍 Initial auth check - token:', token);
 
                 if (token) {
                     try {
@@ -82,24 +79,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                         const currentTime = Date.now() / 1000;
 
                         if (payload.exp && payload.exp < currentTime) {
-                            console.log('⏰ Token expired, attempting refresh...');
                             await attemptRefresh();
                         } else {
-                            console.log('✅ Token valid');
                             setIsAuthenticated(true);
                             setRole(payload.role || null);
                             setRoleId(payload.id || null);
                         }
                     } catch (decodeError) {
-                        console.error('❌ Token decode error, attempting refresh...');
                         await attemptRefresh();
                     }
                 } else {
-                    console.log('❌ No token, attempting refresh...');
                     await attemptRefresh();
                 }
             } catch (err) {
-                console.error('Auth check failed', err);
             } finally {
                 setIsLoading(false);
             }
@@ -107,12 +99,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         const attemptRefresh = async () => {
             try {
-                console.log('🔄 Attempting token refresh...');
                 const response = await authAPI.refresh();
                 const newAccessToken = response.data.accessToken;
 
                 if (newAccessToken) {
-                    console.log('✅ Refresh successful');
                     localStorage.setItem('accessToken', newAccessToken);
                     const payload = jwtDecode<DecodedToken>(newAccessToken);
                     setIsAuthenticated(true);
@@ -120,7 +110,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     setRoleId(payload.id || null);
                 }
             } catch (error) {
-                console.log('❌ Refresh failed - user not authenticated');
                 setIsAuthenticated(false);
                 setRole(null);
                 setRoleId(null);

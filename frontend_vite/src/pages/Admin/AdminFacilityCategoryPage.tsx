@@ -76,12 +76,10 @@ const AdminFacilityCategoryPage: React.FC = () => {
 
         if (facilityCategoryData) {
             if (isEdit) {
-                // ОБНОВЛЯЕМ существующую категорию
                 setFacilityCategories(prev =>
                     prev.map(fc => fc.id === facilityCategoryData.id ? facilityCategoryData : fc)
                 );
             } else {
-                // ДОБАВЛЯЕМ новую категорию в начало списка
                 setFacilityCategories(prev => [facilityCategoryData, ...prev]);
             }
         }
@@ -96,7 +94,6 @@ const AdminFacilityCategoryPage: React.FC = () => {
                 await deleteFacilityCategory(facilityCategoryToDelete);
                 setSuccess('Категория оборудования успешно удалена!');
 
-                // УДАЛЯЕМ КАТЕГОРИЮ ИЗ СОСТОЯНИЯ БЕЗ ПЕРЕЗАГРУЗКИ
                 setFacilityCategories(prevCategories =>
                     prevCategories.filter(fc => fc.id !== facilityCategoryToDelete)
                 );

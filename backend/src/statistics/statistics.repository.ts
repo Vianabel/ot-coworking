@@ -1181,20 +1181,6 @@ export class StatisticsRepository {
           ? (data.totalBookedMinutes / totalAvailableMinutes) * 100
           : 0;
 
-      console.log(`Коворкинг ${data.coworkingId} "${data.coworkingName}":`, {
-        openingTime: data.openingTime,
-        closingTime: data.closingTime,
-        openingHours,
-        openingMinutes,
-        closingHours,
-        closingMinutes,
-        dailyOperatingMinutes,
-        days,
-        totalBookedMinutes: data.totalBookedMinutes,
-        totalAvailableMinutes,
-        occupancyRate: Math.min(occupancyRate, 100),
-      });
-
       return {
         ...data,
         dailyOperatingMinutes,
@@ -1855,7 +1841,6 @@ export class StatisticsRepository {
         rentalCreatedAt: rental.createdAt,
         rentalStatus: rental.status,
 
-        // Данные платежа
         paymentId: payment?.id || '',
         paymentExternalId: payment?.paymentId || '',
         paymentStatus: payment?.paymentStatus || '',

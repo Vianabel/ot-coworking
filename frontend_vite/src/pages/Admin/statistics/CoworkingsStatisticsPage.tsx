@@ -1,5 +1,3 @@
-"use client"
-
 import { Link } from "react-router-dom";
 import type React from "react"
 import { useState, useEffect } from "react"
@@ -47,7 +45,6 @@ import {CoworkingRatingDto, CoworkingStatsDto, PeriodDto, TimeOccupancyDto} from
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 
-// нужно связать pdfMake с виртуальными шрифтами
 (pdfMake as any).vfs = (pdfFonts as any).vfs;
 
 interface TabPanelProps {
@@ -70,7 +67,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
     const [exportLoading, setExportLoading] = useState(false)
     const [tabValue, setTabValue] = useState(0)
 
-    // Состояния для данных
     const [byBookings, setByBookings] = useState<any[]>([])
     const [byRevenue, setByRevenue] = useState<any[]>([])
     const [byRating, setByRating] = useState<any[]>([])
@@ -87,11 +83,9 @@ const CoworkingsStatisticsPage: React.FC = () => {
     type PeriodType = "day" | "week" | "month" | "quarter" | "year";
     const [period, setPeriod] = useState<PeriodType>("month");
 
-    // Функция загрузки данных
     const loadData = async () => {
         setLoading(true)
         try {
-            // Параметры для методов, использующих CoworkingStatsDto
             const statsParams: CoworkingStatsDto = {
                 startDate,
                 endDate,
@@ -100,7 +94,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
                 sort: "desc"
             }
 
-            // Параметры для рейтинга (CoworkingRatingDto)
             const ratingParams: CoworkingRatingDto = {
                 startDate,
                 endDate,
@@ -110,7 +103,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
                 activeOnly: true
             }
 
-            // Параметры для occupancy (TimeOccupancyDto)
             const timeOccupancyParams: TimeOccupancyDto = {
                 startDate,
                 endDate,
@@ -119,14 +111,12 @@ const CoworkingsStatisticsPage: React.FC = () => {
                 byHour: true
             }
 
-            // Summary params (PeriodDto)
             const summaryParams: PeriodDto = {
                 startDate,
                 endDate,
                 period: period as "day" | "week" | "month" | "quarter"
             }
 
-            // Параллельная загрузка всех данных с правильными параметрами
             const [
                 bookingsData,
                 revenueData,
@@ -143,7 +133,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
                 fetchCoworkingsSummary(summaryParams)
             ])
 
-            // Обновление состояний с добавлением рангов
             setByBookings(bookingsData.map((item: any, index: number) => ({ ...item, rank: index + 1 })))
             setByRevenue(revenueData.map((item: any, index: number) => ({ ...item, rank: index + 1 })))
             setByRating(ratingData.map((item: any, index: number) => ({ ...item, rank: index + 1 })))
@@ -158,7 +147,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
         }
     }
 
-    // Преобразование данных загрузки по времени
     const transformTimeOccupancyData = (data: any[]) => {
         return data.map((item, index) => ({
             ...item,
@@ -168,7 +156,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
         }))
     }
 
-    // Загрузка данных при монтировании и изменении фильтров
     useEffect(() => {
         loadData()
     }, [])
@@ -193,14 +180,12 @@ const CoworkingsStatisticsPage: React.FC = () => {
         }).format(value)
     }
 
-    // Форматирование для PDF (без символа валюты)
     const formatCurrencyForPDF = (value: number) => {
         return new Intl.NumberFormat("ru-RU", {
             maximumFractionDigits: 0,
         }).format(value) + " ₽"
     }
 
-    // Расчет общих показателей для KPI карточек
     const totalRevenue = byRevenue.reduce((sum, cw) => sum + (cw.totalRevenue || 0), 0)
     const averageRating = byRating.length > 0
         ? byRating.reduce((sum, cw) => sum + (cw.avgRating || 0), 0) / byRating.length
@@ -208,7 +193,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
     const totalFavorites = byFavorites.reduce((sum, cw) => sum + (cw.favoritesCount || cw.userFavorite || 0), 0)
     const totalCoworkings = summary?.overallStats?.totalCoworkings || byBookings.length
 
-    // Функция для экспорта в PDF
     const exportToPDF = async () => {
         setExportLoading(true)
         try {
@@ -216,21 +200,18 @@ const CoworkingsStatisticsPage: React.FC = () => {
                 pageSize: 'A4',
                 pageMargins: [40, 60, 40, 60],
                 content: [
-                    // Заголовок
                     {
                         text: 'Статистика коворкингов',
                         style: 'header',
                         alignment: 'center',
                         margin: [0, 0, 0, 10]
                     },
-                    // Период отчета
                     {
                         text: `Период: ${new Date(startDate).toLocaleDateString('ru-RU')} - ${new Date(endDate).toLocaleDateString('ru-RU')}`,
                         style: 'subheader',
                         alignment: 'center',
                         margin: [0, 0, 0, 20]
                     },
-                    // Ключевые показатели
                     {
                         text: 'Ключевые показатели',
                         style: 'sectionHeader',
@@ -270,7 +251,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
                         },
                         margin: [0, 0, 0, 20]
                     },
-                    // Топ по арендам
                     ...(byBookings.length > 0 ? [
                         {
                             text: 'Топ коворкингов по арендам',
@@ -310,7 +290,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Топ по выручке
                     ...(byRevenue.length > 0 ? [
                         {
                             text: 'Топ коворкингов по выручке',
@@ -348,7 +327,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Топ по рейтингу
                     ...(byRating.length > 0 ? [
                         {
                             text: 'Топ коворкингов по рейтингу',
@@ -386,7 +364,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Загрузка по часам
                     ...(timeOccupancy.length > 0 ? [
                         {
                             text: 'Загрузка по часам',
@@ -445,7 +422,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
                 }
             };
 
-            // Создаем и скачиваем PDF
             pdfMake.createPdf(documentDefinition as any).download(`coworkings-report-${new Date().toISOString().split('T')[0]}.pdf`);
 
         } catch (error) {
@@ -455,18 +431,14 @@ const CoworkingsStatisticsPage: React.FC = () => {
         }
     }
 
-    // Функция для экспорта в CSV
     const exportToCSV = () => {
         setExportLoading(true)
         try {
-            // Создаем CSV содержимое
             let csvContent = "data:text/csv;charset=utf-8,\uFEFF"
 
-            // Заголовок
             csvContent += "Статистика коворкингов\r\n"
             csvContent += `Период: ${startDate} - ${endDate}\r\n\r\n`
 
-            // Ключевые показатели
             csvContent += "Ключевые показатели\r\n"
             csvContent += "Показатель;Значение\r\n"
             csvContent += `Всего коворкингов;${totalCoworkings}\r\n`
@@ -474,7 +446,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
             csvContent += `Средний рейтинг;${averageRating.toFixed(1)}\r\n`
             csvContent += `В избранном (всего);${totalFavorites}\r\n\r\n`
 
-            // Топ по арендам
             csvContent += "Топ коворкингов по арендам\r\n"
             csvContent += "Место;Название;Город;Категория;Аренды;Выручка;Рейтинг\r\n"
             byBookings.forEach((cw, index) => {
@@ -482,7 +453,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Топ по выручке
             csvContent += "Топ коворкингов по выручке\r\n"
             csvContent += "Место;Название;Город;Выручка;Аренды;Рейтинг\r\n"
             byRevenue.forEach((cw, index) => {
@@ -490,7 +460,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Топ по рейтингу
             csvContent += "Топ коворкингов по рейтингу\r\n"
             csvContent += "Место;Название;Город;Рейтинг;Отзывов;Аренды\r\n"
             byRating.forEach((cw, index) => {
@@ -498,14 +467,12 @@ const CoworkingsStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Загрузка по часам
             csvContent += "Загрузка по часам\r\n"
             csvContent += "Время;Загрузка (%)\r\n"
             timeOccupancy.forEach(item => {
                 csvContent += `${item.hourLabel || "—"};${item.percentage?.toFixed(1) || 0}\r\n`
             })
 
-            // Создаем ссылку для скачивания
             const encodedUri = encodeURI(csvContent)
             const link = document.createElement("a")
             link.setAttribute("href", encodedUri)
@@ -566,7 +533,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
         },
     ]
 
-    // Данные для scatter chart (корреляция аренд и выручки)
     const scatterData = byBookings.map((cw) => ({
         name: cw.name,
         bookings: cw.totalBookings,
@@ -574,7 +540,6 @@ const CoworkingsStatisticsPage: React.FC = () => {
         rating: cw.avgRating || 3,
     }))
 
-    // Данные для radar chart (сравнение топ-5 коворкингов)
     const radarData = byBookings.slice(0, 5).map((cw) => {
         const maxBookings = Math.max(...byBookings.map((c) => c.totalBookings))
         const maxRevenue = Math.max(...byRevenue.map((c) => c.totalRevenue))
@@ -584,7 +549,7 @@ const CoworkingsStatisticsPage: React.FC = () => {
             name: cw.name.substring(0, 15),
             bookings: (cw.totalBookings / maxBookings) * 100,
             revenue: (cw.totalRevenue / maxRevenue) * 100,
-            rating: (cw.avgRating || 0) * 20, // Приводим к шкале 0-100
+            rating: (cw.avgRating || 0) * 20,
             favorites: ((cw.userFavorite || cw.favoritesCount || 0) / maxFavorites) * 100,
         }
     })

@@ -20,7 +20,6 @@ export const submitPassword = async (password: string): Promise<boolean> => {
         const response = await api.post('/auth/submit-password', { password });
         return response.data.isValid;
     } catch (error) {
-        console.error('Ошибка проверки пароля', error);
         return false;
     }
 };

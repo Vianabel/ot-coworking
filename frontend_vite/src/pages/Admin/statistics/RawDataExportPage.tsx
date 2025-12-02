@@ -1,5 +1,3 @@
-"use client"
-
 import { Link } from "react-router-dom";
 import type React from "react"
 import { useState } from "react"
@@ -43,7 +41,6 @@ const RawDataExportPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null)
     const [success, setSuccess] = useState<string | null>(null)
 
-    // Фильтры дат
     const [startDate, setStartDate] = useState(() => {
         const d = new Date()
         d.setMonth(d.getMonth() - 1)
@@ -51,22 +48,15 @@ const RawDataExportPage: React.FC = () => {
     })
     const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0])
 
-    // Функция для применения фильтров
     const handleApplyFilter = () => {
-        // В данном случае просто проверяем валидность дат
         if (new Date(startDate) > new Date(endDate)) {
             setError("Дата начала не может быть позже даты окончания")
             return
         }
-
         setError(null)
         setSuccess("Фильтры применены успешно")
-
-        // Можно добавить дополнительную логику, если нужно
-        console.log("Фильтры применены:", { startDate, endDate })
     }
 
-    // Функция для сброса фильтров
     const handleResetFilter = () => {
         const d = new Date()
         d.setMonth(d.getMonth() - 1)
@@ -86,7 +76,6 @@ const RawDataExportPage: React.FC = () => {
         setSuccess(null)
 
         try {
-            // Проверяем валидность дат перед экспортом
             if (new Date(startDate) > new Date(endDate)) {
                 throw new Error("Дата начала не может быть позже даты окончания")
             }
@@ -103,7 +92,6 @@ const RawDataExportPage: React.FC = () => {
             let blob: Blob;
             let filename: string;
 
-            // Выбираем нужную функцию экспорта
             if (exportType === 'rentals') {
                 blob = await exportRentalsData(params);
                 filename = `rentals-data-${new Date().toISOString().split('T')[0]}.csv`;
@@ -115,12 +103,10 @@ const RawDataExportPage: React.FC = () => {
                 filename = `all-data-${new Date().toISOString().split('T')[0]}.csv`;
             }
 
-            // Проверяем, что blob не пустой
             if (!blob || blob.size === 0) {
                 throw new Error("Нет данных для экспорта в выбранном периоде")
             }
 
-            // Создаем ссылку для скачивания
             const url = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;

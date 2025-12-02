@@ -116,7 +116,6 @@ const CoworkingPictureModal: React.FC<CoworkingPictureModalProps> = ({
             return;
         }
 
-        // Проверка размера файла (2 МБ)
         if (file.size > 2 * 1024 * 1024) {
             setError('Размер файла не должен превышать 2 МБ');
             return;
@@ -125,7 +124,6 @@ const CoworkingPictureModal: React.FC<CoworkingPictureModalProps> = ({
         setFile(file);
         setError('');
 
-        // Создаем preview из нового файла
         const reader = new FileReader();
         reader.onload = () => {
             setPreview(reader.result as string);

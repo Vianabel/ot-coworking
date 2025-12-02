@@ -1,5 +1,3 @@
-"use client"
-
 import { Link } from "react-router-dom";
 import type React from "react"
 import { useEffect, useState, useCallback } from "react"
@@ -47,13 +45,11 @@ import {CoworkingStatsDto, PeriodDto} from "types/statistics"
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 
-// нужно связать pdfMake с виртуальными шрифтами
 (pdfMake as any).vfs = (pdfFonts as any).vfs;
 
 
 const COLORS = ["#4caf50", "#2196f3", "#ff9800", "#f44336", "#9c27b0"]
 
-// Константы для преобразования данных
 const DAY_NAMES: { [key: number]: string } = {
     0: "Воскресенье",
     1: "Понедельник",
@@ -65,20 +61,17 @@ const DAY_NAMES: { [key: number]: string } = {
 }
 
 const STATUS_LABELS: { [key: string]: string } = {
-    // Основные статусы аренд
     "pending": "Ожидает подтверждения",
     "confirmed": "Подтверждено",
     "completed": "Завершено",
     "cancelled": "Отменено",
     "rejected": "Отклонено",
 
-    // Статусы платежей
     "pending_payment": "Ожидает оплаты",
     "paid": "Оплачено",
     "refunded": "Возврат",
     "failed": "Ошибка оплаты",
 
-    // Другие возможные статусы
     "active": "Активно",
     "expired": "Истекло",
     "no_show": "Неявка"
@@ -88,7 +81,6 @@ const FinanceStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(true)
     const [exportLoading, setExportLoading] = useState(false)
 
-    // Фильтры
     const [startDate, setStartDate] = useState(() => {
         const d = new Date()
         d.setMonth(d.getMonth() - 3)
@@ -100,7 +92,6 @@ const FinanceStatisticsPage: React.FC = () => {
 
     const [period, setPeriod] = useState<PeriodType>("month");
 
-    // Состояния для данных
     const [revenue, setRevenue] = useState<any>(null)
     const [revenueTrend, setRevenueTrend] = useState<any[]>([])
     const [averageTicket, setAverageTicket] = useState<any>(null)
@@ -116,7 +107,6 @@ const FinanceStatisticsPage: React.FC = () => {
         try {
             const params: PeriodDto = { startDate, endDate, period };
 
-            // Параллельная загрузка всех данных
             const [
                 revenueData,
                 trendData,
@@ -139,7 +129,6 @@ const FinanceStatisticsPage: React.FC = () => {
                 fetchFinancialSummary(params)
             ]);
 
-            // Обновление состояний с преобразованием данных
             setRevenue(revenueData)
             setRevenueTrend(transformRevenueTrendData(trendData))
             setAverageTicket(ticketData)
@@ -152,13 +141,11 @@ const FinanceStatisticsPage: React.FC = () => {
 
         } catch (error) {
             console.error("Error loading finance statistics:", error)
-            // Можно добавить уведомление об ошибке
         } finally {
             setLoading(false)
         }
     }, [startDate, endDate, period])
 
-    // Преобразование данных тренда выручки
     const transformRevenueTrendData = (data: any[]) => {
         return data.map((item: any) => ({
             period: formatPeriod(item.period),
@@ -167,13 +154,10 @@ const FinanceStatisticsPage: React.FC = () => {
         }))
     }
 
-    // Форматирование периода для отображения
     const formatPeriod = (period: string) => {
         if (period.includes('-W')) {
-            // Формат недели: 2024-W12 -> W12
             return `W${period.split('-W')[1]}`
         } else if (period.includes('-')) {
-            // Формат месяца: 2024-03 -> Мар
             const [year, month] = period.split('-')
             const monthNames = ["Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек"]
             return monthNames[parseInt(month) - 1] || month
@@ -181,7 +165,6 @@ const FinanceStatisticsPage: React.FC = () => {
         return period
     }
 
-    // Преобразование данных прибыльных дней
     const transformProfitableDaysData = (data: any[]) => {
         return data.map((item: any) => ({
             ...item,
@@ -189,7 +172,6 @@ const FinanceStatisticsPage: React.FC = () => {
         }))
     }
 
-    // Преобразование данных топ коворкингов
     const transformTopCoworkingsData = (data: any[]) => {
         return data.map((item: any) => ({
             id: item.id,
@@ -201,7 +183,6 @@ const FinanceStatisticsPage: React.FC = () => {
         }))
     }
 
-    // Преобразование данных статусов аренд
     const transformBookingStatusData = (data: any[]) => {
         return data.map((item: any) => ({
             ...item,
@@ -209,7 +190,6 @@ const FinanceStatisticsPage: React.FC = () => {
         }))
     }
 
-    // Преобразование данных месячной выручки
     const transformMonthlyRevenueData = (data: any[]) => {
         return data.map((item: any) => ({
             period: formatPeriod(item.month || item.period),
@@ -241,19 +221,16 @@ const FinanceStatisticsPage: React.FC = () => {
         }).format(value)
     }
 
-    // Форматирование для PDF (без символа валюты)
     const formatCurrencyForPDF = (value: number) => {
         return new Intl.NumberFormat("ru-RU", {
             maximumFractionDigits: 0,
         }).format(value) + " ₽"
     }
 
-    // Расчет общего количества коворкингов с выручкой
     const getTotalCoworkingsWithRevenue = () => {
         return topCoworkings.filter(cw => cw.totalRevenue > 0).length
     }
 
-    // Функция для экспорта в PDF с использованием pdfmake
     const exportToPDF = async () => {
         setExportLoading(true)
         try {
@@ -261,21 +238,18 @@ const FinanceStatisticsPage: React.FC = () => {
                 pageSize: 'A4',
                 pageMargins: [40, 60, 40, 60],
                 content: [
-                    // Заголовок
                     {
                         text: 'Финансовая статистика',
                         style: 'header',
                         alignment: 'center',
                         margin: [0, 0, 0, 10]
                     },
-                    // Период отчета
                     {
                         text: `Период: ${new Date(startDate).toLocaleDateString('ru-RU')} - ${new Date(endDate).toLocaleDateString('ru-RU')}`,
                         style: 'subheader',
                         alignment: 'center',
                         margin: [0, 0, 0, 20]
                     },
-                    // Ключевые показатели
                     {
                         text: 'Ключевые показатели',
                         style: 'sectionHeader',
@@ -315,7 +289,6 @@ const FinanceStatisticsPage: React.FC = () => {
                         },
                         margin: [0, 0, 0, 20]
                     },
-                    // Динамика выручки
                     ...(revenueTrend.length > 0 ? [
                         {
                             text: 'Динамика выручки',
@@ -347,7 +320,6 @@ const FinanceStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Топ коворкингов
                     ...(topCoworkings.length > 0 ? [
                         {
                             text: 'Топ коворкингов по выручке',
@@ -383,7 +355,6 @@ const FinanceStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Выручка по дням недели
                     ...(profitableDays.length > 0 ? [
                         {
                             text: 'Выручка по дням недели',
@@ -442,7 +413,6 @@ const FinanceStatisticsPage: React.FC = () => {
                 }
             };
 
-            // Создаем и скачиваем PDF
             pdfMake.createPdf(documentDefinition as any).download(`finance-report-${new Date().toISOString().split('T')[0]}.pdf`);
 
         } catch (error) {
@@ -452,18 +422,14 @@ const FinanceStatisticsPage: React.FC = () => {
         }
     }
 
-    // Функция для экспорта в CSV (остается без изменений)
     const exportToCSV = () => {
         setExportLoading(true)
         try {
-            // Создаем CSV содержимое
             let csvContent = "data:text/csv;charset=utf-8,\uFEFF"
 
-            // Заголовок
             csvContent += "Финансовая статистика\r\n"
             csvContent += `Период: ${startDate} - ${endDate}\r\n\r\n`
 
-            // Ключевые показатели
             csvContent += "Ключевые показатели\r\n"
             csvContent += "Показатель;Значение\r\n"
             csvContent += `Общая выручка;${revenue?.totalRevenue || 0}\r\n`
@@ -471,7 +437,6 @@ const FinanceStatisticsPage: React.FC = () => {
             csvContent += `Конверсия;${(conversion?.conversionRate || 0).toFixed(1)}%\r\n`
             csvContent += `Коворкингов с выручкой;${getTotalCoworkingsWithRevenue()}\r\n\r\n`
 
-            // Динамика выручки
             csvContent += "Динамика выручки\r\n"
             csvContent += "Период;Выручка;Количество аренд\r\n"
             revenueTrend.forEach(item => {
@@ -479,7 +444,6 @@ const FinanceStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Топ коворкингов
             csvContent += "Топ коворкингов по выручке\r\n"
             csvContent += "Место;Название;Город;Выручка;Количество аренд\r\n"
             topCoworkings.forEach((item, index) => {
@@ -487,7 +451,6 @@ const FinanceStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Выручка по дням недели
             csvContent += "Выручка по дням недели\r\n"
             csvContent += "День;Выручка\r\n"
             profitableDays.forEach(item => {
@@ -495,14 +458,12 @@ const FinanceStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Статусы аренд
             csvContent += "Статусы аренд\r\n"
             csvContent += "Статус;Количество;Процент\r\n"
             bookingStatus.forEach(item => {
                 csvContent += `${item.statusName};${item.count};${item.percentage || 0}\r\n`
             })
 
-            // Создаем ссылку для скачивания
             const encodedUri = encodeURI(csvContent)
             const link = document.createElement("a")
             link.setAttribute("href", encodedUri)

@@ -12,11 +12,8 @@ import {
     DialogActions,
     Fade,
     Zoom,
-    Chip,
     Paper,
     CircularProgress,
-    IconButton,
-    Divider
 } from '@mui/material';
 import { getProfile, editProfile } from '../../api/profile';
 import { submitPassword } from '../../api/profile';

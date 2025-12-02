@@ -47,16 +47,11 @@ export const LoginPage = () => {
             const decoded = jwtDecode<DecodedToken>(token);
             const userRole = decoded.role?.toLowerCase();
 
-            // Проверяем, был ли пользователь перенаправлен с защищенной страницы
             const from = location.state?.from?.pathname;
 
             if (from) {
-                // Если был перенаправлен - возвращаем на ту же страницу
-                console.log('✅ Login successful, redirecting back to:', from);
                 navigate(from, { replace: true });
             } else {
-                // Если зашел напрямую на логин - редиректим по роли
-                console.log('✅ Login successful, redirecting by role:', userRole);
                 if (userRole === 'administrator') {
                     navigate('/admin/dashboard');
                 } else {

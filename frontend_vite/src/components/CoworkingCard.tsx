@@ -1,4 +1,3 @@
-// CoworkingCard.tsx
 import React, { useState } from 'react';
 import {
     Card,
@@ -8,17 +7,14 @@ import {
     Typography,
     Box,
     Fade,
-    Chip,
-    Rating, CircularProgress
+    CircularProgress
 } from '@mui/material';
 import { Coworking } from '../types/coworking';
 import { useNavigate } from 'react-router-dom';
-import { Category } from "../types/category";
 import { CompareButton } from "./CompareButton";
 import FavoriteHeart from "../components/FavoriteHeart";
 import {
     AccessTime,
-    LocationOn,
     Star
 } from '@mui/icons-material';
 
@@ -29,7 +25,6 @@ interface CoworkingCardProps {
 }
 
 const CoworkingCard: React.FC<CoworkingCardProps> = ({ coworking, isFavorite, onFavoriteChange }) => {
-    const [category, setCategory] = useState<Category | null>(null);
     const [imageLoaded, setImageLoaded] = useState(false);
     const navigate = useNavigate();
 

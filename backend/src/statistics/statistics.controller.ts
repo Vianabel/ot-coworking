@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Controller,
   Get,
   Param,
@@ -383,20 +382,15 @@ export class StatisticsController {
     description: 'Некорректные параметры запроса',
   })
   async exportRawData(@Query() dto: RawDataExportDto, @Res() res: Response) {
-    try {
-      const csvData = await this.statisticsService.exportRawData(dto);
+    const csvData = await this.statisticsService.exportRawData(dto);
 
-      // Устанавливаем заголовки для скачивания файла
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader(
-        'Content-Disposition',
-        `attachment; filename="raw-data-${new Date().toISOString().split('T')[0]}.csv"`,
-      );
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="raw-data-${new Date().toISOString().split('T')[0]}.csv"`,
+    );
 
-      res.send(csvData);
-    } catch (error) {
-      throw new BadRequestException('Ошибка при экспорте данных');
-    }
+    res.send(csvData);
   }
 
   @Get('export/rentals')

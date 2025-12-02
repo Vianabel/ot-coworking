@@ -1,5 +1,3 @@
-"use client"
-
 import { Link } from "react-router-dom";
 import type React from "react"
 import { useState, useEffect } from "react"
@@ -44,7 +42,6 @@ import {FeedbackStatsDto, TextAnalyticsDto} from "types/statistics"
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 
-// нужно связать pdfMake с виртуальными шрифтами
 (pdfMake as any).vfs = (pdfFonts as any).vfs;
 
 const RATING_COLORS = ["#f44336", "#ff9800", "#ffeb3b", "#8bc34a", "#4caf50"]
@@ -53,7 +50,6 @@ const FeedbackStatisticsPage: React.FC = () => {
     const [loading, setLoading] = useState(false)
     const [exportLoading, setExportLoading] = useState(false)
 
-    // Состояния для данных
     const [averageRating, setAverageRating] = useState<any>(null)
     const [ratingTrend, setRatingTrend] = useState<any[]>([])
     const [distribution, setDistribution] = useState<any[]>([])
@@ -69,7 +65,6 @@ const FeedbackStatisticsPage: React.FC = () => {
     const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0])
     const [period, setPeriod] = useState("month")
 
-    // Функция загрузки данных
     const loadData = async () => {
         setLoading(true)
         try {
@@ -86,7 +81,6 @@ const FeedbackStatisticsPage: React.FC = () => {
                 excludeStopWords: true
             }
 
-            // Параллельная загрузка всех данных
             const [
                 averageRatingData,
                 ratingTrendData,
@@ -103,7 +97,6 @@ const FeedbackStatisticsPage: React.FC = () => {
                 fetchFeedbackSummary(params)
             ])
 
-            // Обновление состояний
             setAverageRating(averageRatingData)
             setRatingTrend(transformRatingTrendData(ratingTrendData))
             setDistribution(transformDistributionData(distributionData))
@@ -113,13 +106,11 @@ const FeedbackStatisticsPage: React.FC = () => {
 
         } catch (error) {
             console.error("Ошибка загрузки данных:", error)
-            // Можно добавить уведомление об ошибке
         } finally {
             setLoading(false)
         }
     }
 
-    // Преобразование данных тренда рейтинга
     const transformRatingTrendData = (data: any[]) => {
         return data.map((item: any) => ({
             period: formatPeriod(item.period),
@@ -128,13 +119,10 @@ const FeedbackStatisticsPage: React.FC = () => {
         }))
     }
 
-    // Форматирование периода для отображения
     const formatPeriod = (period: string) => {
         if (period.includes('-W')) {
-            // Формат недели: 2024-W12 -> W12
             return `W${period.split('-W')[1]}`
         } else if (period.includes('-')) {
-            // Формат месяца: 2024-03 -> Мар
             const [year, month] = period.split('-')
             const monthNames = ["Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек"]
             return monthNames[parseInt(month) - 1] || month
@@ -142,7 +130,6 @@ const FeedbackStatisticsPage: React.FC = () => {
         return period
     }
 
-    // Преобразование данных распределения оценок
     const transformDistributionData = (data: any[]) => {
         return data.map((item: any) => ({
             rating: item.rating,
@@ -152,7 +139,6 @@ const FeedbackStatisticsPage: React.FC = () => {
         }))
     }
 
-    // Загрузка данных при монтировании
     useEffect(() => {
         loadData()
     }, [])
@@ -169,7 +155,6 @@ const FeedbackStatisticsPage: React.FC = () => {
         setPeriod("month")
     }
 
-    // Расчет данных для тональности отзывов
     const getSentimentData = () => {
         if (!textAnalytics?.ratingAnalysis) {
             return [
@@ -216,7 +201,6 @@ const FeedbackStatisticsPage: React.FC = () => {
 
     const sentimentData = getSentimentData()
 
-    // Функция для экспорта в PDF
     const exportToPDF = async () => {
         setExportLoading(true)
         try {
@@ -224,21 +208,18 @@ const FeedbackStatisticsPage: React.FC = () => {
                 pageSize: 'A4',
                 pageMargins: [40, 60, 40, 60],
                 content: [
-                    // Заголовок
                     {
                         text: 'Статистика отзывов',
                         style: 'header',
                         alignment: 'center',
                         margin: [0, 0, 0, 10]
                     },
-                    // Период отчета
                     {
                         text: `Период: ${new Date(startDate).toLocaleDateString('ru-RU')} - ${new Date(endDate).toLocaleDateString('ru-RU')}`,
                         style: 'subheader',
                         alignment: 'center',
                         margin: [0, 0, 0, 20]
                     },
-                    // Ключевые показатели
                     {
                         text: 'Ключевые показатели',
                         style: 'sectionHeader',
@@ -278,7 +259,6 @@ const FeedbackStatisticsPage: React.FC = () => {
                         },
                         margin: [0, 0, 0, 20]
                     },
-                    // Динамика рейтинга
                     ...(ratingTrend.length > 0 ? [
                         {
                             text: 'Динамика рейтинга',
@@ -310,7 +290,6 @@ const FeedbackStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Распределение оценок
                     ...(distribution.length > 0 ? [
                         {
                             text: 'Распределение оценок',
@@ -342,7 +321,6 @@ const FeedbackStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Топ коворкингов
                     ...(reviewsByCoworking.length > 0 ? [
                         {
                             text: 'Топ коворкингов по отзывам',
@@ -376,7 +354,6 @@ const FeedbackStatisticsPage: React.FC = () => {
                             margin: [0, 0, 0, 20]
                         }
                     ] : []),
-                    // Частые слова
                     ...(textAnalytics?.topWords?.length > 0 ? [
                         {
                             text: 'Частые слова в отзывах',
@@ -417,7 +394,6 @@ const FeedbackStatisticsPage: React.FC = () => {
                 }
             };
 
-            // Создаем и скачиваем PDF
             pdfMake.createPdf(documentDefinition as any).download(`feedback-report-${new Date().toISOString().split('T')[0]}.pdf`);
 
         } catch (error) {
@@ -427,18 +403,14 @@ const FeedbackStatisticsPage: React.FC = () => {
         }
     }
 
-    // Функция для экспорта в CSV
     const exportToCSV = () => {
         setExportLoading(true)
         try {
-            // Создаем CSV содержимое
             let csvContent = "data:text/csv;charset=utf-8,\uFEFF"
 
-            // Заголовок
             csvContent += "Статистика отзывов\r\n"
             csvContent += `Период: ${startDate} - ${endDate}\r\n\r\n`
 
-            // Ключевые показатели
             csvContent += "Ключевые показатели\r\n"
             csvContent += "Показатель;Значение\r\n"
             csvContent += `Средний рейтинг;${averageRating?.averageRating?.toFixed(2) || '0.00'}\r\n`
@@ -446,7 +418,6 @@ const FeedbackStatisticsPage: React.FC = () => {
             csvContent += `Позитивных отзывов;${sentimentData[0]?.value || 0}%\r\n`
             csvContent += `Уникальных слов;${textAnalytics?.uniqueWords || 0}\r\n\r\n`
 
-            // Динамика рейтинга
             csvContent += "Динамика рейтинга\r\n"
             csvContent += "Период;Средний рейтинг;Количество отзывов\r\n"
             ratingTrend.forEach(item => {
@@ -454,7 +425,6 @@ const FeedbackStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Распределение оценок
             csvContent += "Распределение оценок\r\n"
             csvContent += "Оценка;Количество;Процент\r\n"
             distribution.forEach(item => {
@@ -462,7 +432,6 @@ const FeedbackStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Топ коворкингов
             csvContent += "Топ коворкингов по отзывам\r\n"
             csvContent += "Место;Название;Количество отзывов;Рейтинг\r\n"
             reviewsByCoworking.forEach((item, index) => {
@@ -470,14 +439,12 @@ const FeedbackStatisticsPage: React.FC = () => {
             })
             csvContent += "\r\n"
 
-            // Частые слова
             csvContent += "Частые слова в отзывах\r\n"
             csvContent += "Слово;Количество\r\n"
             textAnalytics?.topWords?.forEach((word: any) => {
                 csvContent += `${word.word};${word.count}\r\n`
             })
 
-            // Создаем ссылку для скачивания
             const encodedUri = encodeURI(csvContent)
             const link = document.createElement("a")
             link.setAttribute("href", encodedUri)

@@ -59,12 +59,10 @@ const ClientPaymentsPage: React.FC = () => {
     };
 
     const handleCancelSuccess = (paymentId: string) => {
-        console.log('Платёж отменён, обновляем список:', paymentId);
         loadPayments();
     };
 
     const handleReceiptSuccess = (receiptData: any) => {
-        console.log('Получен чек:', receiptData);
         setSelectedReceipt(receiptData);
     };
 
@@ -99,44 +97,58 @@ const ClientPaymentsPage: React.FC = () => {
                         Назад к коворкингам
                     </Button>
 
-                    <Grid container justifyContent="center">
-                        <Grid item xs={12} md={6} lg={6}>
-                            <Box>
-                                <Typography
-                                    variant="h3"
-                                    fontWeight={700}
-                                    sx={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 2,
-                                        color: 'primary.main'
-                                    }}
-                                >
-                                    <History sx={{ fontSize: 40 }} />
-                                    История аренд
-                                </Typography>
-                                <Box sx={{
+                    <div style={{ width: '100%', maxWidth: '600px', margin: '0 auto' }}>
+                        <div>
+                            <div
+                                style={{
                                     display: 'flex',
                                     alignItems: 'center',
-                                    gap: 2,
-                                    mt: 1,
-                                    flexWrap: 'wrap'
-                                }}>
-                                    <Typography variant="h6" color="text.secondary">
-                                        Просмотр ваших аренд
-                                    </Typography>
-                                    <Fade in={!loading} timeout={1200}>
-                                        <Chip
-                                            label={`Всего аренд: ${payments.length}`}
-                                            variant="outlined"
-                                            color="primary"
-                                            sx={{ px: 2, py: 1, fontSize: '0.9rem' }}
-                                        />
-                                    </Fade>
-                                </Box>
-                            </Box>
-                        </Grid>
-                    </Grid>
+                                    gap: '16px',
+                                    color: '#1976d2',
+                                    fontWeight: 700,
+                                    fontSize: '2.5rem',
+                                }}
+                            >
+                                <History style={{ fontSize: 40 }} />
+                                История аренд
+                            </div>
+
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '16px',
+                                    marginTop: '8px',
+                                    flexWrap: 'wrap',
+                                }}
+                            >
+                                <div
+                                    style={{
+                                        fontSize: '1.25rem',
+                                        color: '#6c757d',
+                                    }}
+                                >
+                                    Просмотр ваших аренд
+                                </div>
+
+                                {!loading && (
+                                    <div
+                                        style={{
+                                            border: '1px solid #1976d2',
+                                            borderRadius: '16px',
+                                            padding: '4px 16px',
+                                            fontSize: '0.9rem',
+                                            color: '#1976d2',
+                                            transition: 'opacity 1.2s ease',
+                                            opacity: 1,
+                                        }}
+                                    >
+                                        Всего аренд: {payments.length}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
                 </Box>
             </Fade>
 
@@ -185,24 +197,28 @@ const ClientPaymentsPage: React.FC = () => {
                         </Fade>
                     ) : (
                         <>
-                            <Grid container spacing={3} justifyContent="center">
+                            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0px' }}>
                                 {currentPayments.map((payment, index) => (
-                                    <Grid item xs={12} md={6} lg={6} key={payment.paymentId}>
-                                        <Zoom
-                                            in={true}
-                                            style={{ transitionDelay: `${index * 100}ms` }}
-                                        >
-                                            <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-                                                <PaymentCard
-                                                    payment={payment}
-                                                    onCancelSuccess={handleCancelSuccess}
-                                                    onReceiptSuccess={handleReceiptSuccess}
-                                                />
-                                            </Box>
-                                        </Zoom>
-                                    </Grid>
+                                    <div
+                                        key={payment.paymentId}
+                                        style={{
+                                            flex: '0 0 calc(45% - 24px)',
+                                            boxSizing: 'border-box',
+                                            transition: `transform 0.3s ease ${index * 100}ms`,
+                                            transform: 'scale(1)',
+                                        }}
+                                    >
+                                        <div style={{ display: 'flex', justifyContent: 'center' }}>
+                                            <PaymentCard
+                                                payment={payment}
+                                                onCancelSuccess={handleCancelSuccess}
+                                                onReceiptSuccess={handleReceiptSuccess}
+                                            />
+                                        </div>
+                                    </div>
                                 ))}
-                            </Grid>
+                            </div>
+
 
                             {/* Пагинация */}
                             {totalPages > 1 && (

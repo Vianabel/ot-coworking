@@ -5,7 +5,6 @@ import {
     addFacilityProperty,
     updateFacilityProperty,
     fetchPropertyById,
-    fetchPropertiesByFacilityType
 } from '../../api/facilityProperty';
 import { CreateFacilityPropertyDto, UpdateFacilityPropertyDto } from '../../types/facilityProperty';
 
@@ -15,7 +14,6 @@ const AdminFacilityPropertyForm: React.FC = () => {
     const isEdit = Boolean(id);
     const navigate = useNavigate();
 
-    // Проверяем, что facilityTypeId - валидное число
     const parsedFacilityTypeId = facilityTypeId ? Number(facilityTypeId) : NaN;
 
     const [formData, setFormData] = useState<CreateFacilityPropertyDto>({

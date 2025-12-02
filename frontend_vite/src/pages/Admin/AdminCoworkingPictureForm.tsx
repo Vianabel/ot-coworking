@@ -67,9 +67,7 @@ const AdminCoworkingPictureForm: React.FC = () => {
             const loadExistingPicture = async () => {
                 try {
                     const picture = await fetchPictureById(Number(pictureId));
-                    // Сохраняем URL существующего изображения
                     setExistingPictureUrl(picture.linkToPicture);
-                    // Для preview используем существующее изображение
                     setPreview(picture.linkToPicture);
                 } catch (err) {
                     console.error('Failed to load picture:', err);
@@ -124,7 +122,6 @@ const AdminCoworkingPictureForm: React.FC = () => {
             return;
         }
 
-        // Проверка размера файла (2 МБ)
         if (file.size > 2 * 1024 * 1024) {
             setError('Размер файла не должен превышать 2 МБ');
             return;
@@ -133,7 +130,6 @@ const AdminCoworkingPictureForm: React.FC = () => {
         setFile(file);
         setError('');
 
-        // Создаем preview из нового файла
         const reader = new FileReader();
         reader.onload = () => {
             setPreview(reader.result as string);
@@ -143,7 +139,6 @@ const AdminCoworkingPictureForm: React.FC = () => {
 
     const handleRemoveFile = () => {
         setFile(null);
-        // Если мы в режиме редактирования, возвращаем preview к существующему изображению
         if (isEdit && existingPictureUrl) {
             setPreview(existingPictureUrl);
         } else {
@@ -154,7 +149,6 @@ const AdminCoworkingPictureForm: React.FC = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // В режиме редактирования можно отправить форму без нового файла
         if (!file && !isEdit) {
             setError('Пожалуйста, выберите изображение для загрузки');
             return;
@@ -167,14 +161,10 @@ const AdminCoworkingPictureForm: React.FC = () => {
 
         try {
             if (isEdit && pictureId) {
-                // В режиме редактирования: если есть новый файл - обновляем, иначе просто обновляем данные
                 if (file) {
                     await updatePicture(Number(pictureId), file, Number(coworkingId));
                 }
-                // Если файла нет, но мы в режиме редактирования - возможно, нужно обновить только coworkingId
-                // В текущей реализации бэкенда требуется файл для обновления
             } else {
-                // Создание нового изображения - файл обязателен
                 if (file) {
                     await addPicture(file, Number(coworkingId));
                 }
@@ -272,7 +262,7 @@ const AdminCoworkingPictureForm: React.FC = () => {
                         <Button
                             type="submit"
                             variant="contained"
-                            disabled={!file && !isEdit} // В режиме редактирования можно отправить без нового файла
+                            disabled={!file && !isEdit}
                         >
                             {isEdit ? 'Обновить' : 'Добавить'}
                         </Button>

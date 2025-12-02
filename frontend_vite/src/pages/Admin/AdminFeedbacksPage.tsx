@@ -57,7 +57,6 @@ const AdminFeedbacksPage: React.FC = () => {
         feedback: null
     });
 
-    // Refs для таймеров
     const searchTimerRef = useRef<NodeJS.Timeout | null>(null);
     const userNameTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -80,7 +79,6 @@ const AdminFeedbacksPage: React.FC = () => {
         }
     }, [role]);
 
-    // Функция для обработки изменения поиска по тексту отзыва
     const handleSearchTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setSearchText(value);
@@ -94,7 +92,6 @@ const AdminFeedbacksPage: React.FC = () => {
         }, 500);
     };
 
-    // Функция для обработки изменения поиска по имени пользователя
     const handleUserNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setUserName(value);
@@ -108,7 +105,6 @@ const AdminFeedbacksPage: React.FC = () => {
         }, 500);
     };
 
-    // Очистка таймеров при размонтировании компонента
     useEffect(() => {
         return () => {
             if (searchTimerRef.current) {

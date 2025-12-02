@@ -59,25 +59,17 @@ const FavoritePage: React.FC = () => {
                 search
             );
 
-            // ДЕБАГ: выводим результат для диагностики
-            console.log('API Response:', result);
-
-            // Если структура изменилась в репозитории, используем новый формат
             let coworkings;
             if (result.data && Array.isArray(result.data)) {
-                // Проверяем структуру данных
                 if (result.data[0] && result.data[0].Coworking) {
-                    // Старая структура: { data: [{ Coworking: {...} }] }
                     coworkings = result.data.map((f: any) => f.Coworking).filter(Boolean);
                 } else {
-                    // Новая структура: { data: [Coworking, Coworking] }
                     coworkings = result.data;
                 }
             } else {
                 coworkings = [];
             }
 
-            console.log('Processed coworkings:', coworkings);
             setFavorites(coworkings);
 
             setPagination(prev => ({
@@ -89,7 +81,6 @@ const FavoritePage: React.FC = () => {
 
             setError('');
         } catch (e: any) {
-            console.error('Error loading favorites:', e);
             setError(e.message || 'Ошибка при загрузке избранных коворкингов');
             setFavorites([]);
         } finally {
@@ -283,7 +274,6 @@ const FavoritePage: React.FC = () => {
                                                 isFavorite={true}
                                                 onFavoriteChange={(isFavorite) => {
                                                     if (!isFavorite) {
-                                                        // Удаляем из списка при снятии избранного
                                                         setFavorites(prev => prev.filter(item => item.id !== cw.id));
                                                     }
                                                 }}

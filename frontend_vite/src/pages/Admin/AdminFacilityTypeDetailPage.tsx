@@ -74,18 +74,17 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
 
             try {
                 const props = await fetchPropertiesByFacilityType(facilityTypeId);
-                // ВАЖНО: Убедитесь, что props всегда массив
                 const propertiesArray = Array.isArray(props) ? props : [];
                 setProperties(propertiesArray);
             } catch (err) {
                 console.error('Failed to load properties', err);
                 setPropertiesError('Ошибка загрузки свойств.');
-                setProperties([]); // Гарантируем, что это массив
+                setProperties([]);
             }
         } catch (err) {
             console.error(err);
             setError(err instanceof Error ? err.message : 'Ошибка загрузки деталей типа оборудования.');
-            setProperties([]); // Гарантируем, что это массив даже при ошибке
+            setProperties([]);
         } finally {
             setLoading(false);
         }
@@ -97,7 +96,7 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
         } else {
             setError('Неверный ID типа оборудования');
             setLoading(false);
-            setProperties([]); // Гарантируем, что это массив
+            setProperties([]);
         }
     }, [facilityTypeId]);
 
@@ -127,12 +126,10 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
 
         if (propertyData) {
             if (isEdit) {
-                // ОБНОВЛЯЕМ существующее свойство
                 setProperties(prev =>
                     prev.map(prop => prop.id === propertyData.id ? propertyData : prop)
                 );
             } else {
-                // ДОБАВЛЯЕМ новое свойство в начало списка
                 setProperties(prev => [propertyData, ...prev]);
             }
         }
@@ -147,7 +144,6 @@ const AdminFacilityTypeDetailPage: React.FC = () => {
                 await deleteFacilityProperty(propertyToDelete.id);
                 setSuccess('Свойство успешно удалено!');
 
-                // УДАЛЯЕМ СВОЙСТВО ИЗ СОСТОЯНИЯ БЕЗ ПЕРЕЗАГРУЗКИ
                 setProperties(prev => prev.filter(prop => prop.id !== propertyToDelete.id));
 
                 setTimeout(() => setSuccess(""), 3000);

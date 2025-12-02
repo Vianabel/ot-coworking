@@ -1,4 +1,3 @@
-// CoworkingPage.tsx
 import React, { useEffect, useState } from 'react';
 import {
     Container,
@@ -16,7 +15,7 @@ import FilterSidebar from '../../components/FilterSidebar';
 import { fetchFilteredCoworkings } from '../../api/coworking';
 import { fetchCategories } from '../../api/category';
 import {fetchCitiesForFilter} from '../../api/location';
-import {fetchAllFacilityTypes, fetchFacilityTypes} from '../../api/facilityType';
+import {fetchAllFacilityTypes} from '../../api/facilityType';
 import { Coworking } from '../../types/coworking';
 import { Category } from '../../types/category';
 import { Location } from '../../types/location';
@@ -45,14 +44,12 @@ const UserCoworkingPage: React.FC = () => {
     const navigate = useNavigate();
     const [mapOpen, setMapOpen] = useState(false);
 
-    // Filters data
     const [categories, setCategories] = useState<Category[]>([]);
     const [locations, setLocations] = useState<Location[]>([]);
     const [facilityTypes, setFacilityTypes] = useState<FacilityType[]>([]);
     const [activeFilters, setActiveFilters] = useState<any>({});
     const { isAuthenticated, logout } = useAuth();
 
-    // Pagination state
     const [pagination, setPagination] = useState({
         page: 1,
         limit: 6,
@@ -60,7 +57,6 @@ const UserCoworkingPage: React.FC = () => {
         totalPages: 1,
     });
 
-    // Load filter options
     useEffect(() => {
         (async () => {
             try {
@@ -78,7 +74,6 @@ const UserCoworkingPage: React.FC = () => {
         })();
     }, []);
 
-    // Load filtered & paginated data
     const loadData = async (page = 1, filters: any = {}) => {
         setLoading(true);
         try {
