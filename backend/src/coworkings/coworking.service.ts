@@ -7,15 +7,20 @@ import { CreateCoworkingDto, UpdateCoworkingDto } from '../dto/coworking.dto';
 import { Prisma } from '@prisma/client';
 import { CoworkingRepository } from './coworking.repository';
 import { LocationRepository } from '../locations/location.repository';
-import { CoworkingWithPicture } from '../types/coworking.types';
+import { PinoLogger } from 'nestjs-pino';
+import { LogExecution } from '../decorators/log.decorator';
 
 @Injectable()
 export class CoworkingService {
   constructor(
     private readonly coworkingRepository: CoworkingRepository,
-    private locationRepository: LocationRepository,
-  ) {}
+    private readonly locationRepository: LocationRepository,
+    private readonly logger: PinoLogger,
+  ) {
+    logger.setContext(CoworkingService.name);
+  }
 
+  @LogExecution()
   async getFilteredCoworkings(
     filters: {
       capacity?: number;
@@ -31,6 +36,12 @@ export class CoworkingService {
     page = 1,
     limit = 12,
   ) {
+    this.logger.info('Поиск коворкингов с фильтрами', {
+      filters,
+      page,
+      limit,
+    });
+
     if (isNaN(page) || page < 1) page = 1;
     if (isNaN(limit) || limit < 1) limit = 12;
 
@@ -104,6 +115,12 @@ export class CoworkingService {
         include,
       );
 
+    this.logger.info('Поиск коворкингов завершен', {
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    });
+
     return {
       data,
       total,
@@ -112,34 +129,53 @@ export class CoworkingService {
     };
   }
 
+  @LogExecution()
   async getCoworkingById(id: number) {
+    this.logger.info(`Поиск коворкинга с ID: ${id}`);
     const coworking =
       await this.coworkingRepository.getCoworkingByIdWithPicturesAndFacilities(
         id,
       );
 
     if (!coworking) {
+      this.logger.warn(`Коворкинг с ID ${id} не найден`);
       throw new NotFoundException('Коворкинг не найден');
     }
 
+    this.logger.debug(`Коворкинг найден: ${coworking.name}`);
     return coworking;
   }
 
+  @LogExecution()
   async createCoworking(roleId: string, dto: CreateCoworkingDto) {
-    return await this.coworkingRepository.createCoworking(roleId, dto);
+    this.logger.info('Создание нового коворкинга', {
+      roleId,
+      dto,
+    });
+    const result = await this.coworkingRepository.createCoworking(roleId, dto);
+    this.logger.info(`Коворкинг успешно создан с ID: ${result.id}`);
+    return result;
   }
 
+  @LogExecution()
   async copyCoworking(id: number, locationId: number) {
+    this.logger.info(`Копирование коворкинга ID: ${id}`, {
+      originalId: id,
+      locationId,
+    });
+
     const originalCoworking =
       await this.coworkingRepository.getCoworkingByIdWithFacilities(id);
 
     if (!originalCoworking) {
+      this.logger.warn(`Коворкинг с ID ${id} не найден для копирования`);
       throw new NotFoundException('Коворкинг не найден');
     }
 
     const freeLocations = await this.locationRepository.getFreeLocations();
     const isLocationFree = freeLocations.some((loc) => loc.id === locationId);
     if (!isLocationFree) {
+      this.logger.warn(`Локация с ID ${locationId} занята`);
       throw new ConflictException('Выбранный адрес занят');
     }
 
@@ -166,6 +202,9 @@ export class CoworkingService {
       originalCoworking.Facilities &&
       originalCoworking.Facilities.length > 0
     ) {
+      this.logger.debug(
+        `Копирование ${originalCoworking.Facilities.length} удобств`,
+      );
       const facilityCopies = originalCoworking.Facilities.map((facility) => ({
         coworkingId: copiedCoworking.id,
         facilityTypeId: facility.facilityTypeId,
@@ -175,31 +214,48 @@ export class CoworkingService {
       await this.coworkingRepository.copyFacilities(facilityCopies);
     }
 
+    this.logger.info(
+      `Коворкинг успешно скопирован, новый ID: ${copiedCoworking.id}`,
+    );
+
     return this.coworkingRepository.getCoworkingByIdWithPicture(
       copiedCoworking.id,
     );
   }
 
+  @LogExecution()
   async updateCoworking(id: number, dto: UpdateCoworkingDto) {
+    this.logger.info(`Обновление коворкинга ID: ${id}`, {
+      id,
+      dto,
+    });
+
     const existingCoworking =
       await this.coworkingRepository.coworkingExists(id);
 
     if (!existingCoworking) {
+      this.logger.warn(`Коворкинг с ID ${id} не найден для обновления`);
       throw new NotFoundException('Коворкинг не найден');
     }
-    return await this.coworkingRepository.updateCoworking(id, dto);
+
+    const result = await this.coworkingRepository.updateCoworking(id, dto);
+    this.logger.info(`Коворкинг ID: ${id} успешно обновлен`);
+    return result;
   }
 
+  @LogExecution()
   async deleteCoworking(id: number) {
+    this.logger.info(`Удаление коворкинга ID: ${id}`);
     const existingCoworking =
       await this.coworkingRepository.coworkingExists(id);
 
     if (!existingCoworking) {
+      this.logger.warn(`Коворкинг с ID ${id} не найден для удаления`);
       throw new NotFoundException('Коворкинг не найден');
     }
 
     await this.coworkingRepository.deleteCoworking(id);
-
+    this.logger.info(`Коворкинг ID: ${id} успешно удален`);
     return { message: 'Coworking successfully deleted' };
   }
 }

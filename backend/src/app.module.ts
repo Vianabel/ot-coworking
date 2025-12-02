@@ -27,9 +27,31 @@ import { NotificationModule } from './payments/notifications/notifications.modul
 import { S3Service } from './pictures/s3.service';
 import { QrCodeModule } from './qr-codes/qr-code.module';
 import { StatisticsModule } from './statistics/statistics.module';
+import { LoggerModule } from 'nestjs-pino';
+import { pinoProductionConfig } from './config/pino-production.config';
+import { HealthController } from './health/health.controller';
 
 @Module({
   imports: [
+    LoggerModule.forRootAsync({
+      useFactory: async () => {
+        return process.env.NODE_ENV === 'production'
+          ? pinoProductionConfig
+          : {
+              pinoHttp: {
+                level: 'debug',
+                transport: {
+                  target: 'pino-pretty',
+                  options: {
+                    colorize: true,
+                    translateTime: 'SYS:standard',
+                    ignore: 'pid,hostname',
+                  },
+                },
+              },
+            };
+      },
+    }),
     ClientsModule,
     TokenModule,
     PassportModule.register({ defaultStrategy: 'google' }),
@@ -49,7 +71,7 @@ import { StatisticsModule } from './statistics/statistics.module';
     NotificationModule,
     StatisticsModule,
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, HealthController],
   providers: [GoogleStrategy, S3Service],
 })
 export class AppModule implements NestModule {

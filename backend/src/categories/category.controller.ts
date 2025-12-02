@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseIntPipe,
   Post,
@@ -19,39 +21,57 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { PinoLogger } from 'nestjs-pino';
+import { LogExecution } from '../decorators/log.decorator';
+import { sanitizeDto } from '../utils/sanitize.util';
 
 @ApiTags('categories')
 @Controller('categories')
 export class CategoryController {
-  constructor(private readonly categoryService: CategoryService) {}
+  constructor(
+    private readonly categoryService: CategoryService,
+    private readonly logger: PinoLogger,
+  ) {
+    logger.setContext(CategoryController.name);
+  }
 
   @Get()
+  @LogExecution()
   @ApiOperation({ summary: 'Получить все категории' })
   @ApiResponse({ status: 200, description: 'Список категорий успешно получен' })
   async getCategories() {
+    this.logger.info('GET /categories - Запрос на получение всех категорий');
     return this.categoryService.getCategories();
   }
 
   @Get('/:id')
+  @LogExecution()
   @ApiOperation({ summary: 'Получить категорию по ID' })
   @ApiResponse({ status: 200, description: 'Категория успешно найдена' })
   @ApiResponse({ status: 404, description: 'Категория с таким ID не найдена' })
   async getCategoryById(@Param('id', new ParseIntPipe()) id: number) {
+    this.logger.info(`GET /categories/${id} - Запрос категории по ID`);
     return this.categoryService.getCategoryById(id);
   }
 
   @Post()
+  @LogExecution()
   @ApiBearerAuth()
   @UsePipes(new ValidationPipe())
+  @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Добавить категорию' })
   @ApiBody({ type: CreateCategoryDto })
   @ApiResponse({ status: 201, description: 'Категория успешно создана' })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
   async createCategory(@Body() dto: CreateCategoryDto) {
+    this.logger.info('POST /categories - Создание новой категории', {
+      dto: sanitizeDto(dto),
+    });
     return this.categoryService.createCategory(dto);
   }
 
   @Put('/:id')
+  @LogExecution()
   @ApiBearerAuth()
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Обновить категорию' })
@@ -62,10 +82,15 @@ export class CategoryController {
     @Param('id', new ParseIntPipe()) id: number,
     @Body() dto: UpdateCategoryDto,
   ) {
+    this.logger.info(`PUT /categories/${id} - Обновление категории`, {
+      id,
+      dto: sanitizeDto(dto),
+    });
     return this.categoryService.updateCategory(id, dto);
   }
 
   @Delete('/:id')
+  @LogExecution()
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Удалить категорию' })
   @ApiResponse({ status: 200, description: 'Категория успешно удалена' })

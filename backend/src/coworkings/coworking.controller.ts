@@ -14,13 +14,23 @@ import {
 } from '@nestjs/common';
 import { CoworkingService } from './coworking.service';
 import { CreateCoworkingDto, UpdateCoworkingDto } from '../dto/coworking.dto';
-import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { PinoLogger } from 'nestjs-pino';
+import { LogExecution } from '../decorators/log.decorator';
+import { sanitizeDto } from '../utils/sanitize.util';
 
+@ApiTags('coworkings')
 @Controller('coworkings')
 export class CoworkingController {
-  constructor(private readonly coworkingService: CoworkingService) {}
+  constructor(
+    private readonly coworkingService: CoworkingService,
+    private readonly logger: PinoLogger,
+  ) {
+    logger.setContext(CoworkingController.name);
+  }
 
   @Get()
+  @LogExecution()
   @ApiOperation({
     summary: 'Получить список коворкингов с фильтрами и пагинацией',
   })
@@ -45,6 +55,25 @@ export class CoworkingController {
     @Query('page') page: string = '1',
     @Query('limit') limit: string = '12',
   ) {
+    this.logger.info(
+      'GET /coworkings - Запрос фильтрованного списка коворкингов',
+      {
+        filters: {
+          capacity,
+          minPrice,
+          maxPrice,
+          city,
+          categoryId,
+          facilityTypeIds,
+          status,
+          sort,
+          take,
+          page,
+          limit,
+        },
+      },
+    );
+
     const parsedFilters = {
       capacity: capacity ? parseInt(capacity, 10) : undefined,
       minPrice: minPrice ? parseFloat(minPrice) : undefined,
@@ -74,14 +103,17 @@ export class CoworkingController {
   }
 
   @Get('/:id')
+  @LogExecution()
   @ApiOperation({ summary: 'Получить коворкинг по ID' })
   @ApiResponse({ status: 200, description: 'Коворкинг найден' })
   @ApiResponse({ status: 404, description: 'Коворкинг с таким ID не найден' })
   async getCoworkingById(@Param('id', new ParseIntPipe()) id: number) {
+    this.logger.info(`GET /coworkings/${id} - Запрос коворкинга по ID`);
     return this.coworkingService.getCoworkingById(id);
   }
 
   @Post()
+  @LogExecution()
   @UsePipes(new ValidationPipe({ transform: true }))
   @ApiOperation({ summary: 'Добавить новый коворкинг' })
   @ApiBody({ type: CreateCoworkingDto })
@@ -96,10 +128,15 @@ export class CoworkingController {
   })
   async createCoworking(@Req() req: any, @Body() dto: CreateCoworkingDto) {
     const userId: string = req.user?.id;
+    this.logger.info('POST /coworkings - Создание нового коворкинга', {
+      userId,
+      dto: sanitizeDto(dto),
+    });
     return this.coworkingService.createCoworking(userId, dto);
   }
 
   @Post('/:id/copy')
+  @LogExecution()
   @ApiOperation({ summary: 'Создать копию коворкинга' })
   @ApiResponse({ status: 201, description: 'Копия коворкинга создана' })
   @ApiResponse({ status: 404, description: 'Коворкинг с таким ID не найден' })
@@ -107,10 +144,15 @@ export class CoworkingController {
     @Param('id', new ParseIntPipe()) id: number,
     @Body() body: { locationId: number },
   ) {
+    this.logger.info(`POST /coworkings/${id}/copy - Копирование коворкинга`, {
+      originalId: id,
+      locationId: body.locationId,
+    });
     return this.coworkingService.copyCoworking(id, body.locationId);
   }
 
   @Put('/:id')
+  @LogExecution()
   @UsePipes(new ValidationPipe({ transform: true }))
   @ApiOperation({ summary: 'Обновить данные коворкинга по ID' })
   @ApiBody({ type: UpdateCoworkingDto })
@@ -128,10 +170,15 @@ export class CoworkingController {
     @Param('id', new ParseIntPipe()) id: number,
     @Body() dto: UpdateCoworkingDto,
   ) {
+    this.logger.info(`PUT /coworkings/${id} - Обновление коворкинга`, {
+      id,
+      dto: sanitizeDto(dto),
+    });
     return this.coworkingService.updateCoworking(id, dto);
   }
 
   @Delete('/:id')
+  @LogExecution()
   @ApiOperation({ summary: 'Удалить коворкинг по ID' })
   @ApiResponse({ status: 200, description: 'Коворкинг успешно удалён' })
   @ApiResponse({ status: 404, description: 'Коворкинг с таким ID не найден' })
@@ -140,6 +187,7 @@ export class CoworkingController {
     description: 'Недостаточно прав для удаления коворкинга',
   })
   async deleteCoworking(@Param('id', new ParseIntPipe()) id: number) {
+    this.logger.info(`DELETE /coworkings/${id} - Удаление коворкинга`);
     return this.coworkingService.deleteCoworking(id);
   }
 }

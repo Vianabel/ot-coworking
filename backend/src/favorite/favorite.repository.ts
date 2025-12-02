@@ -110,8 +110,13 @@ export class FavoriteRepository {
   }
 
   async getFavoriteCountByCoworking(coworkingId: number): Promise<number> {
-    return this.prisma.favorite.count({
-      where: { coworkingId },
+    const result = await this.prisma.coworking.findUnique({
+      where: { id: coworkingId },
+      select: { userFavorite: true },
     });
+    if (!result) {
+      return 0;
+    }
+    return result.userFavorite;
   }
 }

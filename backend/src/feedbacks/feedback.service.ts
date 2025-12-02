@@ -10,6 +10,8 @@ import { FeedbackRepository } from './feedback.repository';
 import { UserRepository } from '../repositories/user.repository';
 import { RentalRepository } from '../repositories/rental.repository';
 import { Role } from '@prisma/client';
+import { PinoLogger } from 'nestjs-pino';
+import { LogExecution } from '../decorators/log.decorator';
 
 @Injectable()
 export class FeedbackService {
@@ -17,8 +19,12 @@ export class FeedbackService {
     private feedbackRepository: FeedbackRepository,
     private userRepository: UserRepository,
     private rentalRepository: RentalRepository,
-  ) {}
+    private readonly logger: PinoLogger,
+  ) {
+    logger.setContext(FeedbackService.name);
+  }
 
+  @LogExecution()
   async getFeedbacksByCoworking(
     coworkingId: number,
     page: number = 1,
@@ -26,6 +32,13 @@ export class FeedbackService {
     search?: string,
     userName?: string,
   ) {
+    this.logger.info('Получение отзывов по коворкингу', {
+      coworkingId,
+      page,
+      limit,
+      search,
+      userName,
+    });
     if (isNaN(page) || page < 1) page = 1;
     if (isNaN(limit) || limit < 1) limit = 10;
 
@@ -38,6 +51,14 @@ export class FeedbackService {
         search,
         userName,
       );
+
+    this.logger.info('Отзывы по коворкингу получены', {
+      coworkingId,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+      count: feedbacks.length,
+    });
 
     return {
       data: feedbacks.map((feedback) => ({
@@ -54,10 +75,17 @@ export class FeedbackService {
     };
   }
 
+  @LogExecution()
   async createFeedback(userId: string, dto: FeedbackDto, coworkingId: number) {
+    this.logger.info('Создание отзыва', {
+      userId,
+      coworkingId,
+      rating: dto.rating,
+    });
     const user = await this.userRepository.getUserById(userId);
 
     if (!user) {
+      this.logger.warn(`Пользователь с ID ${userId} не найден`);
       throw new NotFoundException('Пользователь не найден');
     }
 
@@ -68,6 +96,9 @@ export class FeedbackService {
       );
 
     if (!rentalRecord) {
+      this.logger.warn(
+        `Запись об аренде не найдена для пользователя ${userId} и коворкинга ${coworkingId}`,
+      );
       throw new NotFoundException('Запись об аренде не найдена');
     }
 
@@ -86,12 +117,18 @@ export class FeedbackService {
     );
 
     if (rentalDateOnly >= todayOnly) {
+      this.logger.warn(
+        `Пользователь ${userId} пытается оставить отзыв в день аренды коворкинга ${coworkingId}`,
+      );
       throw new BadRequestException(
         'Вы можете оставить отзыв на следующий день после аренды',
       );
     }
 
     if (!rentalRecord) {
+      this.logger.warn(
+        `Пользователь ${userId} не арендовал коворкинг ${coworkingId}`,
+      );
       throw new ForbiddenException(
         'Вы можете оставить отзыв только если вы арендовали данный коворкинг',
       );
@@ -101,40 +138,67 @@ export class FeedbackService {
       await this.feedbackRepository.getByUserAndCoworking(userId, coworkingId);
 
     if (existingFeedback) {
+      this.logger.warn(
+        `Пользователь ${userId} уже оставлял отзыв для коворкинга ${coworkingId}`,
+      );
       throw new ConflictException(
         'Вы можете оставить только 1 отзыв на коворкинг',
       );
     }
 
-    return await this.feedbackRepository.createFeedback(
+    const result = await this.feedbackRepository.createFeedback(
       userId,
       coworkingId,
       dto.feedbackText,
       dto.rating,
     );
+    this.logger.info(`Отзыв успешно создан с ID: ${result.id}`, {
+      feedbackId: result.id,
+      userId,
+      coworkingId,
+    });
+
+    return result;
   }
 
+  @LogExecution()
   async updateFeedback(
     feedbackId: number,
     userId: string,
     userRole: string,
     dto: FeedbackDto,
   ) {
+    this.logger.info('Обновление отзыва', {
+      feedbackId,
+      userId,
+      userRole,
+      rating: dto.rating,
+    });
     const user = await this.userRepository.getUserById(userId);
 
     if (!user) {
+      this.logger.warn(`Пользователь с ID ${userId} не найден`);
       throw new NotFoundException('Пользователь не найден');
     }
 
     const feedback = await this.feedbackRepository.getFeedbackById(feedbackId);
 
     if (!feedback) {
+      this.logger.warn(`Отзыв с ID ${feedbackId} не найден`);
       throw new NotFoundException('Отзыв не найден');
     }
 
     if (feedback.userId !== userId && userRole !== Role.administrator) {
+      this.logger.warn(
+        `Пользователь ${userId} пытается обновить чужой отзыв ${feedbackId}`,
+      );
       throw new ForbiddenException('Вы можете изменять только свои отзывы');
     }
+
+    this.logger.info(`Отзыв ${feedbackId} успешно обновлен`, {
+      feedbackId,
+      userId,
+    });
 
     return await this.feedbackRepository.updateFeedback(
       feedbackId,
@@ -143,19 +207,33 @@ export class FeedbackService {
     );
   }
 
+  @LogExecution()
   async deleteFeedback(feedbackId: number, userId: string, userRole: string) {
+    this.logger.info('Удаление отзыва', {
+      feedbackId,
+      userId,
+      userRole,
+    });
     const feedback = await this.feedbackRepository.getFeedbackById(feedbackId);
 
     if (!feedback) {
+      this.logger.warn(`Отзыв с ID ${feedbackId} не найден`);
       throw new NotFoundException('Отзыв не найден');
     }
 
     if (feedback.userId !== userId && userRole !== Role.administrator) {
+      this.logger.warn(
+        `Пользователь ${userId} пытается удалить чужой отзыв ${feedbackId}`,
+      );
       throw new ForbiddenException('Вы можете удалять только свои отзывы');
     }
 
     await this.feedbackRepository.deleteFeedback(feedbackId);
 
+    this.logger.info(`Отзыв ${feedbackId} успешно удален`, {
+      feedbackId,
+      userId,
+    });
     return { message: 'Отзыв удалён' };
   }
 }

@@ -3,6 +3,7 @@ import { IsInt, IsNotEmpty, IsOptional, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreatePictureDto {
+  @Type(() => Number)
   @IsInt({ message: 'ID коворкинга должен быть целым числом' })
   @Min(0, { message: 'ID коворкинга должно быть положительным числом' })
   @Type(() => Number)
@@ -14,14 +15,15 @@ export class CreatePictureDto {
 }
 
 export class UploadPictureDto {
+  @Type(() => Number)
   @IsInt({ message: 'ID коворкинга должен быть целым числом' })
   @Min(0, { message: 'ID коворкинга должно быть положительным числом' })
-  @Type(() => Number)
   @ApiProperty({ type: Number, example: 1 })
   coworkingId: number;
 }
 
 export class UpdatePictureDto {
+  @Type(() => Number)
   @IsOptional()
   @IsInt({ message: 'ID коворкинга должен быть целым числом' })
   @Min(0, { message: 'ID коворкинга должно быть положительным числом' })
@@ -35,6 +37,7 @@ export class UpdatePictureDto {
 }
 
 export class UpdatePictureWithFileDto {
+  @Type(() => Number)
   @IsOptional()
   @IsInt({ message: 'ID коворкинга должен быть целым числом' })
   @Min(0, { message: 'ID коворкинга должно быть положительным числом' })

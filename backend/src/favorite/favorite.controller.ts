@@ -20,14 +20,23 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { PinoLogger } from 'nestjs-pino';
+import { LogExecution } from '../decorators/log.decorator';
+import { sanitizeDto } from '../utils/sanitize.util';
 
 @ApiTags('favorites')
 @ApiBearerAuth()
 @Controller('favorites')
 export class FavoriteController {
-  constructor(private readonly favoriteService: FavoriteService) {}
+  constructor(
+    private readonly favoriteService: FavoriteService,
+    private readonly logger: PinoLogger,
+  ) {
+    logger.setContext(FavoriteController.name);
+  }
 
   @Get()
+  @LogExecution()
   @ApiOperation({
     summary: 'Получить избранные коворкинги (с поиском и пагинацией)',
   })
@@ -39,8 +48,19 @@ export class FavoriteController {
     @Query('limit') limit = 10,
     @Query('search') search = '',
   ) {
+    const userId = req.user?.id;
+    this.logger.info(
+      'GET /favorites - Запрос избранных коворкингов пользователя',
+      {
+        userId,
+        page,
+        limit,
+        search,
+      },
+    );
+
     const result = await this.favoriteService.getUserFavorites(
-      req.user.id,
+      userId,
       page,
       limit,
       search,
@@ -50,20 +70,30 @@ export class FavoriteController {
   }
 
   @Get('check/:coworkingId')
+  @LogExecution()
   @ApiOperation({ summary: 'Проверить, находится ли коворкинг в избранном' })
   @ApiResponse({ status: 200, description: 'Статус избранного' })
   async checkIsFavorite(
     @Req() req: any,
     @Param('coworkingId', ParseIntPipe) coworkingId: number,
   ) {
+    const userId = req.user?.id;
+    this.logger.info(
+      `GET /favorites/check/${coworkingId} - Проверка коворкинга в избранном`,
+      {
+        userId,
+        coworkingId,
+      },
+    );
     const isFavorite = await this.favoriteService.checkIsFavorite(
-      req.user.id,
+      userId,
       coworkingId,
     );
     return { isFavorite };
   }
 
   @Get('count/:coworkingId')
+  @LogExecution()
   @ApiOperation({
     summary: 'Получить количество добавлений в избранное для коворкинга',
   })
@@ -71,11 +101,18 @@ export class FavoriteController {
   async getFavoriteCount(
     @Param('coworkingId', ParseIntPipe) coworkingId: number,
   ) {
+    this.logger.info(
+      `GET /favorites/count/${coworkingId} - Запрос количества избранных для коворкинга`,
+      {
+        coworkingId,
+      },
+    );
     const count = await this.favoriteService.getFavoriteCount(coworkingId);
     return { count };
   }
 
   @Post()
+  @LogExecution()
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Добавить коворкинг в избранное' })
   @ApiBody({ type: CreateFavoriteDto })
@@ -83,10 +120,16 @@ export class FavoriteController {
   @ApiResponse({ status: 404, description: 'Коворкинг не найден' })
   @ApiResponse({ status: 409, description: 'Коворкинг уже в избранном' })
   async addFavorite(@Body() dto: CreateFavoriteDto, @Req() req: any) {
-    return this.favoriteService.addFavorite(req.user.id, dto);
+    const userId = req.user?.id;
+    this.logger.info('POST /favorites - Добавление коворкинга в избранное', {
+      userId,
+      dto: sanitizeDto(dto),
+    });
+    return this.favoriteService.addFavorite(userId, dto);
   }
 
   @Delete(':coworkingId')
+  @LogExecution()
   @ApiOperation({ summary: 'Удалить коворкинг из избранного по ID' })
   @ApiResponse({ status: 200, description: 'Коворкинг удален из избранного' })
   @ApiResponse({ status: 404, description: 'Коворкинг не найден в избранном' })
@@ -94,6 +137,14 @@ export class FavoriteController {
     @Param('coworkingId', ParseIntPipe) coworkingId: number,
     @Req() req: any,
   ) {
-    return this.favoriteService.removeFavoriteById(req.user.id, coworkingId);
+    const userId = req.user?.id;
+    this.logger.info(
+      `DELETE /favorites/${coworkingId} - Удаление коворкинга из избранного`,
+      {
+        userId,
+        coworkingId,
+      },
+    );
+    return this.favoriteService.removeFavoriteById(userId, coworkingId);
   }
 }

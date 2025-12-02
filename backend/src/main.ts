@@ -6,12 +6,15 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import * as cookieParser from 'cookie-parser';
 import { HttpExceptionFilter } from './filters/http-exception.filter';
+import { Logger } from 'nestjs-pino';
 
 dotenv.config();
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
+  const frontendUrl = process.env.CLIENT_URL || 'http://localhost:5173';
 
   app.enableCors({
     origin: frontendUrl,
@@ -54,6 +57,7 @@ async function bootstrap() {
     }),
   );
   app.use(cookieParser());
+  app.useLogger(app.get(Logger));
 
   await app.listen(process.env.PORT ?? 3408);
 }

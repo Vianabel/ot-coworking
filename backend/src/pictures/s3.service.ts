@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   S3Client,
   PutObjectCommand,
   DeleteObjectCommand,
 } from '@aws-sdk/client-s3';
 import * as dotenv from 'dotenv';
+import { PinoLogger } from 'nestjs-pino';
+import { LogExecution } from '../decorators/log.decorator';
 
 dotenv.config();
 
@@ -13,13 +15,22 @@ export class S3Service {
   private s3Client: S3Client;
   private bucketName: string;
 
-  constructor() {
+  constructor(@Inject(PinoLogger) private readonly logger: PinoLogger) {
+    logger.setContext(S3Service.name);
     const accessKeyId = process.env.S3_ACCESS_KEY;
     const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY;
     const endpoint = process.env.S3_URL;
     const bucketName = process.env.S3_BACKET_NAME;
 
+    this.logger.debug('Инициализация S3 сервиса', {
+      hasAccessKey: !!accessKeyId,
+      hasSecret: !!secretAccessKey,
+      endpoint,
+      bucketName,
+    });
+
     if (!accessKeyId || !secretAccessKey || !endpoint || !bucketName) {
+      this.logger.error('Отсутствуют обязательные переменные окружения для S3');
       throw new Error(
         'Missing required S3 configuration in environment variables',
       );
@@ -36,13 +47,21 @@ export class S3Service {
     });
 
     this.bucketName = bucketName;
+    this.logger.info('S3 сервис успешно инициализирован');
   }
 
+  @LogExecution()
   async uploadFile(
     file: Buffer,
     key: string,
     contentType: string,
   ): Promise<string> {
+    this.logger.info(`Загрузка файла в S3: ${key}`, {
+      contentType,
+      fileSize: file.length,
+      bucket: this.bucketName,
+    });
+
     const command = new PutObjectCommand({
       Bucket: this.bucketName,
       Key: key,
@@ -50,18 +69,45 @@ export class S3Service {
       ContentType: contentType,
     });
 
-    await this.s3Client.send(command);
-
-    return `${process.env.S3_URL}/${this.bucketName}/${key}`;
+    try {
+      await this.s3Client.send(command);
+      const fileUrl = `${process.env.S3_URL}/${this.bucketName}/${key}`;
+      this.logger.info(`Файл успешно загружен в S3: ${fileUrl}`, {
+        key,
+        url: fileUrl,
+      });
+      return fileUrl;
+    } catch (error) {
+      this.logger.error(`Ошибка загрузки файла в S3: ${key}`, {
+        error: error.message,
+        stack: error.stack,
+        bucket: this.bucketName,
+      });
+      throw error;
+    }
   }
 
+  @LogExecution()
   async deleteFile(key: string): Promise<void> {
+    this.logger.info(`Удаление файла из S3: ${key}`, {
+      bucket: this.bucketName,
+    });
     const command = new DeleteObjectCommand({
       Bucket: this.bucketName,
       Key: key,
     });
 
-    await this.s3Client.send(command);
+    try {
+      await this.s3Client.send(command);
+      this.logger.info(`Файл успешно удален из S3: ${key}`);
+    } catch (error) {
+      this.logger.error(`Ошибка удаления файла из S3: ${key}`, {
+        error: error.message,
+        stack: error.stack,
+        bucket: this.bucketName,
+      });
+      throw error;
+    }
   }
 
   generateFileName(originalName: string): string {
@@ -70,6 +116,13 @@ export class S3Service {
       .map(() => Math.round(Math.random() * 16).toString(16))
       .join('');
     const extension = originalName.split('.').pop();
-    return `images/${randomName}.${extension}`;
+    const fileName = `images/${randomName}.${extension}`;
+    this.logger.debug(`Сгенерировано имя файла: ${fileName}`, {
+      originalName,
+      generatedName: fileName,
+    });
+    console.log(fileName);
+    console.log(`images/${randomName}.${extension}`);
+    return fileName;
   }
 }

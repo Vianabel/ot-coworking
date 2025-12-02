@@ -15,6 +15,8 @@ import { UserRepository } from '../repositories/user.repository';
 import { JwtPayload } from 'jsonwebtoken';
 import { AuthToken, User } from '@prisma/client';
 import express from 'express';
+import { PinoLogger } from 'nestjs-pino';
+import { LogExecution } from '../decorators/log.decorator';
 
 dotenv.config();
 
@@ -24,13 +26,21 @@ export class AuthService {
     private emailService: EmailService,
     private tokenService: TokenService,
     private userRepository: UserRepository,
-  ) {}
+    private readonly logger: PinoLogger,
+  ) {
+    logger.setContext(AuthService.name);
+  }
 
+  @LogExecution()
   async registration(dto: CreateUserDto, request: express.Request) {
+    this.logger.info('Регистрация нового пользователя', {
+      email: dto.email,
+    });
     const existingUser: User | null = await this.userRepository.getUserByEmail(
       dto.email,
     );
     if (existingUser) {
+      this.logger.warn(`Пользователь с email ${dto.email} уже существует`);
       throw new ConflictException(
         `Пользователь с таким email ${dto.email} уже существует`,
       );
@@ -43,12 +53,19 @@ export class AuthService {
       activationLink,
     );
 
+    this.logger.debug(`Пользователь создан с ID: ${user.id}`);
+
     await this.emailService
       .sendActivationLink(
         dto.email,
-        `${process.env.API_URL}/users/activate/${activationLink}`,
+        `${process.env.API_URL}/auth/activate/${activationLink}`,
       )
-      .catch(console.error);
+      .catch((error) => {
+        this.logger.error('Ошибка отправки email активации', {
+          error: error.message,
+          email: dto.email,
+        });
+      });
 
     const userPayload = new UserPayloadDto(user);
     const tokens: {
@@ -61,23 +78,44 @@ export class AuthService {
       request,
     );
 
+    this.logger.info('Регистрация успешно завершена', {
+      userId: user.id,
+      email: user.email,
+    });
+
     return { ...tokens, user: userPayload };
   }
 
+  @LogExecution()
   async activateEmail(activationLink: string) {
+    this.logger.info('Активация email по ссылке', {
+      activationLink,
+    });
     const user: User | null =
       await this.userRepository.getUserByActivationLink(activationLink);
     if (!user) {
+      this.logger.warn('Некорректная ссылка активации', {
+        activationLink,
+      });
       throw new BadRequestException('Некорректная ссылка активации');
     }
     await this.userRepository.updateActivationLink(activationLink);
+    this.logger.info('Email успешно активирован', {
+      userId: user.id,
+      email: user.email,
+    });
   }
 
+  @LogExecution()
   async login(dto: LoginUserDto, request: express.Request) {
+    this.logger.info('Попытка входа пользователя', {
+      email: dto.email,
+    });
     const existingUser: User | null = await this.userRepository.getUserByEmail(
       dto.email,
     );
     if (!existingUser) {
+      this.logger.warn(`Пользователь с email ${dto.email} не найден`);
       throw new NotFoundException(
         `Пользователь с таким email ${dto.email} не найден`,
       );
@@ -88,6 +126,9 @@ export class AuthService {
       existingUser.password,
     );
     if (!isPassEquals) {
+      this.logger.warn('Неверный пароль для пользователя', {
+        email: dto.email,
+      });
       throw new UnauthorizedException('Неверный email или пароль');
     }
 
@@ -98,15 +139,26 @@ export class AuthService {
     } = await this.tokenService.generateTokens({ ...userDto });
 
     await this.tokenService.saveToken(userDto.id, tokens.refreshToken, request);
+    this.logger.info('Вход пользователя успешен', {
+      userId: existingUser.id,
+      email: existingUser.email,
+    });
     return { ...tokens, user: userDto };
   }
 
+  @LogExecution()
   async logout(refreshToken: string) {
-    return await this.tokenService.removeToken(refreshToken);
+    this.logger.info('Выход пользователя из системы');
+    const result = await this.tokenService.removeToken(refreshToken);
+    this.logger.debug('Токен удален из базы данных');
+    return result;
   }
 
+  @LogExecution()
   async getRefresh(refreshToken: string) {
+    this.logger.info('Обновление токенов');
     if (!refreshToken) {
+      this.logger.warn('Попытка обновить токен без refreshToken');
       throw new UnauthorizedException('Невалидный токен');
     }
 
@@ -117,6 +169,7 @@ export class AuthService {
       await this.tokenService.findToken(refreshToken);
 
     if (!userData || !tokenFromDb) {
+      this.logger.warn('Токен не найден в базе данных или невалиден');
       throw new NotFoundException('Токен не найден');
     }
 
@@ -125,6 +178,7 @@ export class AuthService {
     );
 
     if (!user) {
+      this.logger.warn(`Пользователь с ID ${(userData as any).id} не найден`);
       throw new NotFoundException('Пользователь не найден');
     }
 
@@ -133,35 +187,67 @@ export class AuthService {
 
     await this.tokenService.saveToken(userDto.id, tokens.refreshToken);
 
+    this.logger.info('Токены успешно обновлены', {
+      userId: user.id,
+    });
     return { ...tokens, user: userDto };
   }
 
+  @LogExecution()
   async submitPassword(hashPassword: string, userId: string) {
-    return this.userRepository.submitPassword(hashPassword, userId);
+    this.logger.info('Подтверждение пароля пользователя', {
+      userId,
+    });
+    const result = await this.userRepository.submitPassword(
+      hashPassword,
+      userId,
+    );
+    this.logger.debug('Пароль подтвержден');
+    return result;
   }
 
+  @LogExecution()
   async findOrCreateGoogleUser(googleUser: any): Promise<User> {
+    this.logger.info('Поиск или создание пользователя Google', {
+      email: googleUser.email,
+      googleId: googleUser.googleId,
+    });
     const { email, googleId } = googleUser;
 
     let user: User | null =
       await this.userRepository.getUserByGoogleId(googleId);
-    if (user) return user;
+    if (user) {
+      this.logger.debug('Пользователь найден по Google ID', {
+        userId: user.id,
+      });
+      return user;
+    }
 
     user = await this.userRepository.getUserByEmail(email);
     if (user) {
+      this.logger.debug('Пользователь найден по email, обновление Google ID', {
+        userId: user.id,
+      });
       return this.userRepository.updateUser(user.id, { googleId });
     }
 
+    this.logger.debug('Создание нового пользователя Google');
     const randomPassword: string = await bcrypt.hash(
       Math.random().toString(36),
       3,
     );
-    return this.userRepository.createUser(
+
+    const newUser = await this.userRepository.createUser(
       email,
       randomPassword,
       '',
       true,
       googleId,
     );
+    this.logger.info('Новый пользователь Google создан', {
+      userId: newUser.id,
+      email: newUser.email,
+    });
+    return newUser;
   }
 }

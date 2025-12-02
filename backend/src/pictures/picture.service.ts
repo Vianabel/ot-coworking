@@ -7,6 +7,8 @@ import {
 import { PictureRepository } from './picture.repository';
 import { CoworkingRepository } from '../coworkings/coworking.repository';
 import { S3Service } from './s3.service';
+import { PinoLogger } from 'nestjs-pino';
+import { LogExecution } from '../decorators/log.decorator';
 
 @Injectable()
 export class PictureService {
@@ -14,10 +16,24 @@ export class PictureService {
     private pictureRepository: PictureRepository,
     private coworkingRepository: CoworkingRepository,
     private s3Service: S3Service,
-  ) {}
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(PictureService.name);
+  }
 
+  @LogExecution()
   async getPictureById(pictureId: number) {
-    return this.pictureRepository.getPictureById(pictureId);
+    this.logger.info(`Поиск картинки с ID: ${pictureId}`);
+    const picture = await this.pictureRepository.getPictureById(pictureId);
+    if (!picture) {
+      this.logger.warn(`Картинка с ID ${pictureId} не найдена`);
+      throw new NotFoundException('Картинка не найдена');
+    }
+
+    this.logger.debug(
+      `Найдена картинка для коворкинга: ${picture.coworkingId}`,
+    );
+    return picture;
   }
 
   async addPicture(file: Express.Multer.File, coworkingId: number) {
@@ -58,33 +74,54 @@ export class PictureService {
     return this.pictureRepository.createPicture(createDto);
   }
 
+  @LogExecution()
   async updatePicture(
     id: number,
     file: Express.Multer.File,
     coworkingId?: number,
   ) {
+    this.logger.info(`Обновление картинки ID: ${id}`, {
+      pictureId: id,
+      coworkingId,
+      fileInfo: {
+        originalname: file.originalname,
+        mimetype: file.mimetype,
+        size: file.size,
+      },
+    });
     if (file.size > 2 * 1024 * 1024) {
+      this.logger.warn(`Файл превышает допустимый размер: ${file.size} байт`);
       throw new BadRequestException('Размер файла не должен превышать 2 МБ');
     }
 
     if (!file.mimetype.startsWith('image/')) {
+      this.logger.warn(`Неверный тип файла: ${file.mimetype}`);
       throw new BadRequestException('Файл должен быть изображением');
     }
 
     const existingPicture = await this.pictureRepository.getPictureById(id);
 
     if (!existingPicture) {
+      this.logger.warn(`Картинка с ID ${id} не найдена для обновления`);
       throw new NotFoundException('Изображение не найдено');
     }
 
     if (existingPicture.linkToPicture) {
+      this.logger.debug(
+        `Удаление старого файла из S3: ${existingPicture.linkToPicture}`,
+      );
       const oldFileKey = existingPicture.linkToPicture.split('/').pop();
       if (oldFileKey) {
         await this.s3Service.deleteFile(`images/${oldFileKey}`);
       }
     }
 
+    this.logger.debug(`Генерация имени файла для: ${file.originalname}`);
     const fileName = this.s3Service.generateFileName(file.originalname);
+    this.logger.info(`Загрузка нового файла в S3: ${fileName}`, {
+      fileName,
+      contentType: file.mimetype,
+    });
     const fileUrl = await this.s3Service.uploadFile(
       file.buffer,
       fileName,
@@ -99,17 +136,27 @@ export class PictureService {
       updateDto.coworkingId = coworkingId;
     }
 
+    this.logger.info(`Картинка ID: ${id} успешно обновлена`, {
+      pictureId: id,
+      newFileUrl: fileUrl,
+    });
     return this.pictureRepository.updatePicture(id, updateDto);
   }
 
+  @LogExecution()
   async deletePicture(id: number) {
+    this.logger.info(`Удаление картинки ID: ${id}`);
     const existingPicture = await this.pictureRepository.getPictureById(id);
 
     if (!existingPicture) {
+      this.logger.warn(`Картинка с ID ${id} не найдена для удаления`);
       throw new NotFoundException('Изображение не найдено');
     }
 
     if (existingPicture.linkToPicture) {
+      this.logger.debug(
+        `Удаление файла из S3: ${existingPicture.linkToPicture}`,
+      );
       const fileKey = existingPicture.linkToPicture.split('/').pop();
       if (fileKey) {
         await this.s3Service.deleteFile(`images/${fileKey}`);
@@ -118,6 +165,10 @@ export class PictureService {
 
     await this.pictureRepository.deletePicture(id);
 
+    this.logger.info(`Картинка ID: ${id} успешно удалена`, {
+      pictureId: id,
+      coworkingId: existingPicture.coworkingId,
+    });
     return { message: 'Изображение удалено' };
   }
 }

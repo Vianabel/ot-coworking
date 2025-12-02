@@ -14,13 +14,22 @@ import {
 import { FeedbackService } from './feedback.service';
 import { FeedbackDto } from '../dto/feedback.dto';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { PinoLogger } from 'nestjs-pino';
+import { LogExecution } from '../decorators/log.decorator';
+import { sanitizeDto } from '../utils/sanitize.util';
 
 @ApiTags('feedback')
 @Controller('feedback')
 export class FeedbackController {
-  constructor(private readonly feedbackService: FeedbackService) {}
+  constructor(
+    private readonly feedbackService: FeedbackService,
+    private readonly logger: PinoLogger,
+  ) {
+    logger.setContext(FeedbackController.name);
+  }
 
   @Get('/coworking/:id')
+  @LogExecution()
   @ApiOperation({ summary: 'Получить отзывы по коворкингу' })
   @ApiResponse({ status: 200, description: 'Отзывы успешно получены' })
   @ApiResponse({ status: 404, description: 'Коворкинг с таким ID не найден' })
@@ -31,6 +40,16 @@ export class FeedbackController {
     @Query('search') search?: string,
     @Query('userName') userName?: string,
   ) {
+    this.logger.info(
+      `GET /feedback/coworking/${coworkingId} - Запрос отзывов коворкинга`,
+      {
+        coworkingId,
+        page,
+        limit,
+        search,
+        userName,
+      },
+    );
     return this.feedbackService.getFeedbacksByCoworking(
       coworkingId,
       page,
@@ -41,6 +60,7 @@ export class FeedbackController {
   }
 
   @Post('/coworking/:id')
+  @LogExecution()
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Добавить отзыв к коворкингу по ID' })
   @ApiBody({ type: FeedbackDto })
@@ -56,10 +76,19 @@ export class FeedbackController {
     @Param('id') coworkingId: number,
   ) {
     const userId: string = req.user.id;
+    this.logger.info(
+      `POST /feedback/coworking/${coworkingId} - Создание отзыва для коворкинга`,
+      {
+        userId,
+        coworkingId,
+        dto: sanitizeDto(dto),
+      },
+    );
     return this.feedbackService.createFeedback(userId, dto, coworkingId);
   }
 
   @Patch('/:id')
+  @LogExecution()
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Обновить отзыв по ID' })
   @ApiBody({ type: FeedbackDto })
@@ -77,6 +106,12 @@ export class FeedbackController {
   ) {
     const userId: string = req.user.id;
     const userRole: string = req.user.role;
+    this.logger.info(`PATCH /feedback/${feedbackId} - Обновление отзыва`, {
+      userId,
+      userRole,
+      feedbackId,
+      dto: sanitizeDto(dto),
+    });
     return this.feedbackService.updateFeedback(
       feedbackId,
       userId,
@@ -86,6 +121,7 @@ export class FeedbackController {
   }
 
   @Delete('/:id')
+  @LogExecution()
   @ApiOperation({ summary: 'Удалить отзыв по ID' })
   @ApiResponse({ status: 200, description: 'Отзыв успешно удалён' })
   @ApiResponse({ status: 404, description: 'Отзыв с таким ID не найден' })
@@ -96,6 +132,11 @@ export class FeedbackController {
   async deleteFeedback(@Param('id') feedbackId: number, @Req() req: any) {
     const userId: string = req.user.id;
     const userRole: string = req.user.role;
+    this.logger.info(`DELETE /feedback/${feedbackId} - Удаление отзыва`, {
+      userId,
+      userRole,
+      feedbackId,
+    });
     return this.feedbackService.deleteFeedback(feedbackId, userId, userRole);
   }
 }

@@ -29,17 +29,27 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { PinoLogger } from 'nestjs-pino';
+import { LogExecution } from '../decorators/log.decorator';
+import { sanitizeDto } from '../utils/sanitize.util';
 
 @ApiTags('pictures')
 @Controller('pictures')
 export class PictureController {
-  constructor(private readonly pictureService: PictureService) {}
+  constructor(
+    private readonly pictureService: PictureService,
+    private readonly logger: PinoLogger,
+  ) {
+    logger.setContext(PictureController.name);
+  }
 
   @Get('/:id')
+  @LogExecution()
   @ApiOperation({ summary: 'Получить картинку по её ID' })
   @ApiResponse({ status: 200, description: 'Картинка успешно найдена' })
   @ApiResponse({ status: 404, description: 'Картинка с таким ID не найдена' })
   async getPictureByPictureId(@Param('id', ParseIntPipe) pictureId: number) {
+    this.logger.info(`GET /pictures/${pictureId} - Запрос картинки по ID`);
     return this.pictureService.getPictureById(pictureId);
   }
 
@@ -76,6 +86,7 @@ export class PictureController {
   }
 
   @Put('/:id')
+  @LogExecution()
   @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Обновить картинку для коворкинга по ID' })
   @ApiConsumes('multipart/form-data')
@@ -101,15 +112,27 @@ export class PictureController {
     file: Express.Multer.File,
     @Body() dto: UpdatePictureWithFileDto,
   ) {
+    this.logger.info(`PUT /pictures/${id} - Обновление картинки`, {
+      pictureId: id,
+      coworkingId: dto.coworkingId,
+      fileInfo: {
+        originalname: file.originalname,
+        mimetype: file.mimetype,
+        size: file.size,
+      },
+      dto: sanitizeDto(dto),
+    });
     return this.pictureService.updatePicture(id, file, dto.coworkingId);
   }
 
   @Delete('/:id')
+  @LogExecution()
   @ApiOperation({ summary: 'Удалить картинку из коворкинга по ID' })
   @ApiBody({ type: DeletePictureDto })
   @ApiResponse({ status: 200, description: 'Картинка успешно удалена' })
   @ApiResponse({ status: 404, description: 'Картинка с таким ID не найдена' })
   async deletePicture(@Param('id', ParseIntPipe) id: number) {
+    this.logger.info(`DELETE /pictures/${id} - Удаление картинки`);
     return this.pictureService.deletePicture(id);
   }
 }

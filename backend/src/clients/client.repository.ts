@@ -53,7 +53,7 @@ export class ClientRepository {
     await this.emailService
       .sendActivationLink(
         newEmail,
-        `${process.env.API_URL}/users/activate/${activationLink}`,
+        `${process.env.API_URL}/auth/activate/${activationLink}`,
       )
       .catch(console.error);
   }
