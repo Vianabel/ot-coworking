@@ -130,9 +130,11 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({
                         </Button>
                     </Box>
 
-                    <Alert severity="info" sx={{ mb: 2 }}>
-                        Покажите QR-код или назовите код администратору для подтверждения аренды
-                    </Alert>
+                    <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+                        <Alert severity="info">
+                            Покажите QR-код для подтверждения аренды
+                        </Alert>
+                    </Box>
 
                     {/* Кнопки действий */}
                     <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>

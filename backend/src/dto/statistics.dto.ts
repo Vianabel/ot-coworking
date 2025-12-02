@@ -244,3 +244,39 @@ export class TextAnalyticsDto extends PeriodDto {
   @IsBoolean()
   excludeStopWords?: boolean = true;
 }
+
+export class RawDataExportDto extends PeriodDto {
+  @ApiProperty({
+    required: false,
+    description: 'ID конкретного пользователя для фильтрации',
+  })
+  @IsOptional()
+  @IsString()
+  userId?: string;
+
+  @ApiProperty({
+    required: false,
+    description: 'ID конкретного коворкинга для фильтрации',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  coworkingId?: number;
+
+  @ApiProperty({
+    required: false,
+    description: 'Тип данных для экспорта (rentals, payments, all)',
+  })
+  @IsOptional()
+  @IsIn(['rentals', 'payments', 'all'])
+  dataType?: string = 'all';
+
+  @ApiProperty({
+    required: false,
+    description: 'Включить только завершенные/оплаченные записи',
+  })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  @IsBoolean()
+  completedOnly?: boolean = false;
+}

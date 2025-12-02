@@ -255,3 +255,10 @@ export interface CoworkingRatingDto extends PeriodDto {
     activeOnly?: boolean
 }
 
+export interface RawDataExportDto extends PeriodDto {
+    userId?: string
+    coworkingId?: number
+    dataType?: "rentals" | "payments" | "all"
+    completedOnly?: boolean
+}
+

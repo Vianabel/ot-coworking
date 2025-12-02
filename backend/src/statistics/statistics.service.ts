@@ -10,14 +10,14 @@ import {
   TimeOccupancyDto,
   CoworkingRatingDto,
   FeedbackStatsDto,
-  TextAnalyticsDto,
+  TextAnalyticsDto, RawDataExportDto,
 } from '../dto/statistics.dto';
 
 const STATUS_LABELS: Record<string, string> = {
   completed: 'Завершено',
-  pending: 'Ожидает',
-  cancelled: 'Отменено',
-  confirmed: 'Подтверждено',
+  pending_payment: 'Ожидание оплаты',
+  cancelled: 'Ошибка оплаты',
+  refunded: 'Отменено',
   active: 'Активно',
 };
 
@@ -35,8 +35,6 @@ const DAY_NAMES: Record<string, string> = {
 export class StatisticsService {
   constructor(private readonly statisticsRepository: StatisticsRepository) {}
 
-  // ==================== REVENUE / ФИНАНСЫ ====================
-
   async getRevenueOverview(dto: PeriodDto) {
     const result = await this.statisticsRepository.getRevenueOverview(dto);
     return {
@@ -47,7 +45,6 @@ export class StatisticsService {
 
   async getRevenueTrend(dto: PeriodDto) {
     const data = await this.statisticsRepository.getRevenueTrend(dto);
-    // Фронтенд ожидает: { period: string, revenue: number, count?: number }[]
     return data.map((item: any) => ({
       period: item.period,
       revenue: item.revenue || 0,
@@ -56,13 +53,11 @@ export class StatisticsService {
   }
 
   async getAverageTicket(dto: PeriodDto) {
-    // Фронтенд ожидает: { average: number, totalBookings: number }
     return this.statisticsRepository.getAverageTicket(dto);
   }
 
   async getProfitableDays(dto: PeriodDto) {
     const days = await this.statisticsRepository.getProfitableDays(dto);
-    // Фронтенд ожидает: { dayName: string, dayOfWeek: number, revenue: number }[]
     return days
       .map((item: any) => ({
         dayOfWeek: item.dayOfWeek ?? this.getDayIndex(item.day),
@@ -76,7 +71,6 @@ export class StatisticsService {
     const coworkings =
       await this.statisticsRepository.getTopCoworkingsByRevenue(dto);
 
-    // Фронтенд ожидает: { id, name, totalRevenue, city, image, bookingCount }[]
     return coworkings
       .map((coworking: any) => {
         const payments = (coworking.RentalRecords ?? [])
@@ -105,7 +99,6 @@ export class StatisticsService {
 
   async getMonthlyRevenue() {
     const data = await this.statisticsRepository.getMonthlyRevenue();
-    // Фронтенд ожидает: { month: string, revenue: number }[] или { period: string, revenue: number }[]
     return data.map((item: any) => ({
       month: item.month,
       period: item.month,
@@ -113,11 +106,8 @@ export class StatisticsService {
     }));
   }
 
-  // ==================== BOOKINGS ====================
-
   async getBookingStatusStats(dto: PeriodDto) {
     const data = await this.statisticsRepository.getBookingStatusStats(dto);
-    // Фронтенд ожидает: { status: string, statusName: string, count: number, percentage: number }[]
     return data.map((item: any) => ({
       status: item.status,
       statusName: STATUS_LABELS[item.status] || item.status,
@@ -127,7 +117,6 @@ export class StatisticsService {
   }
 
   async getBookingConversion(dto: PeriodDto) {
-    // Фронтенд ожидает: { totalBookings, completedBookings, conversionRate }
     return this.statisticsRepository.getBookingConversion(dto);
   }
 
@@ -149,32 +138,25 @@ export class StatisticsService {
     };
   }
 
-  // ==================== RENTALS / АРЕНДЫ ====================
-
   async getRentalCount(dto: PeriodDto) {
-    // Фронтенд ожидает: { total: number, byStatus?: array }
     return this.statisticsRepository.getRentalCount(dto);
   }
 
   async getCoworkingOccupancy(dto: CoworkingOccupancyDto) {
-    // Фронтенд ожидает: { coworkingId, coworkingName, occupancyRate, rentalCount }[]
     return this.statisticsRepository.getCoworkingOccupancy(dto);
   }
 
   async getPeakHours(dto: PeakHoursDto) {
     const peakHours = await this.statisticsRepository.getPeakHours(dto);
-    // Фронтенд ожидает: { timeSlot: string, count: number }[] (топ-10)
     return peakHours.slice(0, 10);
   }
 
   async getAverageRentalDuration(dto: PeriodDto) {
-    // Фронтенд ожидает: { averageMinutes, averageHours, totalRentals, distribution }
     return this.statisticsRepository.getAverageRentalDuration(dto);
   }
 
   async getRentalStatusBreakdown(dto: PeriodDto) {
     const data = await this.statisticsRepository.getRentalStatusBreakdown(dto);
-    // Фронтенд ожидает: { total, breakdown: [{ status, statusName, count, percentage }] }
     return {
       total: data.total,
       breakdown: data.breakdown.map((item: any) => ({
@@ -187,7 +169,6 @@ export class StatisticsService {
   }
 
   async getRentalSeasonality(dto: PeriodDto) {
-    // Фронтенд ожидает: { monthly: [{ month, count }], weekly, daily }
     return this.statisticsRepository.getRentalSeasonality(dto);
   }
 
@@ -208,21 +189,16 @@ export class StatisticsService {
     };
   }
 
-  // ==================== USERS / ПОЛЬЗОВАТЕЛИ ====================
-
   async getNewUsers(dto: UserStatsDto) {
-    // Фронтенд ожидает: { total, dailyStats: [{ date, total, activated, ... }], growth: { percentage } }
     return this.statisticsRepository.getNewUsers(dto);
   }
 
   async getActiveUsers(dto: UserStatsDto) {
-    // Фронтенд ожидает: { total, minBookings, activityLevels: { low, medium, high } }
     return this.statisticsRepository.getActiveUsers(dto);
   }
 
   async getTopUsersByBookings(dto: UserStatsDto) {
     const topUsers = await this.statisticsRepository.getTopUsersByBookings(dto);
-    // Фронтенд ожидает: [{ id, name, email, totalBookings, totalSpent, firstBooking, lastBooking, favoriteCoworkings }]
     return topUsers.map((user: any, index: number) => ({
       rank: index + 1,
       id: user.id,
@@ -237,7 +213,6 @@ export class StatisticsService {
   }
 
   async getUserConversion(dto: UserConversionDto) {
-    // Фронтенд ожидает: { totalRegistered, convertedUsers, conversionRate, averageTimeToFirstBooking }
     return this.statisticsRepository.getUserConversion(dto);
   }
 
@@ -257,12 +232,9 @@ export class StatisticsService {
     };
   }
 
-  // ==================== COWORKINGS / КОВОРКИНГИ ====================
-
   async getCoworkingsByBookings(dto: CoworkingStatsDto) {
     const coworkings =
       await this.statisticsRepository.getCoworkingsByBookings(dto);
-    // Фронтенд ожидает: [{ rank, id, name, city, category, image, totalBookings, totalRevenue, avgRating, userFavorite }]
     return coworkings.map((coworking: any, index: number) => ({
       rank: index + 1,
       ...coworking,
@@ -272,7 +244,6 @@ export class StatisticsService {
   async getCoworkingsByRevenue(dto: CoworkingStatsDto) {
     const coworkings =
       await this.statisticsRepository.getCoworkingsByRevenue(dto);
-    // Фронтенд ожидает: [{ rank, id, name, city, category, image, totalRevenue, bookingCount, avgRating, userFavorite }]
     return coworkings.map((coworking: any, index: number) => ({
       rank: index + 1,
       ...coworking,
@@ -282,7 +253,6 @@ export class StatisticsService {
   async getCoworkingsByRating(dto: CoworkingRatingDto) {
     const coworkings =
       await this.statisticsRepository.getCoworkingsByRating(dto);
-    // Фронтенд ожидает: [{ rank, id, name, city, category, image, avgRating, ratingCount, userFavorite }]
     return coworkings.map((coworking: any, index: number) => ({
       rank: index + 1,
       ...coworking,
@@ -292,7 +262,6 @@ export class StatisticsService {
   async getCoworkingsByFavorites(dto: CoworkingStatsDto) {
     const coworkings =
       await this.statisticsRepository.getCoworkingsByFavorites(dto);
-    // Фронтенд ожидает: [{ rank, id, name, city, category, image, favoritesCount, bookingCount, avgRating }]
     return coworkings.map((coworking: any, index: number) => ({
       rank: index + 1,
       ...coworking,
@@ -300,12 +269,10 @@ export class StatisticsService {
   }
 
   async getTimeOccupancy(dto: TimeOccupancyDto) {
-    // Фронтенд ожидает: [{ timeSlot, count, percentage }]
     return this.statisticsRepository.getTimeOccupancy(dto);
   }
 
   async getCoworkingsSummary(dto: PeriodDto) {
-    // Фронтенд ожидает: { topByBookings, topByRevenue, topByRating, topByFavorites, overallStats: { totalCoworkings, ... } }
     return this.statisticsRepository.getCoworkingsSummary(dto);
   }
 
@@ -346,16 +313,12 @@ export class StatisticsService {
     };
   }
 
-  // ==================== FEEDBACKS / ОТЗЫВЫ ====================
-
   async getAverageRating(dto: FeedbackStatsDto) {
-    // Фронтенд ожидает: { averageRating, totalReviews, ratingDistribution?, period? }
     return this.statisticsRepository.getAverageRating(dto);
   }
 
   async getRatingTrend(dto: FeedbackStatsDto) {
     const data = await this.statisticsRepository.getRatingTrend(dto);
-    // Фронтенд ожидает: [{ period, average, total/count }]
     return data.map((item: any) => ({
       period: item.period,
       average: item.average,
@@ -365,13 +328,11 @@ export class StatisticsService {
   }
 
   async getRatingDistribution(dto: FeedbackStatsDto) {
-    // Фронтенд ожидает: [{ rating, count, percentage }]
     return this.statisticsRepository.getRatingDistribution(dto);
   }
 
   async getReviewsByCoworking(dto: FeedbackStatsDto) {
     const reviews = await this.statisticsRepository.getReviewsByCoworking(dto);
-    // Фронтенд ожидает: [{ rank, id, name, city, category, image, totalReviews, averageRating }]
     return reviews.map((review: any, index: number) => ({
       rank: index + 1,
       ...review,
@@ -379,12 +340,10 @@ export class StatisticsService {
   }
 
   async getTextAnalytics(dto: TextAnalyticsDto) {
-    // Фронтенд ожидает: { totalFeedbacks, totalWords, uniqueWords, topWords: [{ word, count }], ratingAnalysis }
     return this.statisticsRepository.getTextAnalytics(dto);
   }
 
   async getFeedbackSummary(dto: FeedbackStatsDto) {
-    // Фронтенд ожидает: { overview, trend, distribution, topCoworkings, popularWords }
     return this.statisticsRepository.getFeedbackSummary(dto);
   }
 
@@ -405,8 +364,6 @@ export class StatisticsService {
     };
   }
 
-  // ==================== HELPERS ====================
-
   private getDayIndex(dayName: string): number {
     const days: Record<string, number> = {
       Sunday: 0,
@@ -418,5 +375,17 @@ export class StatisticsService {
       Saturday: 6,
     };
     return days[dayName] ?? 0;
+  }
+
+  async exportRawData(dto: RawDataExportDto): Promise<string> {
+    return this.statisticsRepository.exportRawData(dto);
+  }
+
+  async exportRentalsData(dto: RawDataExportDto): Promise<string> {
+    return this.statisticsRepository.exportRentalsData(dto);
+  }
+
+  async exportPaymentsData(dto: RawDataExportDto): Promise<string> {
+    return this.statisticsRepository.exportPaymentsData(dto);
   }
 }

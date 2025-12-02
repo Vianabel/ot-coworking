@@ -1,4 +1,12 @@
-import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Query,
+  Res,
+} from '@nestjs/common';
 import { StatisticsService } from './statistics.service';
 import {
   PeriodDto,
@@ -11,15 +19,15 @@ import {
   CoworkingRatingDto,
   TextAnalyticsDto,
   FeedbackStatsDto,
+  RawDataExportDto,
 } from '../dto/statistics.dto';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Response } from 'express';
 
 @ApiTags('Statistics')
 @Controller('statistics')
 export class StatisticsController {
   constructor(private readonly statisticsService: StatisticsService) {}
-
-  // ==================== REVENUE / ФИНАНСЫ ====================
 
   @Get('revenue/overview')
   @ApiOperation({ summary: 'Общая выручка за период' })
@@ -75,8 +83,6 @@ export class StatisticsController {
     return this.statisticsService.getMonthlyRevenue();
   }
 
-  // ==================== BOOKINGS / БРОНИРОВАНИЯ ====================
-
   @Get('bookings/status-ratio')
   @ApiOperation({ summary: 'Статистика статусов бронирований' })
   @ApiResponse({
@@ -94,8 +100,6 @@ export class StatisticsController {
     return this.statisticsService.getBookingConversion(dto);
   }
 
-  // ==================== FINANCIAL / ФИНАНСЫ (СВОДКА) ====================
-
   @Get('financial/summary')
   @ApiOperation({ summary: 'Сводная финансовая статистика' })
   @ApiResponse({
@@ -105,8 +109,6 @@ export class StatisticsController {
   async getFinancialSummary(@Query() dto: PeriodDto) {
     return this.statisticsService.getFinancialSummary(dto);
   }
-
-  // ==================== RENTALS / АРЕНДЫ ====================
 
   @Get('rentals/total')
   @ApiOperation({ summary: 'Общее количество бронирований за период' })
@@ -172,8 +174,6 @@ export class StatisticsController {
     return this.statisticsService.getRentalSummary(dto);
   }
 
-  // ==================== USERS / ПОЛЬЗОВАТЕЛИ ====================
-
   @Get('users/new')
   @ApiOperation({ summary: 'Новые пользователи за период' })
   @ApiResponse({
@@ -225,8 +225,6 @@ export class StatisticsController {
   async getUserSummary(@Query() dto: UserStatsDto) {
     return this.statisticsService.getUserSummary(dto);
   }
-
-  // ==================== COWORKINGS / КОВОРКИНГИ ====================
 
   @Get('coworkings/by-bookings')
   @ApiOperation({ summary: 'Рейтинг коворкингов по количеству бронирований' })
@@ -301,8 +299,6 @@ export class StatisticsController {
     return this.statisticsService.getCoworkingDetailedStats(id, dto);
   }
 
-  // ==================== FEEDBACKS / ОТЗЫВЫ ====================
-
   @Get('feedbacks/average-rating')
   @ApiOperation({ summary: 'Средний рейтинг за период' })
   @ApiResponse({
@@ -374,5 +370,74 @@ export class StatisticsController {
     @Query() dto: PeriodDto,
   ) {
     return this.statisticsService.getCoworkingFeedbackAnalysis(id, dto);
+  }
+
+  @Get('export/raw-data')
+  @ApiOperation({ summary: 'Экспорт сырых данных аренд и платежей в CSV' })
+  @ApiResponse({
+    status: 200,
+    description: 'CSV файл с сырыми данными',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Некорректные параметры запроса',
+  })
+  async exportRawData(@Query() dto: RawDataExportDto, @Res() res: Response) {
+    try {
+      const csvData = await this.statisticsService.exportRawData(dto);
+
+      // Устанавливаем заголовки для скачивания файла
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="raw-data-${new Date().toISOString().split('T')[0]}.csv"`,
+      );
+
+      res.send(csvData);
+    } catch (error) {
+      throw new BadRequestException('Ошибка при экспорте данных');
+    }
+  }
+
+  @Get('export/rentals')
+  @ApiOperation({ summary: 'Экспорт данных аренд в CSV' })
+  @ApiResponse({
+    status: 200,
+    description: 'CSV файл с данными аренд',
+  })
+  async exportRentalsData(
+    @Query() dto: RawDataExportDto,
+    @Res() res: Response,
+  ) {
+    const csvData = await this.statisticsService.exportRentalsData(dto);
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="rentals-${new Date().toISOString().split('T')[0]}.csv"`,
+    );
+
+    res.send(csvData);
+  }
+
+  @Get('export/payments')
+  @ApiOperation({ summary: 'Экспорт данных платежей в CSV' })
+  @ApiResponse({
+    status: 200,
+    description: 'CSV файл с данными платежей',
+  })
+  async exportPaymentsData(
+    @Query() dto: RawDataExportDto,
+    @Res() res: Response,
+  ) {
+    const csvData = await this.statisticsService.exportPaymentsData(dto);
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="payments-${new Date().toISOString().split('T')[0]}.csv"`,
+    );
+
+    res.send(csvData);
   }
 }

@@ -9,6 +9,7 @@ import BusinessIcon from "@mui/icons-material/Business"
 import StarIcon from "@mui/icons-material/Star"
 import EventIcon from "@mui/icons-material/Event"
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import {CloudDownloadIcon} from "lucide-react";
 
 interface StatPanel {
     title: string
@@ -53,6 +54,13 @@ const statisticsPanels: StatPanel[] = [
         path: "/admin/statistics/feedback",
         icon: <StarIcon sx={{ fontSize: 48 }} />,
         color: "#f44336",
+    },
+    {
+        title: "Экспорт сырых данных",
+        description: "Выгрузка аренд и платежей в CSV",
+        path: "/admin/statistics/raw-data-export",
+        icon: <CloudDownloadIcon style={{ fontSize: 48 }} />,
+        color: "#673ab7",
     },
 ]
 

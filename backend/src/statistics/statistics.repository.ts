@@ -11,13 +11,13 @@ import {
   TimeOccupancyDto,
   FeedbackStatsDto,
   TextAnalyticsDto,
+  RawDataExportDto,
 } from '../dto/statistics.dto';
+import { russianStopWords, englishStopWords } from './stopWords';
 
 @Injectable()
 export class StatisticsRepository {
   constructor(private readonly prisma: PrismaService) {}
-
-  // ==================== REVENUE ====================
 
   async getRevenueOverview(dto: PeriodDto) {
     const whereCondition = this.buildDateCondition(dto);
@@ -183,8 +183,6 @@ export class StatisticsRepository {
     };
   }
 
-  // ==================== RENTALS ====================
-
   async getRentalCount(dto: PeriodDto) {
     const whereCondition = this.buildDateCondition(dto, 'date_of_rent');
 
@@ -302,8 +300,6 @@ export class StatisticsRepository {
 
     return this.analyzeSeasonality(rentals);
   }
-
-  // ==================== USERS ====================
 
   async getNewUsers(dto: UserStatsDto) {
     const whereCondition = this.buildDateCondition(dto, 'createdAt');
@@ -543,8 +539,6 @@ export class StatisticsRepository {
       ),
     };
   }
-
-  // ==================== COWORKINGS ====================
 
   async getCoworkingsByBookings(dto: CoworkingStatsDto) {
     const whereCondition = this.buildDateCondition(
@@ -857,8 +851,6 @@ export class StatisticsRepository {
     };
   }
 
-  // ==================== FEEDBACKS ====================
-
   async getAverageRating(dto: FeedbackStatsDto) {
     const whereCondition = this.buildDateCondition(dto, 'dateOfFeedback');
 
@@ -912,7 +904,6 @@ export class StatisticsRepository {
   async getRatingDistribution(dto: FeedbackStatsDto) {
     let whereCondition: any = {};
 
-    // Check if it's a DTO or already a where condition
     if (dto.startDate !== undefined || dto.endDate !== undefined) {
       whereCondition = this.buildDateCondition(dto, 'dateOfFeedback');
       if (dto.coworkingId) {
@@ -1044,8 +1035,6 @@ export class StatisticsRepository {
     };
   }
 
-  // ==================== PRIVATE HELPERS ====================
-
   private groupPaymentsByPeriod(payments: any[], period: string) {
     const groups: Record<string, { revenue: number; count: number }> = {};
 
@@ -1064,7 +1053,6 @@ export class StatisticsRepository {
         const quarter = Math.ceil((date.getMonth() + 1) / 3);
         key = `${date.getFullYear()}-Q${quarter}`;
       } else {
-        // month
         key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
       }
 
@@ -1142,6 +1130,8 @@ export class StatisticsRepository {
           coworkingName: Coworking.name,
           totalBookedMinutes: 0,
           rentalCount: 0,
+          openingTime: Coworking.openingTime,
+          closingTime: Coworking.closingTime,
         });
       }
 
@@ -1155,31 +1145,55 @@ export class StatisticsRepository {
     });
 
     const result = Array.from(coworkingMap.values()).map((data: any) => {
-      const coworkingRental = rentals.find(
-        (r) => r.Coworking.id === data.coworkingId,
-      );
-      const openingTime = new Date(
-        `1970-01-01T${coworkingRental?.Coworking.openingTime || '09:00'}`,
-      );
-      const closingTime = new Date(
-        `1970-01-01T${coworkingRental?.Coworking.closingTime || '21:00'}`,
-      );
-      const dailyOperatingMinutes =
-        (closingTime.getTime() - openingTime.getTime()) / (1000 * 60);
+      const openingTime = new Date(data.openingTime);
+      const closingTime = new Date(data.closingTime);
 
-      const days =
-        dto.startDate && dto.endDate
-          ? (new Date(dto.endDate).getTime() -
-              new Date(dto.startDate).getTime()) /
-              (1000 * 60 * 60 * 24) +
-            1
-          : 30;
+      const openingHours = openingTime.getHours();
+      const openingMinutes = openingTime.getMinutes();
+      const closingHours = closingTime.getHours();
+      const closingMinutes = closingTime.getMinutes();
+
+      let dailyOperatingMinutes =
+        closingHours * 60 +
+        closingMinutes -
+        (openingHours * 60 + openingMinutes);
+
+      if (dailyOperatingMinutes <= 0) {
+        dailyOperatingMinutes += 24 * 60;
+      }
+
+      if (dailyOperatingMinutes <= 0) {
+        dailyOperatingMinutes = 12 * 60;
+      }
+
+      let days = 30;
+      if (dto.startDate && dto.endDate) {
+        const start = new Date(dto.startDate);
+        const end = new Date(dto.endDate);
+        days =
+          Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) +
+          1;
+      }
 
       const totalAvailableMinutes = dailyOperatingMinutes * days;
       const occupancyRate =
         totalAvailableMinutes > 0
           ? (data.totalBookedMinutes / totalAvailableMinutes) * 100
           : 0;
+
+      console.log(`Коворкинг ${data.coworkingId} "${data.coworkingName}":`, {
+        openingTime: data.openingTime,
+        closingTime: data.closingTime,
+        openingHours,
+        openingMinutes,
+        closingHours,
+        closingMinutes,
+        dailyOperatingMinutes,
+        days,
+        totalBookedMinutes: data.totalBookedMinutes,
+        totalAvailableMinutes,
+        occupancyRate: Math.min(occupancyRate, 100),
+      });
 
       return {
         ...data,
@@ -1372,7 +1386,7 @@ export class StatisticsRepository {
     return Object.entries(dailyGroups).map(([date, stats]) => ({
       date,
       total: stats.total,
-      count: stats.total, // alias for frontend compatibility
+      count: stats.total,
       activated: stats.activated,
       administrators: stats.administrators,
       regular: stats.regular,
@@ -1590,7 +1604,6 @@ export class StatisticsRepository {
 
     const timeSlots = new Map<string, number>();
 
-    // Initialize all time slots
     for (let hour = 0; hour < 24; hour++) {
       const h = hour.toString().padStart(2, '0');
       if (byHour) {
@@ -1709,7 +1722,6 @@ export class StatisticsRepository {
         const quarter = Math.ceil((date.getMonth() + 1) / 3);
         key = `${date.getFullYear()}-Q${quarter}`;
       } else {
-        // month
         key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
       }
 
@@ -1743,238 +1755,6 @@ export class StatisticsRepository {
       .map((f) => f.feedbackText || '')
       .join(' ')
       .toLowerCase();
-
-    const russianStopWords = new Set([
-      'и',
-      'в',
-      'во',
-      'не',
-      'что',
-      'он',
-      'на',
-      'я',
-      'с',
-      'со',
-      'как',
-      'а',
-      'то',
-      'все',
-      'она',
-      'так',
-      'его',
-      'но',
-      'да',
-      'ты',
-      'к',
-      'у',
-      'же',
-      'вы',
-      'за',
-      'бы',
-      'по',
-      'только',
-      'ее',
-      'мне',
-      'было',
-      'вот',
-      'от',
-      'меня',
-      'еще',
-      'нет',
-      'о',
-      'из',
-      'ему',
-      'теперь',
-      'когда',
-      'даже',
-      'ну',
-      'вдруг',
-      'ли',
-      'если',
-      'уже',
-      'или',
-      'ни',
-      'быть',
-      'был',
-      'него',
-      'до',
-      'вас',
-      'нибудь',
-      'опять',
-      'уж',
-      'вам',
-      'ведь',
-      'там',
-      'потом',
-      'себя',
-      'ничего',
-      'ей',
-      'может',
-      'они',
-      'тут',
-      'где',
-      'есть',
-      'надо',
-      'ней',
-      'для',
-      'мы',
-      'тебя',
-      'их',
-      'чем',
-      'была',
-      'сам',
-      'чтоб',
-      'без',
-      'будто',
-      'чего',
-      'раз',
-      'тоже',
-      'себе',
-      'под',
-      'будет',
-      'ж',
-      'тогда',
-      'кто',
-      'этот',
-      'того',
-      'потому',
-      'этого',
-      'какой',
-      'совсем',
-      'ним',
-      'здесь',
-      'этом',
-      'один',
-      'почти',
-      'мой',
-      'тем',
-      'чтобы',
-      'нее',
-      'сейчас',
-      'были',
-      'куда',
-      'зачем',
-      'всех',
-      'никогда',
-      'можно',
-      'при',
-      'наконец',
-      'два',
-      'об',
-      'другой',
-      'хоть',
-      'после',
-      'над',
-      'больше',
-      'тот',
-      'через',
-      'эти',
-      'нас',
-      'про',
-      'всего',
-      'них',
-      'какая',
-      'много',
-      'разве',
-      'три',
-      'эту',
-      'моя',
-      'впрочем',
-      'хорошо',
-      'свою',
-      'этой',
-      'перед',
-      'иногда',
-      'лучше',
-      'чуть',
-      'том',
-      'нельзя',
-      'такой',
-      'им',
-      'более',
-      'всегда',
-      'конечно',
-      'всю',
-      'между',
-    ]);
-
-    const englishStopWords = new Set([
-      'a',
-      'an',
-      'the',
-      'and',
-      'or',
-      'but',
-      'in',
-      'on',
-      'at',
-      'to',
-      'for',
-      'of',
-      'with',
-      'by',
-      'from',
-      'up',
-      'about',
-      'into',
-      'through',
-      'during',
-      'before',
-      'after',
-      'above',
-      'below',
-      'between',
-      'among',
-      'is',
-      'are',
-      'was',
-      'were',
-      'be',
-      'been',
-      'being',
-      'have',
-      'has',
-      'had',
-      'do',
-      'does',
-      'did',
-      'will',
-      'would',
-      'could',
-      'should',
-      'may',
-      'might',
-      'must',
-      'can',
-      'shall',
-      'this',
-      'that',
-      'these',
-      'those',
-      'i',
-      'you',
-      'he',
-      'she',
-      'it',
-      'we',
-      'they',
-      'me',
-      'him',
-      'her',
-      'us',
-      'them',
-      'my',
-      'your',
-      'his',
-      'its',
-      'our',
-      'their',
-      'mine',
-      'yours',
-      'hers',
-      'ours',
-      'theirs',
-    ]);
 
     const words = allText
       .replace(/[^\w\sа-яё]/gi, ' ')
@@ -2055,5 +1835,211 @@ export class StatisticsRepository {
     });
 
     return Object.values(byRating).sort((a, b) => b.rating - a.rating);
+  }
+
+  async exportRawData(dto: RawDataExportDto): Promise<string> {
+    const rentalsData = await this.getRawRentalsData(dto);
+    const paymentsData = await this.getRawPaymentsData(dto);
+
+    const combinedData = rentalsData.map((rental) => {
+      const payment = paymentsData.find((p) => p.rentalRecordId === rental.id);
+      return {
+        rentalId: rental.id,
+        userId: rental.userId,
+        userEmail: rental.User?.email || '',
+        coworkingId: rental.coworkingId,
+        coworkingName: rental.Coworking?.name || '',
+        dateOfRent: rental.date_of_rent,
+        timeStart: rental.time_start,
+        timeEnd: rental.time_end,
+        rentalCreatedAt: rental.createdAt,
+        rentalStatus: rental.status,
+
+        // Данные платежа
+        paymentId: payment?.id || '',
+        paymentExternalId: payment?.paymentId || '',
+        paymentStatus: payment?.paymentStatus || '',
+        paymentAmount: payment?.amount || 0,
+        paymentReceiptId: payment?.receiptId || '',
+        paymentCreatedAt: payment?.createdAt || '',
+      };
+    });
+
+    return this.convertToCSV(combinedData);
+  }
+
+  async exportRentalsData(dto: RawDataExportDto): Promise<string> {
+    const rentalsData = await this.getRawRentalsData(dto);
+
+    const formattedData = rentalsData.map((rental) => ({
+      id: rental.id,
+      userId: rental.userId,
+      userEmail: rental.User?.email || '',
+      userName: rental.User?.name || '',
+      coworkingId: rental.coworkingId,
+      coworkingName: rental.Coworking?.name || '',
+      dateOfRent: rental.date_of_rent,
+      timeStart: rental.time_start,
+      timeEnd: rental.time_end,
+      rentalDuration: `${Math.round(((new Date(rental.time_end).getTime() - new Date(rental.time_start).getTime()) / (1000 * 60 * 60)) * 10) / 10} ч`,
+      createdAt: rental.createdAt,
+      status: rental.status,
+      totalPrice: rental.Coworking?.price
+        ? Math.round(
+            ((new Date(rental.time_end).getTime() -
+              new Date(rental.time_start).getTime()) /
+              (1000 * 60 * 60)) *
+              rental.Coworking.price *
+              10,
+          ) / 10
+        : 0,
+    }));
+
+    return this.convertToCSV(formattedData);
+  }
+
+  async exportPaymentsData(dto: RawDataExportDto): Promise<string> {
+    const paymentsData = await this.getRawPaymentsData(dto);
+
+    const formattedData = paymentsData.map((payment) => ({
+      id: payment.id,
+      rentalRecordId: payment.rentalRecordId,
+      paymentId: payment.paymentId,
+      paymentStatus: payment.paymentStatus,
+      amount: payment.amount,
+      receiptId: payment.receiptId || '',
+      qrCodeData: payment.qrCodeData ? 'Да' : 'Нет',
+      accessCode: payment.accessCode || '',
+      createdAt: payment.createdAt,
+      userId: payment.RentalRecord?.userId || '',
+      coworkingId: payment.RentalRecord?.coworkingId || '',
+      coworkingName: payment.RentalRecord?.Coworking?.name || '',
+      rentalDate: payment.RentalRecord?.date_of_rent || '',
+      rentalTimeStart: payment.RentalRecord?.time_start || '',
+      rentalTimeEnd: payment.RentalRecord?.time_end || '',
+    }));
+
+    return this.convertToCSV(formattedData);
+  }
+
+  private async getRawRentalsData(dto: RawDataExportDto): Promise<any[]> {
+    const whereCondition = this.buildDateCondition(dto, 'date_of_rent');
+
+    if (dto.userId) {
+      whereCondition.userId = dto.userId;
+    }
+
+    if (dto.coworkingId) {
+      whereCondition.coworkingId = dto.coworkingId;
+    }
+
+    if (dto.completedOnly) {
+      whereCondition.status = 'completed';
+    }
+
+    return this.prisma.rentalRecord.findMany({
+      where: whereCondition,
+      include: {
+        User: {
+          select: {
+            id: true,
+            email: true,
+            name: true,
+          },
+        },
+        Coworking: {
+          select: {
+            id: true,
+            name: true,
+            price: true,
+          },
+        },
+      },
+      orderBy: {
+        date_of_rent: 'desc',
+      },
+    });
+  }
+
+  private async getRawPaymentsData(dto: RawDataExportDto): Promise<any[]> {
+    const whereCondition = this.buildDateCondition(dto, 'createdAt');
+
+    const payments = await this.prisma.payment.findMany({
+      where: whereCondition,
+      include: {
+        RentalRecord: {
+          include: {
+            Coworking: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    let filteredPayments = payments;
+
+    if (dto.userId) {
+      filteredPayments = filteredPayments.filter(
+        (p) => p.RentalRecord?.userId === dto.userId,
+      );
+    }
+
+    if (dto.coworkingId) {
+      filteredPayments = filteredPayments.filter(
+        (p) => p.RentalRecord?.coworkingId === dto.coworkingId,
+      );
+    }
+
+    if (dto.completedOnly) {
+      filteredPayments = filteredPayments.filter(
+        (p) => p.paymentStatus === 'succeeded',
+      );
+    }
+
+    return filteredPayments;
+  }
+
+  private convertToCSV(data: any[]): string {
+    if (data.length === 0) {
+      return '';
+    }
+
+    const headers = Object.keys(data[0]);
+
+    const csvRows = [
+      headers.join(','),
+      ...data.map((row) =>
+        headers
+          .map((header) => {
+            const value = row[header];
+
+            if (value === null || value === undefined) {
+              return '';
+            }
+
+            const stringValue = String(value);
+
+            if (
+              stringValue.includes(',') ||
+              stringValue.includes('"') ||
+              stringValue.includes('\n')
+            ) {
+              return `"${stringValue.replace(/"/g, '""')}"`;
+            }
+
+            return stringValue;
+          })
+          .join(','),
+      ),
+    ];
+
+    const BOM = '\uFEFF';
+    return BOM + csvRows.join('\n');
   }
 }

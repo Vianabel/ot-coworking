@@ -36,6 +36,7 @@ import UsersStatisticsPage from "./pages/Admin/statistics/UsersStatisticsPage";
 import FeedbackStatisticsPage from "./pages/Admin/statistics/FeedbackStatisticsPage";
 import CoworkingsStatisticsPage from "./pages/Admin/statistics/CoworkingsStatisticsPage";
 import {GoogleCallbackPage} from "./pages/Auth/GoogleCallbackPage";
+import RawDataExportPage from "./pages/Admin/statistics/RawDataExportPage";
 
 function App() {
     return (
@@ -66,6 +67,7 @@ function App() {
                             <Route path="/admin/statistics/users" element={<UsersStatisticsPage />} />
                             <Route path="/admin/statistics/coworkings" element={<CoworkingsStatisticsPage />} />
                             <Route path="/admin/statistics/feedback" element={<FeedbackStatisticsPage />} />
+                            <Route path="/admin/statistics/raw-data-export" element={<RawDataExportPage />} />
                             <Route path="/admin/coworkings" element={<AdminCoworkingPage/>}/>
                             <Route path="/admin/coworkings/add" element={<AdminCoworkingForm/>}/>
                             <Route path="/admin/coworkings/edit/:id" element={<AdminCoworkingForm/>}/>

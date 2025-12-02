@@ -2,7 +2,7 @@ import {
     CoworkingRatingDto,
     CoworkingStatsDto,
     FeedbackStatsDto,
-    PeriodDto,
+    PeriodDto, RawDataExportDto,
     TimeOccupancyDto,
     UserStatsDto
 } from "types/statistics"
@@ -186,4 +186,28 @@ export const fetchFeedbackSummary = async (params: FeedbackStatsDto) => {
 export const fetchCoworkingFeedbackAnalysis = async (coworkingId: number, params: PeriodDto) => {
     const response = await api.get(`/statistics/feedbacks/coworking/${coworkingId}/analysis`, { params })
     return response.data
+}
+
+export const exportRawData = async (params: RawDataExportDto) => {
+    const response = await api.get("/statistics/export/raw-data", {
+        params,
+        responseType: 'blob' // Важно: указываем blob для скачивания файла
+    });
+    return response.data;
+}
+
+export const exportRentalsData = async (params: RawDataExportDto) => {
+    const response = await api.get("/statistics/export/rentals", {
+        params,
+        responseType: 'blob'
+    });
+    return response.data;
+}
+
+export const exportPaymentsData = async (params: RawDataExportDto) => {
+    const response = await api.get("/statistics/export/payments", {
+        params,
+        responseType: 'blob'
+    });
+    return response.data;
 }
