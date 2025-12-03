@@ -10,51 +10,62 @@ export function LogExecution() {
     const originalMethod = descriptor.value;
     const className = target.constructor.name;
 
+    // ВАЖНО: Сохраняем оригинальный метод как стрелочную функцию
     descriptor.value = async function (...args: any[]) {
-      // Получаем логгер из текущего контекста
-      const logger: Logger = this.logger;
+      // ВАЖНО: Получаем логгер корректно
+      let logger: Logger;
 
-      if (!logger) {
-        return originalMethod.apply(this, args);
+      try {
+        // Пытаемся получить логгер разными способами
+        if (this && this.logger) {
+          logger = this.logger;
+        } else if (
+          this &&
+          this.constructor &&
+          this.constructor.prototype.logger
+        ) {
+          logger = this.constructor.prototype.logger;
+        } else {
+          // Если логгер не найден, всё равно выполняем метод
+          console.warn(
+            `[LogExecution] No logger found in ${className}.${propertyKey}`,
+          );
+          return await originalMethod.apply(this, args);
+        }
+      } catch (error) {
+        // Если ошибка при получении логгера, всё равно выполняем метод
+        console.warn(`[LogExecution] Error getting logger: ${error.message}`);
+        return await originalMethod.apply(this, args);
       }
 
       const start = Date.now();
       const logContext = `${className}.${propertyKey}`;
 
-      // Безопасно логируем аргументы, исключая Request и Response объекты
+      // Безопасно логируем аргументы
       const safeArgs = args.map((arg) => {
-        // Пропускаем объекты Request и Response
-        if (
-          arg &&
-          typeof arg === 'object' &&
-          ('headers' in arg || 'method' in arg || 'url' in arg)
-        ) {
-          // Для Request объектов логируем только безопасные поля
-          if ('user' in arg) {
-            return {
-              type: 'Request',
-              user: arg.user,
-              method: arg.method,
-              url: arg.url,
-              // Другие безопасные поля
-            };
+        if (arg && typeof arg === 'object') {
+          // Пропускаем сложные объекты
+          if (arg instanceof Date) return arg;
+          if (Array.isArray(arg)) return `[Array(${arg.length})]`;
+          if (arg.constructor && arg.constructor.name) {
+            return `[${arg.constructor.name}]`;
           }
-          return { type: 'Request/Response', method: arg.method, url: arg.url };
         }
         return sanitizeObject(arg);
       });
 
-      logger.debug(
-        {
-          context: logContext,
-          method: propertyKey,
-          args: safeArgs,
-          event: 'method_started',
-        },
-        `Starting ${propertyKey}`,
-      );
-
       try {
+        logger.debug(
+          {
+            context: logContext,
+            method: propertyKey,
+            args: safeArgs,
+            event: 'method_started',
+          },
+          `Starting ${propertyKey}`,
+        );
+
+        // ВАЖНО: Выполняем оригинальный метод с правильным контекстом
         const result = await originalMethod.apply(this, args);
         const duration = Date.now() - start;
 
@@ -92,22 +103,44 @@ export function LogExecution() {
   };
 }
 
-// Альтернативный вариант - добавить отдельную функцию для обработки Request объектов
-export function sanitizeArgs(args: any[]): any[] {
-  return args.map((arg) => {
-    // Если это объект запроса Express
-    if (arg && typeof arg === 'object' && 'headers' in arg) {
-      const sanitizedReq = {
-        method: arg.method,
-        url: arg.url,
-        params: arg.params,
-        query: arg.query,
-        ip: arg.ip,
-        userAgent: arg.headers['user-agent'],
-        user: arg.user ? { id: arg.user.id } : undefined,
-      };
-      return sanitizeObject(sanitizedReq);
-    }
-    return sanitizeObject(arg);
-  });
+export function SimpleLog() {
+  return function (
+    target: any,
+    propertyKey: string,
+    descriptor: PropertyDescriptor,
+  ) {
+    const originalMethod = descriptor.value;
+
+    descriptor.value = async function (...args: any[]) {
+      const logger = this.logger;
+      const start = Date.now();
+
+      if (logger) {
+        logger.debug(`${target.constructor.name}.${propertyKey} started`);
+      }
+
+      try {
+        const result = await originalMethod.apply(this, args);
+
+        if (logger) {
+          const duration = Date.now() - start;
+          logger.debug(
+            `${target.constructor.name}.${propertyKey} completed in ${duration}ms`,
+          );
+        }
+
+        return result;
+      } catch (error) {
+        if (logger) {
+          const duration = Date.now() - start;
+          logger.error(
+            `${target.constructor.name}.${propertyKey} failed after ${duration}ms: ${error.message}`,
+          );
+        }
+        throw error;
+      }
+    };
+
+    return descriptor;
+  };
 }

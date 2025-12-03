@@ -14,59 +14,117 @@ import {
 import { PaymentsService } from './payments.service';
 import { CreatePaymentDto } from '../dto/payments.dto';
 import { ApiOperation } from '@nestjs/swagger';
+import { PinoLogger } from 'nestjs-pino';
+import { SimpleLog } from '../decorators/log.decorator';
 
 @Controller('/payments')
 export class PaymentsController {
-  constructor(private readonly paymentsService: PaymentsService) {}
+  constructor(
+    private readonly paymentsService: PaymentsService,
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(PaymentsController.name);
+  }
 
   @Get('')
+  @SimpleLog()
   @ApiOperation({ summary: 'Получить платежи пользователя' })
   async getUserPayments(@Req() req: any) {
+    this.logger.info('Получение платежей пользователя', {
+      method: 'GET',
+      endpoint: '/payments',
+      userId: req.user?.id,
+    });
     return this.paymentsService.getUserPayments(req.user.id);
   }
 
   @Get('/:id/receipt')
+  @SimpleLog()
   @ApiOperation({ summary: 'Получить чек по ID платежа' })
   async getReceipt(@Param('id') paymentId: string, @Req() req: any) {
+    this.logger.info('Получение чека', {
+      method: 'GET',
+      endpoint: `/payments/${paymentId}/receipt`,
+      paymentId,
+      userId: req.user?.id,
+    });
     return this.paymentsService.getReceipt(paymentId, req.user.id);
   }
 
   @Get('/:id/coworking')
+  @SimpleLog()
   @ApiOperation({ summary: 'Получить ID коворкинга по платежу' })
   async getCoworkingByPayment(@Param('id') paymentId: string, @Req() req: any) {
+    this.logger.info('Получение коворкинга по платежу', {
+      method: 'GET',
+      endpoint: `/payments/${paymentId}/coworking`,
+      paymentId,
+      userId: req.user?.id,
+    });
     return this.paymentsService.getCoworkingByPayment(paymentId, req.user.id);
   }
 
   @Post('/:id')
   @UsePipes(new ValidationPipe())
+  @SimpleLog()
   @ApiOperation({ summary: 'Создать платеж для коворкинга' })
   async createPayment(
     @Body() dto: CreatePaymentDto,
     @Req() req: any,
     @Param('id', ParseIntPipe) coworkingId: number,
   ) {
+    this.logger.info('Создание платежа', {
+      method: 'POST',
+      endpoint: `/payments/${coworkingId}`,
+      coworkingId,
+      userId: req.user?.id,
+      timeStart: dto.timeStart,
+      timeEnd: dto.timeEnd,
+    });
     return this.paymentsService.createPayment(req.user.id, dto, coworkingId);
   }
 
   @Post('/webhook/receive')
+  @SimpleLog()
   async handleWebhook(@Body() webhookData: any) {
+    this.logger.info('Обработка вебхука', {
+      method: 'POST',
+      endpoint: '/payments/webhook/receive',
+      event: webhookData.event,
+      objectId: webhookData.object?.id,
+    });
     return this.paymentsService.handleWebhook(webhookData);
   }
 
   @Patch('/:id/cancel')
   @UsePipes(new ValidationPipe())
+  @SimpleLog()
   @ApiOperation({ summary: 'Отменить платеж' })
   async cancelPayment(@Req() req: any, @Param('id') paymentId: string) {
+    this.logger.info('Отмена платежа', {
+      method: 'PATCH',
+      endpoint: `/payments/${paymentId}/cancel`,
+      paymentId,
+      userId: req.user?.id,
+    });
     return this.paymentsService.cancelPayment(req.user.id, paymentId);
   }
 
   @Get('/availability/:id')
+  @SimpleLog()
   @ApiOperation({ summary: 'Проверить доступность коворкинга' })
   async checkAvailability(
     @Param('id', ParseIntPipe) coworkingId: number,
     @Query('start') start: string,
     @Query('end') end: string,
   ) {
+    this.logger.info('Проверка доступности коворкинга', {
+      method: 'GET',
+      endpoint: `/payments/availability/${coworkingId}`,
+      coworkingId,
+      start,
+      end,
+    });
     return this.paymentsService.checkAvailability(
       coworkingId,
       new Date(start),
