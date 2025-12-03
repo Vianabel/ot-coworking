@@ -30,6 +30,9 @@ import { StatisticsModule } from './statistics/statistics.module';
 import { LoggerModule } from 'nestjs-pino';
 import { pinoProductionConfig } from './config/pino-production.config';
 import { HealthController } from './health/health.controller';
+import { MetricsModule } from './metrics/metrics.module';
+import { MetricsController } from './metrics/metrics.controller';
+import { MetricsMiddleware } from './middlewares/metrics.middleware';
 
 @Module({
   imports: [
@@ -70,8 +73,9 @@ import { HealthController } from './health/health.controller';
     FavoriteModule,
     NotificationModule,
     StatisticsModule,
+    MetricsModule,
   ],
-  controllers: [AuthController, HealthController],
+  controllers: [AuthController, HealthController, MetricsController],
   providers: [GoogleStrategy, S3Service],
 })
 export class AppModule implements NestModule {
@@ -144,6 +148,8 @@ export class AppModule implements NestModule {
       { path: 'auth/logout', method: RequestMethod.POST },
       { path: 'auth/submit-password', method: RequestMethod.POST },
     ];
+
+    consumer.apply(MetricsMiddleware).forRoutes('*');
 
     consumer
       .apply(authMiddleware([Role.administrator]))
