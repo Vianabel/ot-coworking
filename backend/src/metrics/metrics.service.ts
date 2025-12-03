@@ -7,26 +7,47 @@ import {
   collectDefaultMetrics,
 } from 'prom-client';
 
+export interface OperationMetrics {
+  entity: string;
+  operation: string;
+  status: 'success' | 'error' | 'warning';
+  userRole?: string;
+  duration?: number;
+}
+
 @Injectable()
 export class MetricsService implements OnModuleInit {
   private registry = new Registry();
 
-  // Бизнес-метрики
-  public categoryOperations = new Counter({
-    name: 'coworking_category_operations_total',
-    help: 'Total operations on categories',
-    labelNames: ['operation', 'status', 'user_role'],
+  // ========== УНИВЕРСАЛЬНЫЕ МЕТРИКИ ==========
+
+  // Метрики для всех сущностей
+  public entityOperations = new Counter({
+    name: 'coworking_entity_operations_total',
+    help: 'Total operations on all entities',
+    labelNames: ['entity', 'operation', 'status', 'user_role'],
     registers: [this.registry],
   });
 
+  // Время выполнения операций по сущностям
+  public entityOperationDuration = new Histogram({
+    name: 'coworking_entity_operation_duration_seconds',
+    help: 'Entity operation duration in seconds',
+    labelNames: ['entity', 'operation', 'status'],
+    buckets: [0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 2, 5],
+    registers: [this.registry],
+  });
+
+  // Активность пользователей
   public userActivities = new Counter({
     name: 'coworking_user_activities_total',
-    help: 'Total user activities',
-    labelNames: ['action', 'resource', 'user_role'],
+    help: 'Total user activities by type',
+    labelNames: ['entity', 'operation', 'user_role', 'action_type'],
     registers: [this.registry],
   });
 
-  // Метрики производительности
+  // ========== ТЕХНИЧЕСКИЕ МЕТРИКИ ==========
+
   public httpRequestDuration = new Histogram({
     name: 'coworking_http_request_duration_seconds',
     help: 'HTTP request duration in seconds',
@@ -38,12 +59,47 @@ export class MetricsService implements OnModuleInit {
   public databaseQueryDuration = new Histogram({
     name: 'coworking_database_query_duration_seconds',
     help: 'Database query duration in seconds',
-    labelNames: ['operation', 'table', 'success'],
+    labelNames: ['operation', 'table', 'entity', 'success'],
     buckets: [0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1],
     registers: [this.registry],
   });
 
-  // Метрики ресурсов
+  // ========== БИЗНЕС-МЕТРИКИ ДЛЯ КОНКРЕТНЫХ СУЩНОСТЕЙ ==========
+
+  // Метрики для категорий
+  public categoryMetrics = new Counter({
+    name: 'coworking_category_metrics_total',
+    help: 'Category specific metrics',
+    labelNames: ['operation', 'status', 'user_role', 'name_length'],
+    registers: [this.registry],
+  });
+
+  // Метрики для коворкингов
+  public coworkingMetrics = new Counter({
+    name: 'coworking_coworking_metrics_total',
+    help: 'Coworking specific metrics',
+    labelNames: ['operation', 'status', 'user_role', 'capacity'],
+    registers: [this.registry],
+  });
+
+  // Метрики для платежей
+  public paymentMetrics = new Counter({
+    name: 'coworking_payment_metrics_total',
+    help: 'Payment specific metrics',
+    labelNames: ['operation', 'status', 'user_role', 'amount_range', 'gateway'],
+    registers: [this.registry],
+  });
+
+  // Метрики для пользователей
+  public userMetrics = new Counter({
+    name: 'coworking_user_metrics_total',
+    help: 'User specific metrics',
+    labelNames: ['operation', 'status', 'user_role', 'action'],
+    registers: [this.registry],
+  });
+
+  // ========== СИСТЕМНЫЕ МЕТРИКИ ==========
+
   public memoryUsage = new Gauge({
     name: 'coworking_memory_usage_bytes',
     help: 'Memory usage in bytes',
@@ -51,94 +107,215 @@ export class MetricsService implements OnModuleInit {
     registers: [this.registry],
   });
 
-  public activeConnections = new Gauge({
-    name: 'coworking_active_connections_total',
-    help: 'Total active connections',
-    labelNames: ['type'],
-    registers: [this.registry],
-  });
-
-  // Метрики ошибок
   public errorsTotal = new Counter({
     name: 'coworking_errors_total',
     help: 'Total number of errors',
-    labelNames: ['type', 'service', 'method', 'user_role'],
+    labelNames: ['entity', 'operation', 'error_type', 'user_role'],
     registers: [this.registry],
   });
 
-  // Метрики бизнес-логики
-  public coworkingBookings = new Counter({
-    name: 'coworking_bookings_total',
-    help: 'Total coworking bookings',
-    labelNames: ['status', 'coworking_id', 'plan'],
-    registers: [this.registry],
-  });
+  // ========== ХЕЛПЕРЫ ==========
 
-  public paymentsProcessed = new Counter({
-    name: 'coworking_payments_processed_total',
-    help: 'Total payments processed',
-    labelNames: ['status', 'gateway', 'amount_range'],
-    registers: [this.registry],
-  });
+  private operationTimers = new Map<string, number>();
 
   constructor() {
-    // Регистрируем кастомные метрики
-    this.registerCustomMetrics();
-
-    // Запускаем сбор системных метрик
     collectDefaultMetrics({ register: this.registry });
   }
 
   onModuleInit() {
-    // Периодическое обновление метрик ресурсов
     this.startResourceMonitoring();
-  }
-
-  private registerCustomMetrics() {
-    // Все метрики уже зарегистрированы через конструктор
   }
 
   private startResourceMonitoring() {
     setInterval(() => {
       const memory = process.memoryUsage();
-
       this.memoryUsage.set({ type: 'heap_total' }, memory.heapTotal);
       this.memoryUsage.set({ type: 'heap_used' }, memory.heapUsed);
       this.memoryUsage.set({ type: 'heap_rss' }, memory.rss);
       this.memoryUsage.set({ type: 'external' }, memory.external);
-
-      // Можно добавить метрики подключений к БД
-      // this.activeConnections.set({ type: 'database' }, db.getActiveConnections());
-    }, 15000); // Каждые 15 секунд
+    }, 15000);
   }
 
-  /**
-   * Регистрация бизнес-операции
-   */
-  recordCategoryOperation(
-    operation: string,
-    status: 'success' | 'error',
-    userRole?: string,
-  ) {
-    this.categoryOperations.inc({
-      operation,
-      status,
-      user_role: userRole || 'unknown',
-    });
+  // ========== ОСНОВНЫЕ МЕТОДЫ ДЛЯ СЕРВИСОВ ==========
 
-    // Также записываем как активность пользователя
-    if (userRole) {
-      this.userActivities.inc({
-        action: operation,
-        resource: 'category',
+  /**
+   * Универсальный метод для отслеживания операций
+   */
+  async trackOperation<T>(
+    entity: string,
+    operation: string,
+    userRole: string,
+    action: () => Promise<T>,
+  ): Promise<T> {
+    const startTime = Date.now();
+
+    try {
+      const result = await action();
+      const duration = Date.now() - startTime;
+
+      // Записываем универсальные метрики
+      this.entityOperations.inc({
+        entity,
+        operation,
+        status: 'success',
         user_role: userRole,
       });
+
+      this.entityOperationDuration.observe(
+        { entity, operation, status: 'success' },
+        duration / 1000,
+      );
+
+      this.userActivities.inc({
+        entity,
+        operation,
+        user_role: userRole,
+        action_type: 'completed',
+      });
+
+      return result;
+    } catch (error) {
+      const duration = Date.now() - startTime;
+
+      this.entityOperations.inc({
+        entity,
+        operation,
+        status: 'error',
+        user_role: userRole,
+      });
+
+      this.entityOperationDuration.observe(
+        { entity, operation, status: 'error' },
+        duration / 1000,
+      );
+
+      this.userActivities.inc({
+        entity,
+        operation,
+        user_role: userRole,
+        action_type: 'failed',
+      });
+
+      this.recordError(
+        entity,
+        operation,
+        error.constructor?.name || 'UnknownError',
+        userRole,
+      );
+
+      throw error;
     }
   }
 
   /**
-   * Регистрация HTTP запроса
+   * Метод для специфичных метрик категорий
    */
+  recordCategoryOperation(
+    operation: string,
+    status: 'success' | 'error',
+    userRole: string,
+    additionalLabels?: Record<string, string>,
+  ) {
+    const labels = {
+      operation,
+      status,
+      user_role: userRole,
+      ...additionalLabels,
+    };
+
+    this.categoryMetrics.inc(labels);
+  }
+
+  /**
+   * Метод для специфичных метрик коворкингов
+   */
+  recordCoworkingOperation(
+    operation: string,
+    status: 'success' | 'error',
+    userRole: string,
+    additionalLabels?: Record<string, string>,
+  ) {
+    const labels = {
+      operation,
+      status,
+      user_role: userRole,
+      ...additionalLabels,
+    };
+
+    this.coworkingMetrics.inc(labels);
+  }
+
+  /**
+   * Метод для специфичных метрик платежей
+   */
+  recordPaymentOperation(
+    operation: string,
+    status: 'success' | 'error',
+    userRole: string,
+    additionalLabels?: Record<string, string>,
+  ) {
+    const labels = {
+      operation,
+      status,
+      user_role: userRole,
+      ...additionalLabels,
+    };
+
+    this.paymentMetrics.inc(labels);
+  }
+
+  /**
+   * Метод для запросов к БД
+   */
+  async trackDatabaseQuery<T>(
+    entity: string,
+    operation: string,
+    table: string,
+    query: () => Promise<T>,
+  ): Promise<T> {
+    const startTime = Date.now();
+
+    try {
+      const result = await query();
+      const duration = Date.now() - startTime;
+
+      this.databaseQueryDuration.observe(
+        {
+          operation,
+          table,
+          entity,
+          success: 'true',
+        },
+        duration / 1000,
+      );
+
+      return result;
+    } catch (error) {
+      const duration = Date.now() - startTime;
+
+      this.databaseQueryDuration.observe(
+        {
+          operation,
+          table,
+          entity,
+          success: 'false',
+        },
+        duration / 1000,
+      );
+
+      this.recordError(
+        entity,
+        operation,
+        error.constructor?.name || 'UnknownError',
+        'system',
+      );
+
+      throw error;
+    }
+  }
+
+  // ========== СУЩЕСТВУЮЩИЕ МЕТОДЫ ==========
+
   recordHttpRequest(
     method: string,
     route: string,
@@ -153,71 +330,41 @@ export class MetricsService implements OnModuleInit {
         status: status.toString(),
         user_role: userRole || 'anonymous',
       },
-      duration / 1000, // Конвертируем в секунды
-    );
-  }
-
-  /**
-   * Регистрация ошибки
-   */
-  recordError(
-    errorType: string,
-    service: string,
-    method?: string,
-    userRole?: string,
-  ) {
-    this.errorsTotal.inc({
-      type: errorType,
-      service,
-      method: method || 'unknown',
-      user_role: userRole || 'anonymous',
-    });
-  }
-
-  /**
-   * Регистрация запроса к базе данных
-   */
-  recordDatabaseQuery(
-    operation: string,
-    table: string,
-    duration: number,
-    success: boolean,
-  ) {
-    this.databaseQueryDuration.observe(
-      {
-        operation,
-        table,
-        success: success.toString(),
-      },
       duration / 1000,
     );
   }
 
-  /**
-   * Нормализация пути для метрик (чтобы избежать кардинальности)
-   */
+  recordError(
+    entity: string,
+    operation: string,
+    errorType: string,
+    userRole?: string,
+  ) {
+    this.errorsTotal.inc({
+      entity,
+      operation,
+      error_type: errorType,
+      user_role: userRole || 'anonymous',
+    });
+  }
+
+  // ========== ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ==========
+
   private normalizeRoute(route: string): string {
     if (!route) return 'unknown';
 
-    // Заменяем ID в пути на :id
     return route
       .replace(/\/\d+/g, '/:id')
-      .replace(/\/[a-fA-F0-9-]{36}/g, '/:uuid') // UUID
+      .replace(/\/[a-fA-F0-9-]{36}/g, '/:uuid')
       .replace(/\/[^/]+\/[^/]+\/[^/]+/g, '/:param/:param/:param')
       .replace(/\/[^/]+\/[^/]+/g, '/:param/:param')
       .replace(/\/[^/]+/g, '/:param');
   }
 
-  /**
-   * Получить все метрики в текстовом формате Prometheus
-   */
   async getMetrics(): Promise<string> {
     return this.registry.metrics();
   }
 
-  /**
-   * Получить метрики в JSON формате
-   */
   async getMetricsAsJson(): Promise<any> {
     return this.registry.getMetricsAsJSON();
   }

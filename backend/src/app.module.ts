@@ -33,6 +33,8 @@ import { HealthController } from './health/health.controller';
 import { MetricsModule } from './metrics/metrics.module';
 import { MetricsController } from './metrics/metrics.controller';
 import { MetricsMiddleware } from './middlewares/metrics.middleware';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { MetricsInterceptor } from './interceptors/metrics.interceptor';
 
 @Module({
   imports: [
@@ -76,7 +78,14 @@ import { MetricsMiddleware } from './middlewares/metrics.middleware';
     MetricsModule,
   ],
   controllers: [AuthController, HealthController, MetricsController],
-  providers: [GoogleStrategy, S3Service],
+  providers: [
+    GoogleStrategy,
+    S3Service,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: MetricsInterceptor,
+    },
+  ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

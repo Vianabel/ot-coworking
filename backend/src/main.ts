@@ -6,9 +6,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import * as cookieParser from 'cookie-parser';
 import { HttpExceptionFilter } from './filters/http-exception.filter';
-import { Logger, PinoLogger } from 'nestjs-pino';
-import { MetricsInterceptor } from './interceptors/metrics.interceptor';
-import { MetricsService } from './metrics/metrics.service';
+import { Logger } from 'nestjs-pino';
 
 dotenv.config();
 
@@ -58,7 +56,6 @@ async function bootstrap() {
       },
     }),
   );
-  app.useGlobalInterceptors(app.get(MetricsInterceptor));
   app.use(cookieParser());
   app.useLogger(app.get(Logger));
 

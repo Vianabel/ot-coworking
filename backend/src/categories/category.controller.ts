@@ -11,6 +11,7 @@ import {
   Put,
   UsePipes,
   ValidationPipe,
+  Req,
 } from '@nestjs/common';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto, UpdateCategoryDto } from '../dto/category.dto';
@@ -24,6 +25,7 @@ import {
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { sanitizeDto } from '../utils/sanitize.util';
+import { UserRole } from '../decorators/user-role.decorator'; // Импортируем новый декоратор
 
 @ApiTags('categories')
 @Controller('categories')
@@ -39,9 +41,12 @@ export class CategoryController {
   @LogExecution()
   @ApiOperation({ summary: 'Получить все категории' })
   @ApiResponse({ status: 200, description: 'Список категорий успешно получен' })
-  async getCategories() {
-    this.logger.info('GET /categories - Запрос на получение всех категорий');
-    return this.categoryService.getCategories();
+  async getCategories(@UserRole() userRole: string) {
+    // Используем декоратор
+    this.logger.info('GET /categories - Запрос на получение всех категорий', {
+      userRole,
+    });
+    return this.categoryService.getCategories(userRole);
   }
 
   @Get('/:id')
@@ -49,9 +54,14 @@ export class CategoryController {
   @ApiOperation({ summary: 'Получить категорию по ID' })
   @ApiResponse({ status: 200, description: 'Категория успешно найдена' })
   @ApiResponse({ status: 404, description: 'Категория с таким ID не найдена' })
-  async getCategoryById(@Param('id', new ParseIntPipe()) id: number) {
-    this.logger.info(`GET /categories/${id} - Запрос категории по ID`);
-    return this.categoryService.getCategoryById(id);
+  async getCategoryById(
+    @Param('id', new ParseIntPipe()) id: number,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info(`GET /categories/${id} - Запрос категории по ID`, {
+      userRole,
+    });
+    return this.categoryService.getCategoryById(id, userRole);
   }
 
   @Post()
@@ -63,11 +73,15 @@ export class CategoryController {
   @ApiBody({ type: CreateCategoryDto })
   @ApiResponse({ status: 201, description: 'Категория успешно создана' })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
-  async createCategory(@Body() dto: CreateCategoryDto) {
+  async createCategory(
+    @Body() dto: CreateCategoryDto,
+    @UserRole() userRole: string,
+  ) {
     this.logger.info('POST /categories - Создание новой категории', {
       dto: sanitizeDto(dto),
+      userRole,
     });
-    return this.categoryService.createCategory(dto);
+    return this.categoryService.createCategory(dto, userRole);
   }
 
   @Put('/:id')
@@ -81,12 +95,14 @@ export class CategoryController {
   async updateCategory(
     @Param('id', new ParseIntPipe()) id: number,
     @Body() dto: UpdateCategoryDto,
+    @UserRole() userRole: string,
   ) {
     this.logger.info(`PUT /categories/${id} - Обновление категории`, {
       id,
       dto: sanitizeDto(dto),
+      userRole,
     });
-    return this.categoryService.updateCategory(id, dto);
+    return this.categoryService.updateCategory(id, dto, userRole);
   }
 
   @Delete('/:id')
@@ -95,7 +111,13 @@ export class CategoryController {
   @ApiOperation({ summary: 'Удалить категорию' })
   @ApiResponse({ status: 200, description: 'Категория успешно удалена' })
   @ApiResponse({ status: 404, description: 'Категория с таким ID не найдена' })
-  async deleteCategory(@Param('id', new ParseIntPipe()) id: number) {
-    return this.categoryService.deleteCategory(id);
+  async deleteCategory(
+    @Param('id', new ParseIntPipe()) id: number,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info(`DELETE /categories/${id} - Удаление категории`, {
+      userRole,
+    });
+    return this.categoryService.deleteCategory(id, userRole);
   }
 }

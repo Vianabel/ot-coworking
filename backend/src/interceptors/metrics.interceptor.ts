@@ -23,14 +23,20 @@ export class MetricsInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse();
+    const path = request.path;
     const startTime = Date.now();
+
+    if (path.startsWith('/api/docs') || path.startsWith('/metrics')) {
+      return next.handle();
+    }
 
     const user = request.user as any;
     const userRole = user?.role || 'anonymous';
     const method = request.method;
     const route = request.route?.path || request.path;
 
-    // Логируем начало запроса
+    request['userRole'] = userRole;
+
     this.logger.debug(
       {
         method,
@@ -47,7 +53,6 @@ export class MetricsInterceptor implements NestInterceptor {
           const duration = Date.now() - startTime;
           const statusCode = response.statusCode;
 
-          // Записываем метрику HTTP запроса
           this.metricsService.recordHttpRequest(
             method,
             route,
@@ -71,7 +76,6 @@ export class MetricsInterceptor implements NestInterceptor {
           const duration = Date.now() - startTime;
           const statusCode = error.status || 500;
 
-          // Записываем метрику HTTP запроса с ошибкой
           this.metricsService.recordHttpRequest(
             method,
             route,
@@ -80,12 +84,11 @@ export class MetricsInterceptor implements NestInterceptor {
             userRole,
           );
 
-          // Записываем метрику ошибки
           const errorType = error.constructor.name;
           this.metricsService.recordError(
-            errorType,
             'http',
             `${method} ${route}`,
+            errorType,
             userRole,
           );
 

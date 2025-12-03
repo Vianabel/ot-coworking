@@ -8,89 +8,165 @@ import { CategoryRepository } from './category.repository';
 import { Category } from '@prisma/client';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
+import { MetricsService } from '../metrics/metrics.service';
 
 @Injectable()
 export class CategoryService {
   constructor(
     private categoryRepository: CategoryRepository,
     private readonly logger: PinoLogger,
+    private readonly metricsService: MetricsService,
   ) {
     logger.setContext(CategoryService.name);
   }
 
   @LogExecution()
-  async getCategories(): Promise<Category[]> {
-    this.logger.info('Получение списка всех категорий');
-    return this.categoryRepository.getCategories();
-  }
-
-  @LogExecution()
-  async getCategoryById(id: number): Promise<Category> {
-    this.logger.info(`Поиск категории с ID: ${id}`);
-    const category = await this.categoryRepository.getCategoryById(id);
-    if (!category) {
-      this.logger.warn(`Категория с ID ${id} не найдена`);
-      throw new NotFoundException(`Категория с таким id ${id} не найдена`);
-    }
-    this.logger.debug(`Найдена категория: ${category.name}`);
-    return category;
-  }
-
-  @LogExecution()
-  async createCategory(dto: CreateCategoryDto): Promise<Category> {
-    this.logger.info(`Создание новой категории: ${dto.name}`);
-    const existingCategory = await this.categoryRepository.getCategoryByName(
-      dto.name,
+  async getCategories(userRole: string = 'anonymous'): Promise<Category[]> {
+    return this.metricsService.trackOperation<Category[]>(
+      'category',
+      'get_all',
+      userRole,
+      async () => {
+        this.logger.info('Getting all categories', { userRole });
+        return this.categoryRepository.getCategories();
+      },
     );
-
-    if (existingCategory) {
-      this.logger.warn(`Категория "${dto.name}" уже существует`);
-      throw new ConflictException('Эта категория уже существует');
-    }
-
-    const result = await this.categoryRepository.createCategory(dto.name);
-    this.logger.info(
-      `Категория "${dto.name}" успешно создана с ID: ${result.id}`,
-    );
-    return result;
   }
 
   @LogExecution()
-  async updateCategory(id: number, dto: UpdateCategoryDto): Promise<Category> {
-    this.logger.info(`Обновление категории ID: ${id}, новое имя: ${dto.name}`);
-    const existingCategory = await this.categoryRepository.getCategoryById(id);
+  async getCategoryById(
+    id: number,
+    userRole: string = 'anonymous',
+  ): Promise<Category> {
+    return this.metricsService.trackOperation<Category>(
+      'category',
+      'get_by_id',
+      userRole,
+      async () => {
+        this.logger.info(`Getting category by ID: ${id}`, { userRole });
+        const category = await this.categoryRepository.getCategoryById(id);
 
-    if (!existingCategory) {
-      this.logger.warn(`Категория с ID ${id} не найдена для обновления`);
-      throw new NotFoundException('Категория не найдена');
-    }
+        if (!category) {
+          this.logger.warn(`Category with ID ${id} not found`, { userRole });
+          throw new NotFoundException(`Category with id ${id} not found`);
+        }
 
-    const duplicateCategory = await this.categoryRepository.getCategoryByName(
-      dto.name,
+        this.logger.debug(`Found category: ${category.name}`, { userRole });
+        return category;
+      },
     );
-
-    if (duplicateCategory) {
-      this.logger.warn(`Категория "${dto.name}" уже существует (дубликат)`);
-      throw new ConflictException('Эта категория уже существует');
-    }
-
-    const result = await this.categoryRepository.updateCategory(id, dto.name);
-    this.logger.info(`Категория ID: ${id} успешно обновлена`);
-    return result;
   }
 
   @LogExecution()
-  async deleteCategory(id: number): Promise<{ message: string }> {
-    this.logger.info(`Удаление категории ID: ${id}`);
-    const existingCategory = await this.categoryRepository.getCategoryById(id);
+  async createCategory(
+    dto: CreateCategoryDto,
+    userRole: string = 'anonymous',
+  ): Promise<Category> {
+    return this.metricsService.trackOperation<Category>(
+      'category',
+      'create',
+      userRole,
+      async () => {
+        this.logger.info(`Creating new category: ${dto.name}`, { userRole });
 
-    if (!existingCategory) {
-      this.logger.warn(`Категория с ID ${id} не найдена для удаления`);
-      throw new NotFoundException('Категория не найдена');
-    }
+        const existingCategory =
+          await this.categoryRepository.getCategoryByName(dto.name);
 
-    await this.categoryRepository.deleteCategory(id);
-    this.logger.info(`Категория ID: ${id} успешно удалена`);
-    return { message: 'Категория успешно удалена' };
+        if (existingCategory) {
+          this.logger.warn(`Category "${dto.name}" already exists`, {
+            userRole,
+          });
+          throw new ConflictException('This category already exists');
+        }
+
+        const result = await this.categoryRepository.createCategory(dto.name);
+        this.logger.info(
+          `Category "${dto.name}" successfully created with ID: ${result.id}`,
+          { userRole },
+        );
+
+        return result;
+      },
+    );
+  }
+
+  @LogExecution()
+  async updateCategory(
+    id: number,
+    dto: UpdateCategoryDto,
+    userRole: string = 'anonymous',
+  ): Promise<Category> {
+    return this.metricsService.trackOperation<Category>(
+      'category',
+      'update',
+      userRole,
+      async () => {
+        this.logger.info(`Updating category ID: ${id}, new name: ${dto.name}`, {
+          userRole,
+        });
+
+        const existingCategory =
+          await this.categoryRepository.getCategoryById(id);
+
+        if (!existingCategory) {
+          this.logger.warn(`Category with ID ${id} not found for update`, {
+            userRole,
+          });
+          throw new NotFoundException('Category not found');
+        }
+
+        const duplicateCategory =
+          await this.categoryRepository.getCategoryByName(dto.name);
+
+        if (duplicateCategory) {
+          this.logger.warn(
+            `Category "${dto.name}" already exists (duplicate)`,
+            { userRole },
+          );
+          throw new ConflictException('This category already exists');
+        }
+
+        const result = await this.categoryRepository.updateCategory(
+          id,
+          dto.name,
+        );
+        this.logger.info(`Category ID: ${id} successfully updated`, {
+          userRole,
+        });
+        return result;
+      },
+    );
+  }
+
+  @LogExecution()
+  async deleteCategory(
+    id: number,
+    userRole: string = 'anonymous',
+  ): Promise<{ message: string }> {
+    return this.metricsService.trackOperation<{ message: string }>(
+      'category',
+      'delete',
+      userRole,
+      async () => {
+        this.logger.info(`Deleting category ID: ${id}`, { userRole });
+
+        const existingCategory =
+          await this.categoryRepository.getCategoryById(id);
+
+        if (!existingCategory) {
+          this.logger.warn(`Category with ID ${id} not found for deletion`, {
+            userRole,
+          });
+          throw new NotFoundException('Category not found');
+        }
+
+        await this.categoryRepository.deleteCategory(id);
+        this.logger.info(`Category ID: ${id} successfully deleted`, {
+          userRole,
+        });
+
+        return { message: 'Category successfully deleted' };
+      },
+    );
   }
 }
