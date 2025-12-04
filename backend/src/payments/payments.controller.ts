@@ -163,4 +163,29 @@ export class PaymentsController {
       userRole,
     );
   }
+
+  @Get('/availability-dates/:id')
+  @SimpleLog()
+  @ApiOperation({ summary: 'Получить доступные даты для бронирования' })
+  async getAvailableDates(
+    @Param('id', ParseIntPipe) coworkingId: number,
+    @Query('start') start: string,
+    @Query('end') end: string,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('Получение доступных дат', {
+      method: 'GET',
+      endpoint: `/payments/availability-dates/${coworkingId}`,
+      coworkingId,
+      start,
+      end,
+      userRole,
+    });
+    return this.paymentsService.getAvailableDates(
+      coworkingId,
+      new Date(start),
+      new Date(end),
+      userRole,
+    );
+  }
 }

@@ -384,4 +384,23 @@ export class PaymentRepository {
       },
     );
   }
+
+  async findActiveRentalsInRange(coworkingId: number, start: Date, end: Date) {
+    return this.prisma.rentalRecord.findMany({
+      where: {
+        coworkingId,
+        status: { in: ['completed', 'pending', 'pending_payment'] },
+        time_start: {
+          gte: start,
+        },
+        time_end: {
+          lte: end,
+        },
+      },
+      select: {
+        time_start: true,
+        time_end: true,
+      },
+    });
+  }
 }

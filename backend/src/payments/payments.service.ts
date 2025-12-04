@@ -1,11 +1,12 @@
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
-  UnauthorizedException,
 } from '@nestjs/common';
+import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { CreatePaymentDto } from '../dto/payments.dto';
 import { HttpService } from '@nestjs/axios';
 import { lastValueFrom } from 'rxjs';
@@ -31,6 +32,7 @@ export class PaymentsService {
     private readonly qrCodeService: QrCodeService,
     private readonly logger: PinoLogger,
     private readonly metricsService: MetricsService,
+    @Inject(CACHE_MANAGER) private cacheManager: Cache,
   ) {
     this.logger.setContext(PaymentsService.name);
     this.authString = Buffer.from(
@@ -1078,5 +1080,127 @@ export class PaymentsService {
         }
       },
     );
+  }
+
+  async getAvailableDates(
+    coworkingId: number,
+    start: Date,
+    end: Date,
+    userRole: string = 'anonymous',
+  ) {
+    const cacheKey = `available_dates_${coworkingId}_${start.toISOString().split('T')[0]}_${end.toISOString().split('T')[0]}`;
+    const cached = await this.cacheManager.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+    return this.metricsService.trackOperation<any>(
+      'payments',
+      'get_available_dates',
+      userRole,
+      async () => {
+        const startTime = Date.now();
+        this.logger.info('Получение доступных дат', {
+          coworkingId,
+          start,
+          end,
+          userRole,
+        });
+
+        try {
+          const coworking =
+            await this.coworkingRepository.getCoworkingByIdTime(coworkingId);
+          if (!coworking) {
+            throw new NotFoundException('Коворкинг не найден');
+          }
+
+          const rentals = await this.paymentRepository.findActiveRentalsInRange(
+            coworkingId,
+            start,
+            end,
+          );
+
+          const rentalsByDay = this.groupRentalsByDay(rentals);
+
+          const allDays: Array<{
+            date: string;
+            hasSlots: boolean;
+            availableSlots: Array<{ startHour: number; endHour: number }>;
+            isToday: boolean;
+          }> = [];
+
+          const currentDate = new Date(start);
+          const lastDate = new Date(end);
+
+          const workStart = this.extractHour(coworking.openingTime);
+          const workEnd = this.extractHour(coworking.closingTime);
+
+          const todayStr = new Date().toISOString().split('T')[0];
+
+          while (currentDate <= lastDate) {
+            const dateStr = currentDate.toISOString().split('T')[0];
+            const busySlots = rentalsByDay[dateStr] || [];
+
+            const availableSlots = this.calculateAvailableSlots(
+              workStart,
+              workEnd,
+              busySlots,
+            );
+
+            allDays.push({
+              date: dateStr,
+              hasSlots: availableSlots.length > 0,
+              availableSlots,
+              isToday: dateStr === todayStr,
+            });
+
+            currentDate.setDate(currentDate.getDate() + 1);
+          }
+
+          const duration = Date.now() - startTime;
+          this.logger.info('Доступные даты получены', {
+            coworkingId,
+            userRole,
+            duration,
+            totalDays: allDays.length,
+          });
+
+          await this.cacheManager.set(cacheKey, allDays, 60 * 1000);
+          return allDays;
+        } catch (error) {
+          const duration = Date.now() - startTime;
+          this.logger.error('Ошибка получения доступных дат', {
+            coworkingId,
+            userRole,
+            duration,
+            error: error.message,
+          });
+          throw error;
+        }
+      },
+    );
+  }
+
+  private extractHour(dateTime: Date): number {
+    return new Date(dateTime).getHours();
+  }
+
+  private groupRentalsByDay(
+    rentals: any[],
+  ): Record<string, Array<{ start: number; end: number }>> {
+    const grouped: Record<string, Array<{ start: number; end: number }>> = {};
+
+    rentals.forEach((rental) => {
+      const dateStr = new Date(rental.time_start).toISOString().split('T')[0];
+      if (!grouped[dateStr]) {
+        grouped[dateStr] = [];
+      }
+
+      grouped[dateStr].push({
+        start: this.extractHour(rental.time_start),
+        end: this.extractHour(rental.time_end),
+      });
+    });
+
+    return grouped;
   }
 }

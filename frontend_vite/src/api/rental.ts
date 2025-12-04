@@ -19,6 +19,16 @@ export const checkAvailability = async (coworkingId: number, start: Date, end: D
     return response.data;
 };
 
+export const getAvailableDates = async (coworkingId: number, start: Date, end: Date) => {
+    const response = await api.get(`/payments/availability-dates/${coworkingId}`, {
+        params: {
+            start: start.toISOString(),
+            end: end.toISOString()
+        }
+    });
+    return response.data;
+};
+
 export const getReceipt = async (paymentId: string) => {
     const response = await api.get(`/payments/${paymentId}/receipt`);
     return response.data;

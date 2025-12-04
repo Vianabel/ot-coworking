@@ -10,9 +10,19 @@ import { UserRepository } from '../repositories/user.repository';
 import { QrCodeService } from '../qr-codes/qr-code.service';
 import { CoworkingModule } from '../coworkings/coworking.module';
 import { MetricsModule } from '../metrics/metrics.module';
+import { CacheModule } from '@nestjs/cache-manager';
 
 @Module({
-  imports: [HttpModule, NotificationModule, CoworkingModule, MetricsModule],
+  imports: [
+    HttpModule,
+    NotificationModule,
+    CoworkingModule,
+    MetricsModule,
+    CacheModule.register({
+      ttl: 60 * 1000,
+      max: 100,
+    }),
+  ],
   controllers: [PaymentsController],
   providers: [
     PaymentsService,
