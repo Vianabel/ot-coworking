@@ -510,7 +510,8 @@ const CoworkingDetailPage: React.FC = () => {
                             )}
 
                             {/* Форма бронирования под оборудованием */}
-                            <Zoom in={true} timeout={1600}>
+                            {isAuthenticated ? (
+                                <Zoom in={true} timeout={1600}>
                                 <Box sx={{ mt: 4 }}>
                                     <BookingForm
                                         coworkingId={coworking.id}
@@ -519,7 +520,8 @@ const CoworkingDetailPage: React.FC = () => {
                                         closingTime={new Date(coworking.closingTime)}
                                     />
                                 </Box>
-                            </Zoom>
+                            </Zoom>):null}
+
                         </Paper>
                     </Zoom>
                 </Box>

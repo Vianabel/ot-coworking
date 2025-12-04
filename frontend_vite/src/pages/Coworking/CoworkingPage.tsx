@@ -174,7 +174,7 @@ const UserCoworkingPage: React.FC = () => {
 
                         <Zoom in={true} timeout={1000}>
                             <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                                <Button
+                                {isAuthenticated ?(<Button
                                     startIcon={<Person />}
                                     onClick={handleProfile}
                                     variant="outlined"
@@ -185,9 +185,9 @@ const UserCoworkingPage: React.FC = () => {
                                     }}
                                 >
                                     Профиль
-                                </Button>
+                                </Button>):null}
 
-                                <Button
+                                {isAuthenticated ?(<Button
                                     startIcon={<ShoppingBag />}
                                     onClick={handleRentals}
                                     variant="outlined"
@@ -198,9 +198,9 @@ const UserCoworkingPage: React.FC = () => {
                                     }}
                                 >
                                     Аренды
-                                </Button>
+                                </Button>): null}
 
-                                <Button
+                                {isAuthenticated ? (<Button
                                     startIcon={<Favorite />}
                                     onClick={handleFavorites}
                                     variant="outlined"
@@ -211,7 +211,7 @@ const UserCoworkingPage: React.FC = () => {
                                     }}
                                 >
                                     Избранное
-                                </Button>
+                                </Button>) : null}
 
                                 {isAuthenticated ? (
                                     <Button
