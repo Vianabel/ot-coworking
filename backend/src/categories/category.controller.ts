@@ -11,7 +11,6 @@ import {
   Put,
   UsePipes,
   ValidationPipe,
-  Req,
 } from '@nestjs/common';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto, UpdateCategoryDto } from '../dto/category.dto';
@@ -25,7 +24,7 @@ import {
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { sanitizeDto } from '../utils/sanitize.util';
-import { UserRole } from '../decorators/user-role.decorator'; // Импортируем новый декоратор
+import { UserRole } from '../decorators/user-role.decorator';
 
 @ApiTags('categories')
 @Controller('categories')
@@ -42,7 +41,6 @@ export class CategoryController {
   @ApiOperation({ summary: 'Получить все категории' })
   @ApiResponse({ status: 200, description: 'Список категорий успешно получен' })
   async getCategories(@UserRole() userRole: string) {
-    // Используем декоратор
     this.logger.info('GET /categories - Запрос на получение всех категорий', {
       userRole,
     });

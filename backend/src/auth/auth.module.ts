@@ -7,12 +7,14 @@ import { PrismaService } from '../prisma.service';
 import { EmailModule } from '../email/email.module';
 import { UserRepository } from '../repositories/user.repository';
 import { AuthService } from './auth.service';
+import { MetricsModule } from '../metrics/metrics.module';
 
 @Module({
   imports: [
     PassportModule.register({ defaultStrategy: 'google' }),
     TokenModule,
     EmailModule,
+    MetricsModule,
   ],
   controllers: [AuthController],
   providers: [GoogleStrategy, UserRepository, PrismaService, AuthService],

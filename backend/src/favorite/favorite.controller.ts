@@ -23,6 +23,7 @@ import {
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { sanitizeDto } from '../utils/sanitize.util';
+import { UserRole } from '../decorators/user-role.decorator';
 
 @ApiTags('favorites')
 @ApiBearerAuth()
@@ -47,6 +48,7 @@ export class FavoriteController {
     @Query('page') page = 1,
     @Query('limit') limit = 10,
     @Query('search') search = '',
+    @UserRole() userRole: string,
   ) {
     const userId = req.user?.id;
     this.logger.info(
@@ -56,6 +58,7 @@ export class FavoriteController {
         page,
         limit,
         search,
+        userRole,
       },
     );
 
@@ -64,6 +67,7 @@ export class FavoriteController {
       page,
       limit,
       search,
+      userRole,
     );
 
     return result;
@@ -76,6 +80,7 @@ export class FavoriteController {
   async checkIsFavorite(
     @Req() req: any,
     @Param('coworkingId', ParseIntPipe) coworkingId: number,
+    @UserRole() userRole: string,
   ) {
     const userId = req.user?.id;
     this.logger.info(
@@ -83,11 +88,13 @@ export class FavoriteController {
       {
         userId,
         coworkingId,
+        userRole,
       },
     );
     const isFavorite = await this.favoriteService.checkIsFavorite(
       userId,
       coworkingId,
+      userRole,
     );
     return { isFavorite };
   }
@@ -100,14 +107,19 @@ export class FavoriteController {
   @ApiResponse({ status: 200, description: 'Количество избранных' })
   async getFavoriteCount(
     @Param('coworkingId', ParseIntPipe) coworkingId: number,
+    @UserRole() userRole: string,
   ) {
     this.logger.info(
       `GET /favorites/count/${coworkingId} - Запрос количества избранных для коворкинга`,
       {
         coworkingId,
+        userRole,
       },
     );
-    const count = await this.favoriteService.getFavoriteCount(coworkingId);
+    const count = await this.favoriteService.getFavoriteCount(
+      coworkingId,
+      userRole,
+    );
     return { count };
   }
 
@@ -119,13 +131,18 @@ export class FavoriteController {
   @ApiResponse({ status: 201, description: 'Коворкинг добавлен в избранное' })
   @ApiResponse({ status: 404, description: 'Коворкинг не найден' })
   @ApiResponse({ status: 409, description: 'Коворкинг уже в избранном' })
-  async addFavorite(@Body() dto: CreateFavoriteDto, @Req() req: any) {
+  async addFavorite(
+    @Body() dto: CreateFavoriteDto,
+    @Req() req: any,
+    @UserRole() userRole: string,
+  ) {
     const userId = req.user?.id;
     this.logger.info('POST /favorites - Добавление коворкинга в избранное', {
       userId,
+      userRole,
       dto: sanitizeDto(dto),
     });
-    return this.favoriteService.addFavorite(userId, dto);
+    return this.favoriteService.addFavorite(userId, dto, userRole);
   }
 
   @Delete(':coworkingId')
@@ -136,6 +153,7 @@ export class FavoriteController {
   async removeFavoriteById(
     @Param('coworkingId', ParseIntPipe) coworkingId: number,
     @Req() req: any,
+    @UserRole() userRole: string,
   ) {
     const userId = req.user?.id;
     this.logger.info(
@@ -143,8 +161,13 @@ export class FavoriteController {
       {
         userId,
         coworkingId,
+        userRole,
       },
     );
-    return this.favoriteService.removeFavoriteById(userId, coworkingId);
+    return this.favoriteService.removeFavoriteById(
+      userId,
+      coworkingId,
+      userRole,
+    );
   }
 }

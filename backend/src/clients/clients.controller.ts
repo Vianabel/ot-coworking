@@ -13,6 +13,7 @@ import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { sanitizeDto } from '../utils/sanitize.util';
+import { UserRole } from '../decorators/user-role.decorator';
 
 @ApiTags('profiles')
 @Controller('profiles')
@@ -30,12 +31,13 @@ export class ClientsController {
   @ApiResponse({ status: 200, description: 'Профиль успешно получен' })
   @ApiResponse({ status: 401, description: 'Пользователь не авторизован' })
   @ApiResponse({ status: 404, description: 'Профиль не найден' })
-  async getProfile(@Req() req: any) {
+  async getProfile(@Req() req: any, @UserRole() userRole: string) {
     const userId: string = req.user?.id;
     this.logger.info(
       `GET /profiles/me - Запрос профиля пользователя ID: ${userId}`,
+      { userRole },
     );
-    return await this.clientsService.getProfile(userId);
+    return await this.clientsService.getProfile(userId, userRole);
   }
 
   @Patch('me')
@@ -47,14 +49,19 @@ export class ClientsController {
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
   @ApiResponse({ status: 401, description: 'Пользователь не авторизован' })
   @ApiResponse({ status: 404, description: 'Профиль не найден' })
-  async updateProfile(@Body() dto: ClientInfoDto, @Req() req: any) {
+  async updateProfile(
+    @Body() dto: ClientInfoDto,
+    @Req() req: any,
+    @UserRole() userRole: string,
+  ) {
     const userId: string = req.user?.id;
     this.logger.info(
       `PATCH /profiles/me - Обновление профиля пользователя ID: ${userId}`,
       {
+        userRole,
         dto: sanitizeDto(dto),
       },
     );
-    return this.clientsService.updateProfile(userId, dto);
+    return this.clientsService.updateProfile(userId, dto, userRole);
   }
 }

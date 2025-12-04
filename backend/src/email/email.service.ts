@@ -5,13 +5,17 @@ import * as nodemailer from 'nodemailer';
 import * as sendgrid from '@sendgrid/mail';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
+import { MetricsService } from '../metrics/metrics.service';
 
 @Injectable()
 export class EmailService {
   private transporter: nodemailer.Transporter;
   private useSendGrid = process.env.USE_SENDGRID === 'true';
 
-  constructor(@Inject(PinoLogger) private readonly logger: PinoLogger) {
+  constructor(
+    @Inject(PinoLogger) private readonly logger: PinoLogger,
+    private readonly metricsService: MetricsService,
+  ) {
     this.logger.setContext(EmailService.name);
     if (this.useSendGrid && process.env.SENDGRID_API_KEY) {
       this.logger.info('Инициализация SendGrid для отправки email');
@@ -42,20 +46,28 @@ export class EmailService {
 
   @LogExecution()
   async sendActivationLink(userEmail: string, activationLink: string) {
-    this.logger.info(`Отправка ссылки активации на email: ${userEmail}`, {
-      email: userEmail,
-      activationLink,
-    });
+    return this.metricsService.trackOperation<boolean>(
+      'email',
+      'send_activation_link',
+      'system',
+      async () => {
+        this.logger.info(`Отправка ссылки активации на email: ${userEmail}`, {
+          email: userEmail,
+          activationLink,
+        });
 
-    const subject = 'Активация аккаунта на coworking ' + process.env.API_URL;
-    const html = `
-      <div>
-        <h1>Для активации перейдите по ссылке</h1>
-        <a href="${activationLink}">${activationLink}</a>
-      </div>
-    `;
+        const subject =
+          'Активация аккаунта на coworking ' + process.env.API_URL;
+        const html = `
+          <div>
+            <h1>Для активации перейдите по ссылке</h1>
+            <a href="${activationLink}">${activationLink}</a>
+          </div>
+        `;
 
-    return this.sendEmail(userEmail, subject, html);
+        return this.sendEmail(userEmail, subject, html);
+      },
+    );
   }
 
   @LogExecution()
@@ -66,29 +78,36 @@ export class EmailService {
     startTime: Date,
     endTime: Date,
   ) {
-    const formattedStart = startTime.toLocaleString('ru-RU');
-    const formattedEnd = endTime.toLocaleString('ru-RU');
+    return this.metricsService.trackOperation<boolean>(
+      'email',
+      'send_rental_start_notification',
+      'system',
+      async () => {
+        const formattedStart = startTime.toLocaleString('ru-RU');
+        const formattedEnd = endTime.toLocaleString('ru-RU');
 
-    this.logger.info('Отправка уведомления о начале аренды', {
-      userEmail,
-      userName,
-      coworkingName,
-      startTime: formattedStart,
-      endTime: formattedEnd,
-    });
+        this.logger.info('Отправка уведомления о начале аренды', {
+          userEmail,
+          userName,
+          coworkingName,
+          startTime: formattedStart,
+          endTime: formattedEnd,
+        });
 
-    const subject = `Начало аренды в коворкинге ${coworkingName}`;
-    const html = `
-      <div>
-        <h1>Уважаемый(ая) ${userName}, ваша аренда начинается!</h1>
-        <p><strong>Коворкинг:</strong> ${coworkingName}</p>
-        <p><strong>Время начала:</strong> ${formattedStart}</p>
-        <p><strong>Время окончания:</strong> ${formattedEnd}</p>
-        <p>Желаем продуктивной работы!</p>
-      </div>
-    `;
+        const subject = `Начало аренды в коворкинге ${coworkingName}`;
+        const html = `
+          <div>
+            <h1>Уважаемый(ая) ${userName}, ваша аренда начинается!</h1>
+            <p><strong>Коворкинг:</strong> ${coworkingName}</p>
+            <p><strong>Время начала:</strong> ${formattedStart}</p>
+            <p><strong>Время окончания:</strong> ${formattedEnd}</p>
+            <p>Желаем продуктивной работы!</p>
+          </div>
+        `;
 
-    return this.sendEmail(userEmail, subject, html);
+        return this.sendEmail(userEmail, subject, html);
+      },
+    );
   }
 
   @LogExecution()
@@ -99,30 +118,37 @@ export class EmailService {
     startTime: Date,
     endTime: Date,
   ) {
-    const formattedStart = startTime.toLocaleString('ru-RU');
-    const formattedEnd = endTime.toLocaleString('ru-RU');
+    return this.metricsService.trackOperation<boolean>(
+      'email',
+      'send_rental_end_notification',
+      'system',
+      async () => {
+        const formattedStart = startTime.toLocaleString('ru-RU');
+        const formattedEnd = endTime.toLocaleString('ru-RU');
 
-    this.logger.info('Отправка уведомления о завершении аренды', {
-      userEmail,
-      userName,
-      coworkingName,
-      startTime: formattedStart,
-      endTime: formattedEnd,
-    });
+        this.logger.info('Отправка уведомления о завершении аренды', {
+          userEmail,
+          userName,
+          coworkingName,
+          startTime: formattedStart,
+          endTime: formattedEnd,
+        });
 
-    const subject = `Завершение аренды в коворкинге ${coworkingName}`;
-    const html = `
-      <div>
-        <h1>Уважаемый(ая) ${userName}, ваша аренда завершена!</h1>
-        <p><strong>Коворкинг:</strong> ${coworkingName}</p>
-        <p><strong>Время начала:</strong> ${formattedStart}</p>
-        <p><strong>Время окончания:</strong> ${formattedEnd}</p>
-        <p>Благодарим за использование нашего сервиса!</p>
-        <p>Оставьте отзыв о вашем опыте.</p>
-      </div>
-    `;
+        const subject = `Завершение аренды в коворкинге ${coworkingName}`;
+        const html = `
+          <div>
+            <h1>Уважаемый(ая) ${userName}, ваша аренда завершена!</h1>
+            <p><strong>Коворкинг:</strong> ${coworkingName}</p>
+            <p><strong>Время начала:</strong> ${formattedStart}</p>
+            <p><strong>Время окончания:</strong> ${formattedEnd}</p>
+            <p>Благодарим за использование нашего сервиса!</p>
+            <p>Оставьте отзыв о вашем опыте.</p>
+          </div>
+        `;
 
-    return this.sendEmail(userEmail, subject, html);
+        return this.sendEmail(userEmail, subject, html);
+      },
+    );
   }
 
   @LogExecution()

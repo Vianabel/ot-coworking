@@ -16,6 +16,7 @@ import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { sanitizeDto } from '../utils/sanitize.util';
+import { UserRole } from '../decorators/user-role.decorator';
 
 @ApiTags('properties')
 @Controller('properties')
@@ -37,11 +38,16 @@ export class PropertyController {
   })
   async getPropertiesByFacilityType(
     @Param('id', new ParseIntPipe()) facilityTypeId: number,
+    @UserRole() userRole: string,
   ) {
     this.logger.info(
       `GET /properties/${facilityTypeId} - Запрос свойств по типу оборудования`,
+      { userRole },
     );
-    return this.propertyService.getPropertiesByFacilityType(facilityTypeId);
+    return this.propertyService.getPropertiesByFacilityType(
+      facilityTypeId,
+      userRole,
+    );
   }
 
   @Get('/item/:id')
@@ -49,9 +55,14 @@ export class PropertyController {
   @ApiOperation({ summary: 'Получить свойство по ID' })
   @ApiResponse({ status: 200, description: 'Свойство успешно найдено' })
   @ApiResponse({ status: 404, description: 'Свойство с таким ID не найдено' })
-  async getPropertyById(@Param('id', new ParseIntPipe()) id: number) {
-    this.logger.info(`GET /properties/item/${id} - Запрос свойства по ID`);
-    return this.propertyService.getPropertyById(id);
+  async getPropertyById(
+    @Param('id', new ParseIntPipe()) id: number,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info(`GET /properties/item/${id} - Запрос свойства по ID`, {
+      userRole,
+    });
+    return this.propertyService.getPropertyById(id, userRole);
   }
 
   @Post()
@@ -61,11 +72,15 @@ export class PropertyController {
   @ApiBody({ type: CreatePropertyDto })
   @ApiResponse({ status: 201, description: 'Свойство успешно создано' })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
-  async createProperty(@Body() dto: CreatePropertyDto) {
+  async createProperty(
+    @Body() dto: CreatePropertyDto,
+    @UserRole() userRole: string,
+  ) {
     this.logger.info('POST /properties - Создание нового свойства', {
+      userRole,
       dto: sanitizeDto(dto),
     });
-    return this.propertyService.createProperty(dto);
+    return this.propertyService.createProperty(dto, userRole);
   }
 
   @Put('/:id')
@@ -79,12 +94,14 @@ export class PropertyController {
   async updateProperty(
     @Param('id', new ParseIntPipe()) id: number,
     @Body() dto: UpdatePropertyDto,
+    @UserRole() userRole: string,
   ) {
     this.logger.info(`PUT /properties/${id} - Обновление свойства`, {
+      userRole,
       id,
       dto: sanitizeDto(dto),
     });
-    return this.propertyService.updateProperty(id, dto);
+    return this.propertyService.updateProperty(id, dto, userRole);
   }
 
   @Delete('/:id')
@@ -93,8 +110,13 @@ export class PropertyController {
   @ApiOperation({ summary: 'Удалить свойство из типа оборудования по ID' })
   @ApiResponse({ status: 200, description: 'Свойство успешно удалено' })
   @ApiResponse({ status: 404, description: 'Свойство с таким ID не найдено' })
-  async deleteProperty(@Param('id', new ParseIntPipe()) id: number) {
-    this.logger.info(`DELETE /properties/${id} - Удаление свойства`);
-    return this.propertyService.deleteProperty(id);
+  async deleteProperty(
+    @Param('id', new ParseIntPipe()) id: number,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info(`DELETE /properties/${id} - Удаление свойства`, {
+      userRole,
+    });
+    return this.propertyService.deleteProperty(id, userRole);
   }
 }

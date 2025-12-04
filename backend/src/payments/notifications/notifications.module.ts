@@ -4,9 +4,10 @@ import { EmailService } from '../../email/email.service';
 import { NotificationService } from './notifications.service';
 import { PrismaService } from '../../prisma.service';
 import { EmailModule } from '../../email/email.module';
+import { MetricsModule } from '../../metrics/metrics.module';
 
 @Module({
-  imports: [ScheduleModule.forRoot(), EmailModule],
+  imports: [ScheduleModule.forRoot(), EmailModule, MetricsModule],
   providers: [EmailService, NotificationService, PrismaService],
   exports: [EmailService, NotificationService],
 })

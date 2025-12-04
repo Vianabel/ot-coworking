@@ -69,7 +69,12 @@ export function sanitizeObject<T>(obj: T, seen = new WeakSet()): T {
   for (const key in obj) {
     if (Object.prototype.hasOwnProperty.call(obj, key)) {
       // Пропускаем технические поля Express
-      if (key === 'socket' || key === 'res' || key === '_readableState' || key === '_writableState') {
+      if (
+        key === 'socket' ||
+        key === 'res' ||
+        key === '_readableState' ||
+        key === '_writableState'
+      ) {
         result[key] = `[${key} object]`;
         continue;
       }

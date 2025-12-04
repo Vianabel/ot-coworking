@@ -19,6 +19,7 @@ import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { sanitizeDto } from '../utils/sanitize.util';
+import { UserRole } from '../decorators/user-role.decorator';
 
 @ApiTags('facility-categories')
 @Controller('facility-categories')
@@ -37,11 +38,12 @@ export class FacilityCategoryController {
     status: 200,
     description: 'Список категорий оборудования успешно получен',
   })
-  async getFacilityCategories() {
+  async getFacilityCategories(@UserRole() userRole: string) {
     this.logger.info(
       'GET /facility-categories - Запрос всех категорий оборудования',
+      { userRole },
     );
-    return this.facilityCategoryService.getFacilityCategories();
+    return this.facilityCategoryService.getFacilityCategories(userRole);
   }
 
   @Get('/:id')
@@ -52,11 +54,15 @@ export class FacilityCategoryController {
     status: 404,
     description: 'Категория оборудования с таким ID не найдена',
   })
-  async getFacilityCategoryById(@Param('id', new ParseIntPipe()) id: number) {
+  async getFacilityCategoryById(
+    @Param('id', new ParseIntPipe()) id: number,
+    @UserRole() userRole: string,
+  ) {
     this.logger.info(
       `GET /facility-categories/${id} - Запрос категории оборудования по ID`,
+      { userRole },
     );
-    return this.facilityCategoryService.getFacilityCategoryById(id);
+    return this.facilityCategoryService.getFacilityCategoryById(id, userRole);
   }
 
   @Post()
@@ -69,14 +75,18 @@ export class FacilityCategoryController {
     description: 'Категория оборудования успешно создана',
   })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
-  async createFacilityCategory(@Body() dto: CreateFacilityCategoryDto) {
+  async createFacilityCategory(
+    @Body() dto: CreateFacilityCategoryDto,
+    @UserRole() userRole: string,
+  ) {
     this.logger.info(
       'POST /facility-categories - Создание новой категории оборудования',
       {
+        userRole,
         dto: sanitizeDto(dto),
       },
     );
-    return this.facilityCategoryService.createFacilityCategory(dto);
+    return this.facilityCategoryService.createFacilityCategory(dto, userRole);
   }
 
   @Put('/:id')
@@ -96,15 +106,21 @@ export class FacilityCategoryController {
   async updateFacilityCategory(
     @Param('id', new ParseIntPipe()) id: number,
     @Body() dto: UpdateFacilityCategoryDto,
+    @UserRole() userRole: string,
   ) {
     this.logger.info(
       `PUT /facility-categories/${id} - Обновление категории оборудования`,
       {
+        userRole,
         id,
         dto: sanitizeDto(dto),
       },
     );
-    return this.facilityCategoryService.updateFacilityCategory(id, dto);
+    return this.facilityCategoryService.updateFacilityCategory(
+      id,
+      dto,
+      userRole,
+    );
   }
 
   @Delete('/:id')
@@ -118,10 +134,14 @@ export class FacilityCategoryController {
     status: 404,
     description: 'Категория оборудования с таким ID не найдена',
   })
-  async deleteFacilityCategory(@Param('id', new ParseIntPipe()) id: number) {
+  async deleteFacilityCategory(
+    @Param('id', new ParseIntPipe()) id: number,
+    @UserRole() userRole: string,
+  ) {
     this.logger.info(
       `DELETE /facility-categories/${id} - Удаление категории оборудования`,
+      { userRole },
     );
-    return this.facilityCategoryService.deleteFacilityCategory(id);
+    return this.facilityCategoryService.deleteFacilityCategory(id, userRole);
   }
 }

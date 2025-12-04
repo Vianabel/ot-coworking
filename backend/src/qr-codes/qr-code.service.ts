@@ -9,168 +9,140 @@ import {
 import * as crypto from 'crypto';
 import { PaymentRepository } from '../payments/payment.repository';
 import { PinoLogger } from 'nestjs-pino';
+import { MetricsService } from '../metrics/metrics.service';
 
 @Injectable()
 export class QrCodeService {
   constructor(
     private readonly paymentRepository: PaymentRepository,
     private readonly logger: PinoLogger,
+    private readonly metricsService: MetricsService,
   ) {
     this.logger.setContext(QrCodeService.name);
   }
 
-  async getQRCode(paymentId: string, userId: string) {
-    const startTime = Date.now();
-    this.logger.info('Получение QR-кода', {
-      paymentId,
-      userId,
-    });
-
-    try {
-      const payment = await this.paymentRepository.findPaymentWithDetails(
-        paymentId,
-        userId,
-      );
-
-      if (!payment) {
-        this.logger.warn('Платёж не найден', { paymentId, userId });
-        throw new NotFoundException('Платёж не найден');
-      }
-
-      if (payment.paymentStatus !== 'succeeded') {
-        this.logger.warn('Некорректный статус платежа для QR-кода', {
+  async getQRCode(
+    paymentId: string,
+    userId: string,
+    userRole: string = 'anonymous',
+  ) {
+    return this.metricsService.trackOperation<any>(
+      'qr_code',
+      'get_qr_code',
+      userRole,
+      async () => {
+        const startTime = Date.now();
+        this.logger.info('Получение QR-кода', {
           paymentId,
-          status: payment.paymentStatus,
+          userId,
         });
-        throw new ForbiddenException(
-          'QR-код доступен только для успешных платежей',
-        );
-      }
 
-      if (!payment.qrCodeData || !payment.accessCode) {
-        this.logger.warn('QR-код еще не сгенерирован', { paymentId });
-        throw new NotFoundException('QR-код еще не сгенерирован');
-      }
+        try {
+          const payment = await this.paymentRepository.findPaymentWithDetails(
+            paymentId,
+            userId,
+          );
 
-      const duration = Date.now() - startTime;
-      this.logger.info('QR-код успешно получен', {
-        paymentId,
-        duration,
-      });
+          if (!payment) {
+            this.logger.warn('Платёж не найден', { paymentId, userId });
+            throw new NotFoundException('Платёж не найден');
+          }
 
-      return {
-        signedData: payment.qrCodeData,
-        accessCode: payment.accessCode,
-      };
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      this.logger.error('Ошибка получения QR-кода', {
-        paymentId,
-        userId,
-        duration,
-        error: error.message,
-      });
-      throw error;
-    }
-  }
+          if (payment.paymentStatus !== 'succeeded') {
+            this.logger.warn('Некорректный статус платежа для QR-кода', {
+              paymentId,
+              status: payment.paymentStatus,
+            });
+            throw new ForbiddenException(
+              'QR-код доступен только для успешных платежей',
+            );
+          }
 
-  async validateQRCode(signedData: string) {
-    const startTime = Date.now();
-    this.logger.info('Валидация QR-кода', {
-      signedDataLength: signedData?.length,
-    });
+          if (!payment.qrCodeData || !payment.accessCode) {
+            this.logger.warn('QR-код еще не сгенерирован', { paymentId });
+            throw new NotFoundException('QR-код еще не сгенерирован');
+          }
 
-    try {
-      const data = JSON.parse(signedData);
-
-      const expectedSignature = crypto
-        .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
-        .update(JSON.stringify({ ...data, signature: undefined }))
-        .digest('hex');
-
-      if (data.signature !== expectedSignature) {
-        this.logger.warn('Неверная подпись QR-кода');
-        throw new UnauthorizedException('Неверная подпись');
-      }
-
-      const rental = await this.paymentRepository.findRentalWithDetails(
-        data.rentalRecordId,
-      );
-
-      if (!rental || rental.status !== 'completed') {
-        this.logger.warn('Аренда не активна', {
-          rentalRecordId: data.rentalRecordId,
-          status: rental?.status,
-        });
-        throw new ForbiddenException('Аренда не активна');
-      }
-
-      const now = new Date();
-      const startTimeRental = new Date(rental.time_start);
-      const endTimeRental = new Date(rental.time_end);
-
-      if (now < startTimeRental || now > endTimeRental) {
-        this.logger.warn('Время аренды не корректно', {
-          now,
-          startTime: startTimeRental,
-          endTime: endTimeRental,
-        });
-        throw new ForbiddenException('Время аренды не корректно');
-      }
-
-      const duration = Date.now() - startTime;
-      this.logger.info('QR-код успешно валидирован', {
-        rentalRecordId: data.rentalRecordId,
-        coworkingName: rental.Coworking?.name,
-        duration,
-      });
-
-      return {
-        valid: true,
-        rental: {
-          coworkingName: rental.Coworking.name,
-          timeStart: rental.time_start,
-          timeEnd: rental.time_end,
-          userName: rental.User.name,
-        },
-      };
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      this.logger.error('Ошибка валидации QR-кода', {
-        duration,
-        error: error.message,
-      });
-      throw new NotFoundException('QR‑код отсутствует или некорректен');
-    }
-  }
-
-  async validateAccessCode(accessCode: string) {
-    const startTime = Date.now();
-    this.logger.info('Валидация кода доступа');
-
-    try {
-      const activeRentals =
-        await this.paymentRepository.findActiveRentalsWithDetails();
-
-      this.logger.debug('Найдены активные аренды', {
-        count: activeRentals.length,
-      });
-
-      for (const rental of activeRentals) {
-        if (!rental.Payment) continue;
-
-        const expectedCode = this.generateAccessCode(
-          rental.Payment.paymentId,
-          rental.id,
-          rental.time_start,
-          rental.time_end,
-        );
-
-        if (expectedCode === accessCode) {
           const duration = Date.now() - startTime;
-          this.logger.info('Код доступа успешно валидирован', {
-            rentalId: rental.id,
-            paymentId: rental.Payment.paymentId,
+          this.logger.info('QR-код успешно получен', {
+            paymentId,
+            duration,
+          });
+
+          return {
+            signedData: payment.qrCodeData,
+            accessCode: payment.accessCode,
+          };
+        } catch (error) {
+          const duration = Date.now() - startTime;
+          this.logger.error('Ошибка получения QR-кода', {
+            paymentId,
+            userId,
+            duration,
+            error: error.message,
+          });
+          throw error;
+        }
+      },
+    );
+  }
+
+  async validateQRCode(signedData: string, userRole: string = 'anonymous') {
+    return this.metricsService.trackOperation<any>(
+      'qr_code',
+      'validate_qr_code',
+      userRole,
+      async () => {
+        const startTime = Date.now();
+        this.logger.info('Валидация QR-кода', {
+          signedDataLength: signedData?.length,
+        });
+
+        try {
+          const data = JSON.parse(signedData);
+
+          const expectedSignature = crypto
+            .createHmac(
+              'sha256',
+              process.env.QR_CODE_SECRET || 'default-secret',
+            )
+            .update(JSON.stringify({ ...data, signature: undefined }))
+            .digest('hex');
+
+          if (data.signature !== expectedSignature) {
+            this.logger.warn('Неверная подпись QR-кода');
+            throw new UnauthorizedException('Неверная подпись');
+          }
+
+          const rental = await this.paymentRepository.findRentalWithDetails(
+            data.rentalRecordId,
+          );
+
+          if (!rental || rental.status !== 'completed') {
+            this.logger.warn('Аренда не активна', {
+              rentalRecordId: data.rentalRecordId,
+              status: rental?.status,
+            });
+            throw new ForbiddenException('Аренда не активна');
+          }
+
+          const now = new Date();
+          const startTimeRental = new Date(rental.time_start);
+          const endTimeRental = new Date(rental.time_end);
+
+          if (now < startTimeRental || now > endTimeRental) {
+            this.logger.warn('Время аренды не корректно', {
+              now,
+              startTime: startTimeRental,
+              endTime: endTimeRental,
+            });
+            throw new ForbiddenException('Время аренды не корректно');
+          }
+
+          const duration = Date.now() - startTime;
+          this.logger.info('QR-код успешно валидирован', {
+            rentalRecordId: data.rentalRecordId,
+            coworkingName: rental.Coworking?.name,
             duration,
           });
 
@@ -181,30 +153,90 @@ export class QrCodeService {
               timeStart: rental.time_start,
               timeEnd: rental.time_end,
               userName: rental.User.name,
-              paymentId: rental.Payment.paymentId,
             },
           };
+        } catch (error) {
+          const duration = Date.now() - startTime;
+          this.logger.error('Ошибка валидации QR-кода', {
+            duration,
+            error: error.message,
+          });
+          throw new NotFoundException('QR‑код отсутствует или некорректен');
         }
-      }
+      },
+    );
+  }
 
-      this.logger.warn('Код доступа не найден среди активных аренд');
-      throw new UnauthorizedException('Код доступа неверный');
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      if (error instanceof BadRequestException) {
-        this.logger.error('Ошибка валидации кода доступа', {
-          duration,
-          error: error.message,
-        });
-        throw error;
-      }
-      this.logger.error('Системная ошибка валидации кода доступа', {
-        duration,
-        error: error.message,
-        stack: error.stack,
-      });
-      throw new InternalServerErrorException('Error validating access code');
-    }
+  async validateAccessCode(accessCode: string, userRole: string = 'anonymous') {
+    return this.metricsService.trackOperation<any>(
+      'qr_code',
+      'validate_access_code',
+      userRole,
+      async () => {
+        const startTime = Date.now();
+        this.logger.info('Валидация кода доступа');
+
+        try {
+          const activeRentals =
+            await this.paymentRepository.findActiveRentalsWithDetails();
+
+          this.logger.debug('Найдены активные аренды', {
+            count: activeRentals.length,
+          });
+
+          for (const rental of activeRentals) {
+            if (!rental.Payment) continue;
+
+            const expectedCode = this.generateAccessCode(
+              rental.Payment.paymentId,
+              rental.id,
+              rental.time_start,
+              rental.time_end,
+            );
+
+            if (expectedCode === accessCode) {
+              const duration = Date.now() - startTime;
+              this.logger.info('Код доступа успешно валидирован', {
+                rentalId: rental.id,
+                paymentId: rental.Payment.paymentId,
+                duration,
+              });
+
+              return {
+                valid: true,
+                rental: {
+                  coworkingName: rental.Coworking.name,
+                  timeStart: rental.time_start,
+                  timeEnd: rental.time_end,
+                  userName: rental.User.name,
+                  paymentId: rental.Payment.paymentId,
+                },
+              };
+            }
+          }
+
+          this.logger.warn('Код доступа не найден среди активных аренд');
+          throw new UnauthorizedException('Код доступа неверный');
+        } catch (error) {
+          const duration = Date.now() - startTime;
+          if (error instanceof BadRequestException) {
+            this.logger.error('Ошибка валидации кода доступа', {
+              duration,
+              error: error.message,
+            });
+            throw error;
+          }
+          this.logger.error('Системная ошибка валидации кода доступа', {
+            duration,
+            error: error.message,
+            stack: error.stack,
+          });
+          throw new InternalServerErrorException(
+            'Error validating access code',
+          );
+        }
+      },
+    );
   }
 
   generateAccessCode(

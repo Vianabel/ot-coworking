@@ -7,6 +7,7 @@ import {
 import * as dotenv from 'dotenv';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
+import { MetricsService } from '../metrics/metrics.service';
 
 dotenv.config();
 
@@ -15,8 +16,11 @@ export class S3Service {
   private s3Client: S3Client;
   private bucketName: string;
 
-  constructor(@Inject(PinoLogger) private readonly logger: PinoLogger) {
-    logger.setContext(S3Service.name);
+  constructor(
+    @Inject(PinoLogger) private readonly logger: PinoLogger,
+    private readonly metricsService: MetricsService,
+  ) {
+    this.logger.setContext(S3Service.name);
     const accessKeyId = process.env.S3_ACCESS_KEY;
     const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY;
     const endpoint = process.env.S3_URL;
@@ -56,58 +60,72 @@ export class S3Service {
     key: string,
     contentType: string,
   ): Promise<string> {
-    this.logger.info(`Загрузка файла в S3: ${key}`, {
-      contentType,
-      fileSize: file.length,
-      bucket: this.bucketName,
-    });
+    return this.metricsService.trackOperation<string>(
+      's3',
+      'upload_file',
+      'system',
+      async () => {
+        this.logger.info(`Загрузка файла в S3: ${key}`, {
+          contentType,
+          fileSize: file.length,
+          bucket: this.bucketName,
+        });
 
-    const command = new PutObjectCommand({
-      Bucket: this.bucketName,
-      Key: key,
-      Body: file,
-      ContentType: contentType,
-    });
+        const command = new PutObjectCommand({
+          Bucket: this.bucketName,
+          Key: key,
+          Body: file,
+          ContentType: contentType,
+        });
 
-    try {
-      await this.s3Client.send(command);
-      const fileUrl = `${process.env.S3_URL}/${this.bucketName}/${key}`;
-      this.logger.info(`Файл успешно загружен в S3: ${fileUrl}`, {
-        key,
-        url: fileUrl,
-      });
-      return fileUrl;
-    } catch (error) {
-      this.logger.error(`Ошибка загрузки файла в S3: ${key}`, {
-        error: error.message,
-        stack: error.stack,
-        bucket: this.bucketName,
-      });
-      throw error;
-    }
+        try {
+          await this.s3Client.send(command);
+          const fileUrl = `${process.env.S3_URL}/${this.bucketName}/${key}`;
+          this.logger.info(`Файл успешно загружен в S3: ${fileUrl}`, {
+            key,
+            url: fileUrl,
+          });
+          return fileUrl;
+        } catch (error) {
+          this.logger.error(`Ошибка загрузки файла в S3: ${key}`, {
+            error: error.message,
+            stack: error.stack,
+            bucket: this.bucketName,
+          });
+          throw error;
+        }
+      },
+    );
   }
 
   @LogExecution()
   async deleteFile(key: string): Promise<void> {
-    this.logger.info(`Удаление файла из S3: ${key}`, {
-      bucket: this.bucketName,
-    });
-    const command = new DeleteObjectCommand({
-      Bucket: this.bucketName,
-      Key: key,
-    });
+    return this.metricsService.trackOperation<void>(
+      's3',
+      'delete_file',
+      'system',
+      async () => {
+        this.logger.info(`Удаление файла из S3: ${key}`, {
+          bucket: this.bucketName,
+        });
+        const command = new DeleteObjectCommand({
+          Bucket: this.bucketName,
+          Key: key,
+        });
 
-    try {
-      await this.s3Client.send(command);
-      this.logger.info(`Файл успешно удален из S3: ${key}`);
-    } catch (error) {
-      this.logger.error(`Ошибка удаления файла из S3: ${key}`, {
-        error: error.message,
-        stack: error.stack,
-        bucket: this.bucketName,
-      });
-      throw error;
-    }
+        try {
+          await this.s3Client.send(command);
+          this.logger.info(`Файл успешно удален из S3: ${key}`);
+        } catch (error) {
+          this.logger.error(`Ошибка удаления файла из S3: ${key}`, {
+            error: error.message,
+            stack: error.stack,
+            bucket: this.bucketName,
+          });
+          throw error;
+        }
+      },
+    );
   }
 
   generateFileName(originalName: string): string {
@@ -121,8 +139,6 @@ export class S3Service {
       originalName,
       generatedName: fileName,
     });
-    console.log(fileName);
-    console.log(`images/${randomName}.${extension}`);
     return fileName;
   }
 }

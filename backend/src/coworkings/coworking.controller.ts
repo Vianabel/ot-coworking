@@ -18,6 +18,7 @@ import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { sanitizeDto } from '../utils/sanitize.util';
+import { UserRole } from '../decorators/user-role.decorator';
 
 @ApiTags('coworkings')
 @Controller('coworkings')
@@ -43,6 +44,7 @@ export class CoworkingController {
     description: 'Ошибка валидации параметров запроса',
   })
   async getFilteredCoworkings(
+    @UserRole() userRole: string,
     @Query('capacity') capacity?: string,
     @Query('minPrice') minPrice?: string,
     @Query('maxPrice') maxPrice?: string,
@@ -58,6 +60,7 @@ export class CoworkingController {
     this.logger.info(
       'GET /coworkings - Запрос фильтрованного списка коворкингов',
       {
+        userRole,
         filters: {
           capacity,
           minPrice,
@@ -99,6 +102,7 @@ export class CoworkingController {
       parsedFilters,
       parsedFilters.page,
       parsedFilters.limit,
+      userRole,
     );
   }
 
@@ -107,9 +111,14 @@ export class CoworkingController {
   @ApiOperation({ summary: 'Получить коворкинг по ID' })
   @ApiResponse({ status: 200, description: 'Коворкинг найден' })
   @ApiResponse({ status: 404, description: 'Коворкинг с таким ID не найден' })
-  async getCoworkingById(@Param('id', new ParseIntPipe()) id: number) {
-    this.logger.info(`GET /coworkings/${id} - Запрос коворкинга по ID`);
-    return this.coworkingService.getCoworkingById(id);
+  async getCoworkingById(
+    @Param('id', new ParseIntPipe()) id: number,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info(`GET /coworkings/${id} - Запрос коворкинга по ID`, {
+      userRole,
+    });
+    return this.coworkingService.getCoworkingById(id, userRole);
   }
 
   @Post()
@@ -126,13 +135,18 @@ export class CoworkingController {
     status: 403,
     description: 'Недостаточно прав для создания коворкинга',
   })
-  async createCoworking(@Req() req: any, @Body() dto: CreateCoworkingDto) {
+  async createCoworking(
+    @Req() req: any,
+    @Body() dto: CreateCoworkingDto,
+    @UserRole() userRole: string,
+  ) {
     const userId: string = req.user?.id;
     this.logger.info('POST /coworkings - Создание нового коворкинга', {
       userId,
+      userRole,
       dto: sanitizeDto(dto),
     });
-    return this.coworkingService.createCoworking(userId, dto);
+    return this.coworkingService.createCoworking(userId, dto, userRole);
   }
 
   @Post('/:id/copy')
@@ -143,12 +157,14 @@ export class CoworkingController {
   async copyCoworking(
     @Param('id', new ParseIntPipe()) id: number,
     @Body() body: { locationId: number },
+    @UserRole() userRole: string,
   ) {
     this.logger.info(`POST /coworkings/${id}/copy - Копирование коворкинга`, {
+      userRole,
       originalId: id,
       locationId: body.locationId,
     });
-    return this.coworkingService.copyCoworking(id, body.locationId);
+    return this.coworkingService.copyCoworking(id, body.locationId, userRole);
   }
 
   @Put('/:id')
@@ -169,12 +185,14 @@ export class CoworkingController {
   async updateCoworking(
     @Param('id', new ParseIntPipe()) id: number,
     @Body() dto: UpdateCoworkingDto,
+    @UserRole() userRole: string,
   ) {
     this.logger.info(`PUT /coworkings/${id} - Обновление коворкинга`, {
+      userRole,
       id,
       dto: sanitizeDto(dto),
     });
-    return this.coworkingService.updateCoworking(id, dto);
+    return this.coworkingService.updateCoworking(id, dto, userRole);
   }
 
   @Delete('/:id')
@@ -186,8 +204,13 @@ export class CoworkingController {
     status: 403,
     description: 'Недостаточно прав для удаления коворкинга',
   })
-  async deleteCoworking(@Param('id', new ParseIntPipe()) id: number) {
-    this.logger.info(`DELETE /coworkings/${id} - Удаление коворкинга`);
-    return this.coworkingService.deleteCoworking(id);
+  async deleteCoworking(
+    @Param('id', new ParseIntPipe()) id: number,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info(`DELETE /coworkings/${id} - Удаление коворкинга`, {
+      userRole,
+    });
+    return this.coworkingService.deleteCoworking(id, userRole);
   }
 }

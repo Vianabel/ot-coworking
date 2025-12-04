@@ -32,6 +32,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { sanitizeDto } from '../utils/sanitize.util';
+import { UserRole } from '../decorators/user-role.decorator';
 
 @ApiTags('pictures')
 @Controller('pictures')
@@ -48,9 +49,14 @@ export class PictureController {
   @ApiOperation({ summary: 'Получить картинку по её ID' })
   @ApiResponse({ status: 200, description: 'Картинка успешно найдена' })
   @ApiResponse({ status: 404, description: 'Картинка с таким ID не найдена' })
-  async getPictureByPictureId(@Param('id', ParseIntPipe) pictureId: number) {
-    this.logger.info(`GET /pictures/${pictureId} - Запрос картинки по ID`);
-    return this.pictureService.getPictureById(pictureId);
+  async getPictureByPictureId(
+    @Param('id', ParseIntPipe) pictureId: number,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info(`GET /pictures/${pictureId} - Запрос картинки по ID`, {
+      userRole,
+    });
+    return this.pictureService.getPictureById(pictureId, userRole);
   }
 
   @Post()
@@ -76,13 +82,14 @@ export class PictureController {
     )
     file: Express.Multer.File,
     @Body() dto: UploadPictureDto,
+    @UserRole() userRole: string,
   ) {
     const coworkingIdNum = Number(dto.coworkingId);
     if (isNaN(coworkingIdNum)) {
       throw new BadRequestException('Invalid coworkingId');
     }
 
-    return this.pictureService.addPicture(file, coworkingIdNum);
+    return this.pictureService.addPicture(file, coworkingIdNum, userRole);
   }
 
   @Put('/:id')
@@ -111,10 +118,12 @@ export class PictureController {
     )
     file: Express.Multer.File,
     @Body() dto: UpdatePictureWithFileDto,
+    @UserRole() userRole: string,
   ) {
     this.logger.info(`PUT /pictures/${id} - Обновление картинки`, {
       pictureId: id,
       coworkingId: dto.coworkingId,
+      userRole,
       fileInfo: {
         originalname: file.originalname,
         mimetype: file.mimetype,
@@ -122,7 +131,12 @@ export class PictureController {
       },
       dto: sanitizeDto(dto),
     });
-    return this.pictureService.updatePicture(id, file, dto.coworkingId);
+    return this.pictureService.updatePicture(
+      id,
+      file,
+      dto.coworkingId,
+      userRole,
+    );
   }
 
   @Delete('/:id')
@@ -131,8 +145,13 @@ export class PictureController {
   @ApiBody({ type: DeletePictureDto })
   @ApiResponse({ status: 200, description: 'Картинка успешно удалена' })
   @ApiResponse({ status: 404, description: 'Картинка с таким ID не найдена' })
-  async deletePicture(@Param('id', ParseIntPipe) id: number) {
-    this.logger.info(`DELETE /pictures/${id} - Удаление картинки`);
-    return this.pictureService.deletePicture(id);
+  async deletePicture(
+    @Param('id', ParseIntPipe) id: number,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info(`DELETE /pictures/${id} - Удаление картинки`, {
+      userRole,
+    });
+    return this.pictureService.deletePicture(id, userRole);
   }
 }

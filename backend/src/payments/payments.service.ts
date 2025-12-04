@@ -16,6 +16,7 @@ import { CoworkingRepository } from '../coworkings/coworking.repository';
 import { UserRepository } from '../repositories/user.repository';
 import { QrCodeService } from '../qr-codes/qr-code.service';
 import { PinoLogger } from 'nestjs-pino';
+import { MetricsService } from '../metrics/metrics.service';
 
 @Injectable()
 export class PaymentsService {
@@ -29,6 +30,7 @@ export class PaymentsService {
     private readonly userRepository: UserRepository,
     private readonly qrCodeService: QrCodeService,
     private readonly logger: PinoLogger,
+    private readonly metricsService: MetricsService,
   ) {
     this.logger.setContext(PaymentsService.name);
     this.authString = Buffer.from(
@@ -118,36 +120,49 @@ export class PaymentsService {
     }
   }
 
-  async handleWebhook(webhookData: any): Promise<void> {
-    const startTime = Date.now();
-    this.logger.info('Обработка вебхука', {
-      event: webhookData.event,
-      objectId: webhookData.object?.id,
-    });
+  async handleWebhook(
+    webhookData: any,
+    userRole: string = 'system',
+  ): Promise<void> {
+    return this.metricsService.trackOperation<void>(
+      'payments',
+      'handle_webhook',
+      userRole,
+      async () => {
+        const startTime = Date.now();
+        this.logger.info('Обработка вебхука', {
+          event: webhookData.event,
+          objectId: webhookData.object?.id,
+          userRole,
+        });
 
-    try {
-      const event = webhookData;
+        try {
+          const event = webhookData;
 
-      if (event.event === 'refund.succeeded') {
-        await this.handleRefundWebhook(event.object);
-      } else {
-        await this.handlePaymentWebhook(event.object);
-      }
+          if (event.event === 'refund.succeeded') {
+            await this.handleRefundWebhook(event.object);
+          } else {
+            await this.handlePaymentWebhook(event.object);
+          }
 
-      const duration = Date.now() - startTime;
-      this.logger.info('Вебхук успешно обработан', {
-        duration,
-        event: event.event,
-      });
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      this.logger.error('Ошибка обработки вебхука', {
-        duration,
-        error: error.message,
-        stack: error.stack,
-      });
-      throw new InternalServerErrorException('Internal error');
-    }
+          const duration = Date.now() - startTime;
+          this.logger.info('Вебхук успешно обработан', {
+            duration,
+            event: event.event,
+            userRole,
+          });
+        } catch (error) {
+          const duration = Date.now() - startTime;
+          this.logger.error('Ошибка обработки вебхука', {
+            duration,
+            error: error.message,
+            stack: error.stack,
+            userRole,
+          });
+          throw new InternalServerErrorException('Internal error');
+        }
+      },
+    );
   }
 
   private async handleRefundWebhook(refund: any) {
@@ -341,92 +356,119 @@ export class PaymentsService {
     }
   }
 
-  async cancelPayment(userId: string, paymentId: string) {
-    const startTime = Date.now();
-    this.logger.info('Отмена платежа', {
-      userId,
-      paymentId,
-    });
+  async cancelPayment(
+    userId: string,
+    paymentId: string,
+    userRole: string = 'anonymous',
+  ) {
+    return this.metricsService.trackOperation<any>(
+      'payments',
+      'cancel_payment',
+      userRole,
+      async () => {
+        const startTime = Date.now();
+        this.logger.info('Отмена платежа', {
+          userId,
+          paymentId,
+          userRole,
+        });
 
-    try {
-      const payment = await this.paymentRepository.findUserPayment(
-        paymentId,
-        userId,
-      );
+        try {
+          const payment = await this.paymentRepository.findUserPayment(
+            paymentId,
+            userId,
+          );
 
-      if (!payment) {
-        this.logger.error('Платёж не найден', { paymentId, userId });
-        throw new NotFoundException('Платёж не найден');
-      }
+          if (!payment) {
+            this.logger.error('Платёж не найден', {
+              paymentId,
+              userId,
+              userRole,
+            });
+            throw new NotFoundException('Платёж не найден');
+          }
 
-      this.validateCancellationTime(payment.RentalRecord.date_of_rent);
+          this.validateCancellationTime(payment.RentalRecord.date_of_rent);
 
-      const refundPayload = {
-        amount: { value: payment.amount.toFixed(2), currency: 'RUB' },
-        payment_id: payment.paymentId,
-        receipt: {
-          customer: { email: payment.RentalRecord.User.email },
-          items: [
-            {
-              description: `Возврат за аренду коворкинга ${payment.RentalRecord.Coworking.name}`,
-              quantity: 1,
-              amount: { value: payment.amount.toFixed(2), currency: 'RUB' },
-              vat_code: 1,
-              payment_subject: 'service',
-              payment_mode: 'full_payment',
-              payment_subject_industry_details: [],
+          const refundPayload = {
+            amount: { value: payment.amount.toFixed(2), currency: 'RUB' },
+            payment_id: payment.paymentId,
+            receipt: {
+              customer: { email: payment.RentalRecord.User.email },
+              items: [
+                {
+                  description: `Возврат за аренду коворкинга ${payment.RentalRecord.Coworking.name}`,
+                  quantity: 1,
+                  amount: { value: payment.amount.toFixed(2), currency: 'RUB' },
+                  vat_code: 1,
+                  payment_subject: 'service',
+                  payment_mode: 'full_payment',
+                  payment_subject_industry_details: [],
+                },
+              ],
             },
-          ],
-        },
-      };
+          };
 
-      await this.makeYookassaRequest(
-        'https://api.yookassa.ru/v3/refunds',
-        refundPayload,
-      );
+          await this.makeYookassaRequest(
+            'https://api.yookassa.ru/v3/refunds',
+            refundPayload,
+          );
 
-      await this.paymentRepository.updatePaymentAndRentalStatus(
-        payment.id,
-        payment.rentalRecordId,
-        'canceled',
-      );
+          await this.paymentRepository.updatePaymentAndRentalStatus(
+            payment.id,
+            payment.rentalRecordId,
+            'canceled',
+          );
 
-      this.logger.info('Платёж отменен в системе', {
-        paymentId: payment.id,
-      });
+          this.logger.info('Платёж отменен в системе', {
+            paymentId: payment.id,
+            userRole,
+          });
 
-      try {
-        const receipt = await this.createYookassaReceipt(paymentId, 'refund');
-        await this.paymentRepository.updateReceiptId(payment.id, receipt.id);
-        this.logger.info('Чек возврата создан', {
-          paymentId: payment.id,
-          receiptId: receipt.id,
-        });
-      } catch (error) {
-        this.logger.error('Ошибка создания чека возврата', {
-          paymentId: payment.id,
-          error: error.message,
-        });
-      }
+          try {
+            const receipt = await this.createYookassaReceipt(
+              paymentId,
+              'refund',
+            );
+            await this.paymentRepository.updateReceiptId(
+              payment.id,
+              receipt.id,
+            );
+            this.logger.info('Чек возврата создан', {
+              paymentId: payment.id,
+              receiptId: receipt.id,
+              userRole,
+            });
+          } catch (error) {
+            this.logger.error('Ошибка создания чека возврата', {
+              paymentId: payment.id,
+              error: error.message,
+              userRole,
+            });
+          }
 
-      const duration = Date.now() - startTime;
-      this.logger.info('Отмена платежа завершена', {
-        paymentId,
-        duration,
-      });
+          const duration = Date.now() - startTime;
+          this.logger.info('Отмена платежа завершена', {
+            paymentId,
+            duration,
+            userRole,
+          });
 
-      return { message: 'Payment canceled' };
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      this.logger.error('Ошибка отмены платежа', {
-        paymentId,
-        userId,
-        duration,
-        error: error.message,
-        stack: error.stack,
-      });
-      throw error;
-    }
+          return { message: 'Payment canceled' };
+        } catch (error) {
+          const duration = Date.now() - startTime;
+          this.logger.error('Ошибка отмены платежа', {
+            paymentId,
+            userId,
+            duration,
+            error: error.message,
+            stack: error.stack,
+            userRole,
+          });
+          throw error;
+        }
+      },
+    );
   }
 
   private validateCancellationTime(rentalDate: Date) {
@@ -461,127 +503,140 @@ export class PaymentsService {
     userId: string,
     dto: CreatePaymentDto,
     coworkingId: number,
+    userRole: string = 'anonymous',
   ) {
-    const startTime = Date.now();
-    this.logger.info('Создание платежа', {
-      userId,
-      coworkingId,
-      timeStart: dto.timeStart,
-      timeEnd: dto.timeEnd,
-    });
+    return this.metricsService.trackOperation<any>(
+      'payments',
+      'create_payment',
+      userRole,
+      async () => {
+        const startTime = Date.now();
+        this.logger.info('Создание платежа', {
+          userId,
+          coworkingId,
+          userRole,
+          timeStart: dto.timeStart,
+          timeEnd: dto.timeEnd,
+        });
 
-    try {
-      await this.cleanupPendingPayment(userId, coworkingId);
+        try {
+          await this.cleanupPendingPayment(userId, coworkingId);
 
-      const [coworking, user] = await Promise.all([
-        this.coworkingRepository.getCoworkingByIdWithPicture(coworkingId),
-        this.userRepository.getUserById(userId),
-      ]);
+          const [coworking, user] = await Promise.all([
+            this.coworkingRepository.getCoworkingByIdWithPicture(coworkingId),
+            this.userRepository.getUserById(userId),
+          ]);
 
-      this.validateUserAndCoworking(coworking, user);
+          this.validateUserAndCoworking(coworking, user);
 
-      if (!coworking) {
-        this.logger.error('Коворкинг не найден', { coworkingId });
-        throw new NotFoundException('Коворкинг не найден');
-      }
+          if (!coworking) {
+            this.logger.error('Коворкинг не найден', { coworkingId, userRole });
+            throw new NotFoundException('Коворкинг не найден');
+          }
 
-      if (!user) {
-        this.logger.error('Пользователь не найден', { userId });
-        throw new NotFoundException('Пользователь не найден');
-      }
+          if (!user) {
+            this.logger.error('Пользователь не найден', { userId, userRole });
+            throw new NotFoundException('Пользователь не найден');
+          }
 
-      const amount = this.calculatePaymentAmount(
-        coworking.price,
-        dto.timeStart,
-        dto.timeEnd,
-      );
+          const amount = this.calculatePaymentAmount(
+            coworking.price,
+            dto.timeStart,
+            dto.timeEnd,
+          );
 
-      this.logger.debug('Сумма платежа рассчитана', {
-        pricePerHour: coworking.price,
-        amount,
-      });
+          this.logger.debug('Сумма платежа рассчитана', {
+            pricePerHour: coworking.price,
+            amount,
+            userRole,
+          });
 
-      const paymentPayload = this.buildPaymentPayload(
-        amount,
-        coworking.name,
-        user.email,
-      );
+          const paymentPayload = this.buildPaymentPayload(
+            amount,
+            coworking.name,
+            user.email,
+          );
 
-      const paymentResponse = await this.makeYookassaRequest(
-        'https://api.yookassa.ru/v3/payments',
-        paymentPayload,
-      );
+          const paymentResponse = await this.makeYookassaRequest(
+            'https://api.yookassa.ru/v3/payments',
+            paymentPayload,
+          );
 
-      const paymentData = paymentResponse.data;
-      const rentalRecord = await this.paymentRepository.createRentalRecord(
-        userId,
-        coworkingId,
-        dto,
-      );
+          const paymentData = paymentResponse.data;
+          const rentalRecord = await this.paymentRepository.createRentalRecord(
+            userId,
+            coworkingId,
+            dto,
+          );
 
-      const accessCode = this.qrCodeService.generateAccessCode(
-        paymentData.id,
-        rentalRecord.id,
-        dto.timeStart,
-        dto.timeEnd,
-      );
+          const accessCode = this.qrCodeService.generateAccessCode(
+            paymentData.id,
+            rentalRecord.id,
+            dto.timeStart,
+            dto.timeEnd,
+          );
 
-      const qrCodeData = this.qrCodeService.generateQRCodeData(
-        paymentData.id,
-        rentalRecord.id,
-        coworkingId,
-        userId,
-        accessCode,
-        dto.timeStart,
-        dto.timeEnd,
-      );
+          const qrCodeData = this.qrCodeService.generateQRCodeData(
+            paymentData.id,
+            rentalRecord.id,
+            coworkingId,
+            userId,
+            accessCode,
+            dto.timeStart,
+            dto.timeEnd,
+          );
 
-      await this.paymentRepository.createPaymentRecord(
-        rentalRecord.id,
-        paymentData.id,
-        paymentData.status,
-        amount,
-        qrCodeData,
-        accessCode,
-      );
+          await this.paymentRepository.createPaymentRecord(
+            rentalRecord.id,
+            paymentData.id,
+            paymentData.status,
+            amount,
+            qrCodeData,
+            accessCode,
+          );
 
-      this.logger.info('Платёж создан', {
-        paymentId: paymentData.id,
-        status: paymentData.status,
-        rentalId: rentalRecord.id,
-      });
+          this.logger.info('Платёж создан', {
+            paymentId: paymentData.id,
+            status: paymentData.status,
+            rentalId: rentalRecord.id,
+            userRole,
+          });
 
-      if (paymentData.status === 'succeeded') {
-        await this.createYookassaReceipt(paymentData.id);
-      }
+          if (paymentData.status === 'succeeded') {
+            await this.createYookassaReceipt(paymentData.id);
+          }
 
-      await this.sendImmediateNotificationIfNeeded(rentalRecord);
+          await this.sendImmediateNotificationIfNeeded(rentalRecord);
 
-      const duration = Date.now() - startTime;
-      this.logger.info('Создание платежа завершено', {
-        paymentId: paymentData.id,
-        duration,
-        confirmationUrl: paymentData.confirmation?.confirmation_url,
-      });
+          const duration = Date.now() - startTime;
+          this.logger.info('Создание платежа завершено', {
+            paymentId: paymentData.id,
+            duration,
+            userRole,
+            confirmationUrl: paymentData.confirmation?.confirmation_url,
+          });
 
-      return {
-        confirmationUrl: paymentData.confirmation.confirmation_url,
-        paymentId: paymentData.id,
-      };
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      this.logger.error('Ошибка создания платежа', {
-        userId,
-        coworkingId,
-        duration,
-        error: error.message,
-        stack: error.stack,
-      });
-      throw new InternalServerErrorException({
-        error: 'Ошибка создания платежа',
-        details: error.response?.data || error.message,
-      });
-    }
+          return {
+            confirmationUrl: paymentData.confirmation.confirmation_url,
+            paymentId: paymentData.id,
+          };
+        } catch (error) {
+          const duration = Date.now() - startTime;
+          this.logger.error('Ошибка создания платежа', {
+            userId,
+            coworkingId,
+            duration,
+            userRole,
+            error: error.message,
+            stack: error.stack,
+          });
+          throw new InternalServerErrorException({
+            error: 'Ошибка создания платежа',
+            details: error.response?.data || error.message,
+          });
+        }
+      },
+    );
   }
 
   private async cleanupPendingPayment(userId: string, coworkingId: number) {
@@ -745,113 +800,139 @@ export class PaymentsService {
 
   async getUserPayments(
     userId: string,
+    userRole: string = 'anonymous',
     page: number = 1,
     pageSize: number = 12,
   ) {
-    const startTime = Date.now();
-    this.logger.info('Получение платежей пользователя', {
-      userId,
-      page,
-      pageSize,
-    });
+    return this.metricsService.trackOperation<any>(
+      'payments',
+      'get_user_payments',
+      userRole,
+      async () => {
+        const startTime = Date.now();
+        this.logger.info('Получение платежей пользователя', {
+          userId,
+          userRole,
+          page,
+          pageSize,
+        });
 
-    try {
-      const user = await this.userRepository.getUserById(userId);
-      if (!user) {
-        this.logger.error('Пользователь не найден', { userId });
-        throw new NotFoundException('Пользователь не найден');
-      }
+        try {
+          const user = await this.userRepository.getUserById(userId);
+          if (!user) {
+            this.logger.error('Пользователь не найден', { userId, userRole });
+            throw new NotFoundException('Пользователь не найден');
+          }
 
-      const payments = await this.paymentRepository.findUserPayments(
-        userId,
-        page,
-        pageSize,
-      );
+          const payments = await this.paymentRepository.findUserPayments(
+            userId,
+            page,
+            pageSize,
+          );
 
-      const duration = Date.now() - startTime;
-      this.logger.info('Платежи пользователя получены', {
-        userId,
-        count: payments.length,
-        duration,
-      });
+          const duration = Date.now() - startTime;
+          this.logger.info('Платежи пользователя получены', {
+            userId,
+            userRole,
+            count: payments.length,
+            duration,
+          });
 
-      return payments.map((payment) => ({
-        coworkingName: payment.RentalRecord.Coworking.name,
-        dateOfRent: payment.RentalRecord.date_of_rent,
-        timeStart: payment.RentalRecord.time_start,
-        timeEnd: payment.RentalRecord.time_end,
-        amount: payment.amount,
-        paymentId: payment.paymentId,
-      }));
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      this.logger.error('Ошибка получения платежей пользователя', {
-        userId,
-        duration,
-        error: error.message,
-      });
-      throw error;
-    }
+          return payments.map((payment) => ({
+            coworkingName: payment.RentalRecord.Coworking.name,
+            dateOfRent: payment.RentalRecord.date_of_rent,
+            timeStart: payment.RentalRecord.time_start,
+            timeEnd: payment.RentalRecord.time_end,
+            amount: payment.amount,
+            paymentId: payment.paymentId,
+          }));
+        } catch (error) {
+          const duration = Date.now() - startTime;
+          this.logger.error('Ошибка получения платежей пользователя', {
+            userId,
+            userRole,
+            duration,
+            error: error.message,
+          });
+          throw error;
+        }
+      },
+    );
   }
 
-  async checkAvailability(coworkingId: number, start: Date, end: Date) {
-    const startTime = Date.now();
-    this.logger.info('Проверка доступности коворкинга', {
-      coworkingId,
-      start,
-      end,
-    });
+  async checkAvailability(
+    coworkingId: number,
+    start: Date,
+    end: Date,
+    userRole: string = 'anonymous',
+  ) {
+    return this.metricsService.trackOperation<any>(
+      'payments',
+      'check_availability',
+      userRole,
+      async () => {
+        const startTime = Date.now();
+        this.logger.info('Проверка доступности коворкинга', {
+          coworkingId,
+          start,
+          end,
+          userRole,
+        });
 
-    try {
-      const coworking =
-        await this.coworkingRepository.getCoworkingByIdTime(coworkingId);
+        try {
+          const coworking =
+            await this.coworkingRepository.getCoworkingByIdTime(coworkingId);
 
-      if (!coworking) {
-        this.logger.error('Коворкинг не найден', { coworkingId });
-        throw new NotFoundException('Коворкинг не найден');
-      }
+          if (!coworking) {
+            this.logger.error('Коворкинг не найден', { coworkingId, userRole });
+            throw new NotFoundException('Коворкинг не найден');
+          }
 
-      const workStart = new Date(coworking.openingTime).getUTCHours() + 3;
-      const workEnd = new Date(coworking.closingTime).getUTCHours() + 3;
+          const workStart = new Date(coworking.openingTime).getUTCHours() + 3;
+          const workEnd = new Date(coworking.closingTime).getUTCHours() + 3;
 
-      const rentals = await this.paymentRepository.findActiveRentals(
-        coworkingId,
-        start,
-        end,
-      );
+          const rentals = await this.paymentRepository.findActiveRentals(
+            coworkingId,
+            start,
+            end,
+          );
 
-      const busySlots = rentals.map((rental) => ({
-        start: new Date(rental.time_start).getUTCHours() + 3,
-        end: new Date(rental.time_end).getUTCHours() + 3,
-      }));
+          const busySlots = rentals.map((rental) => ({
+            start: new Date(rental.time_start).getUTCHours() + 3,
+            end: new Date(rental.time_end).getUTCHours() + 3,
+          }));
 
-      const availableSlots = this.calculateAvailableSlots(
-        workStart,
-        workEnd,
-        busySlots,
-      );
+          const availableSlots = this.calculateAvailableSlots(
+            workStart,
+            workEnd,
+            busySlots,
+          );
 
-      const duration = Date.now() - startTime;
-      this.logger.info('Доступность коворкинга проверена', {
-        coworkingId,
-        availableSlotsCount: availableSlots.length,
-        busySlotsCount: busySlots.length,
-        duration,
-      });
+          const duration = Date.now() - startTime;
+          this.logger.info('Доступность коворкинга проверена', {
+            coworkingId,
+            userRole,
+            availableSlotsCount: availableSlots.length,
+            busySlotsCount: busySlots.length,
+            duration,
+          });
 
-      return {
-        availableSlots,
-        workHours: { open: workStart, close: workEnd },
-      };
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      this.logger.error('Ошибка проверки доступности коворкинга', {
-        coworkingId,
-        duration,
-        error: error.message,
-      });
-      throw error;
-    }
+          return {
+            availableSlots,
+            workHours: { open: workStart, close: workEnd },
+          };
+        } catch (error) {
+          const duration = Date.now() - startTime;
+          this.logger.error('Ошибка проверки доступности коворкинга', {
+            coworkingId,
+            userRole,
+            duration,
+            error: error.message,
+          });
+          throw error;
+        }
+      },
+    );
   }
 
   private calculateAvailableSlots(
@@ -878,93 +959,132 @@ export class PaymentsService {
     return freeSlots;
   }
 
-  async getReceipt(paymentId: string, userId: string) {
-    const startTime = Date.now();
-    this.logger.info('Получение чека', {
-      paymentId,
-      userId,
-    });
+  async getReceipt(
+    paymentId: string,
+    userId: string,
+    userRole: string = 'anonymous',
+  ) {
+    return this.metricsService.trackOperation<any>(
+      'payments',
+      'get_receipt',
+      userRole,
+      async () => {
+        const startTime = Date.now();
+        this.logger.info('Получение чека', {
+          paymentId,
+          userId,
+          userRole,
+        });
 
-    try {
-      const payment = await this.paymentRepository.findPaymentForReceipt(
-        paymentId,
-        userId,
-      );
+        try {
+          const payment = await this.paymentRepository.findPaymentForReceipt(
+            paymentId,
+            userId,
+          );
 
-      if (!payment) {
-        this.logger.error('Платёж не найден', { paymentId, userId });
-        throw new NotFoundException('Платёж не найден');
-      }
+          if (!payment) {
+            this.logger.error('Платёж не найден', {
+              paymentId,
+              userId,
+              userRole,
+            });
+            throw new NotFoundException('Платёж не найден');
+          }
 
-      if (!payment.receiptId) {
-        this.logger.error('Чек не найден для платежа', { paymentId });
-        throw new NotFoundException('Чек не найден');
-      }
+          if (!payment.receiptId) {
+            this.logger.error('Чек не найден для платежа', {
+              paymentId,
+              userRole,
+            });
+            throw new NotFoundException('Чек не найден');
+          }
 
-      const response = await lastValueFrom(
-        this.httpService.get(
-          `https://api.yookassa.ru/v3/receipts/${payment.receiptId}`,
-          {
-            headers: { Authorization: `Basic ${this.authString}` },
-          },
-        ),
-      );
+          const response = await lastValueFrom(
+            this.httpService.get(
+              `https://api.yookassa.ru/v3/receipts/${payment.receiptId}`,
+              {
+                headers: { Authorization: `Basic ${this.authString}` },
+              },
+            ),
+          );
 
-      const duration = Date.now() - startTime;
-      this.logger.info('Чек успешно получен', {
-        paymentId,
-        receiptId: payment.receiptId,
-        duration,
-      });
+          const duration = Date.now() - startTime;
+          this.logger.info('Чек успешно получен', {
+            paymentId,
+            userRole,
+            receiptId: payment.receiptId,
+            duration,
+          });
 
-      return { ...response.data, paymentNumber: payment.id };
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      this.logger.error('Ошибка получения чека', {
-        paymentId,
-        duration,
-        error: error.message,
-      });
-      throw new InternalServerErrorException(
-        'Failed to fetch receipt from YooKassa',
-      );
-    }
+          return { ...response.data, paymentNumber: payment.id };
+        } catch (error) {
+          const duration = Date.now() - startTime;
+          this.logger.error('Ошибка получения чека', {
+            paymentId,
+            userRole,
+            duration,
+            error: error.message,
+          });
+          throw new InternalServerErrorException(
+            'Failed to fetch receipt from YooKassa',
+          );
+        }
+      },
+    );
   }
 
-  async getCoworkingByPayment(paymentId: string, userId: string) {
-    const startTime = Date.now();
-    this.logger.info('Поиск коворкинга по платежу', {
-      paymentId,
-      userId,
-    });
+  async getCoworkingByPayment(
+    paymentId: string,
+    userId: string,
+    userRole: string = 'anonymous',
+  ) {
+    return this.metricsService.trackOperation<any>(
+      'payments',
+      'get_coworking_by_payment',
+      userRole,
+      async () => {
+        const startTime = Date.now();
+        this.logger.info('Поиск коворкинга по платежу', {
+          paymentId,
+          userId,
+          userRole,
+        });
 
-    try {
-      const coworkingId = await this.paymentRepository.findCoworkingIdByPayment(
-        paymentId,
-        userId,
-      );
+        try {
+          const coworkingId =
+            await this.paymentRepository.findCoworkingIdByPayment(
+              paymentId,
+              userId,
+            );
 
-      if (!coworkingId) {
-        this.logger.error('Коворкинг не найден для платежа', { paymentId });
-        throw new NotFoundException('Коворкинг не найден');
-      }
+          if (!coworkingId) {
+            this.logger.error('Коворкинг не найден для платежа', {
+              paymentId,
+              userRole,
+            });
+            throw new NotFoundException('Коворкинг не найден');
+          }
 
-      const duration = Date.now() - startTime;
-      this.logger.info('Коворкинг найден', {
-        paymentId,
-        coworkingId,
-        duration,
-      });
+          const duration = Date.now() - startTime;
+          this.logger.info('Коворкинг найден', {
+            paymentId,
+            userRole,
+            coworkingId,
+            duration,
+          });
 
-      return coworkingId;
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      this.logger.error('Ошибка поиска коворкинга по платежу', {
-        paymentId,
-        duration,
-        error: error.message,
-      });
-      throw error;
-    }
+          return coworkingId;
+        } catch (error) {
+          const duration = Date.now() - startTime;
+          this.logger.error('Ошибка поиска коворкинга по платежу', {
+            paymentId,
+            userRole,
+            duration,
+            error: error.message,
+          });
+          throw error;
+        }
+      },
+    );
   }
 }

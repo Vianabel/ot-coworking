@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma.service';
 import { FeedbackRepository } from './feedback.repository';
 import { UserRepository } from '../repositories/user.repository';
 import { RentalRepository } from '../repositories/rental.repository';
+import { MetricsModule } from '../metrics/metrics.module';
 
 @Module({
   controllers: [FeedbackController],
@@ -15,5 +16,6 @@ import { RentalRepository } from '../repositories/rental.repository';
     UserRepository,
     RentalRepository,
   ],
+  imports: [MetricsModule],
 })
 export class FeedbackModule {}

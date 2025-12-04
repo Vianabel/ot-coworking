@@ -5,6 +5,8 @@ import { PrismaService } from '../prisma.service';
 import { PictureRepository } from './picture.repository';
 import { CoworkingRepository } from '../coworkings/coworking.repository';
 import { S3Service } from './s3.service';
+import { MetricsModule } from '../metrics/metrics.module';
+import { CoworkingModule } from '../coworkings/coworking.module';
 
 @Module({
   controllers: [PictureController],
@@ -15,5 +17,6 @@ import { S3Service } from './s3.service';
     CoworkingRepository,
     S3Service,
   ],
+  imports: [CoworkingModule, MetricsModule],
 })
 export class PictureModule {}

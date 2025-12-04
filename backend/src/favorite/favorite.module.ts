@@ -4,6 +4,8 @@ import { FavoriteController } from './favorite.controller';
 import { PrismaService } from '../prisma.service';
 import { FavoriteRepository } from './favorite.repository';
 import { CoworkingRepository } from '../coworkings/coworking.repository';
+import { CoworkingModule } from '../coworkings/coworking.module';
+import { MetricsModule } from '../metrics/metrics.module';
 
 @Module({
   controllers: [FavoriteController],
@@ -14,5 +16,6 @@ import { CoworkingRepository } from '../coworkings/coworking.repository';
     CoworkingRepository,
   ],
   exports: [FavoriteService],
+  imports: [CoworkingModule, MetricsModule],
 })
 export class FavoriteModule {}

@@ -8,9 +8,11 @@ import { PaymentRepository } from './payment.repository';
 import { CoworkingRepository } from '../coworkings/coworking.repository';
 import { UserRepository } from '../repositories/user.repository';
 import { QrCodeService } from '../qr-codes/qr-code.service';
+import { CoworkingModule } from '../coworkings/coworking.module';
+import { MetricsModule } from '../metrics/metrics.module';
 
 @Module({
-  imports: [HttpModule, NotificationModule],
+  imports: [HttpModule, NotificationModule, CoworkingModule, MetricsModule],
   controllers: [PaymentsController],
   providers: [
     PaymentsService,

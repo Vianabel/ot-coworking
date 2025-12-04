@@ -4,9 +4,10 @@ import { PaymentRepository } from '../payments/payment.repository';
 import { QrCodeController } from './qr-code.controller';
 import { QrCodeService } from './qr-code.service';
 import { LoggerModule } from 'nestjs-pino';
+import { MetricsModule } from '../metrics/metrics.module';
 
 @Module({
-  imports: [LoggerModule],
+  imports: [LoggerModule, MetricsModule],
   controllers: [QrCodeController],
   providers: [PrismaService, QrCodeService, PaymentRepository],
 })

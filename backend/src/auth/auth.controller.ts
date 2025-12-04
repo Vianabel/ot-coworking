@@ -18,6 +18,7 @@ import { User } from '@prisma/client';
 import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
+import { UserRole } from '../decorators/user-role.decorator';
 
 @Controller('auth')
 export class AuthController {
@@ -38,8 +39,10 @@ export class AuthController {
   async googleLoginCallback(@Req() req: any, @Res() res: express.Response) {
     try {
       const googleUser = req.user;
-      const user: User =
-        await this.authService.findOrCreateGoogleUser(googleUser);
+      const user: User = await this.authService.findOrCreateGoogleUser(
+        googleUser,
+        'google',
+      );
       const userPayload = new UserPayloadDto(user);
 
       const tokens = await this.tokenService.generateTokens({ ...userPayload });
@@ -82,10 +85,12 @@ export class AuthController {
     @Body() dto: CreateUserDto,
     @Req() req: express.Request,
     @Res() res: express.Response,
+    @UserRole() userRole: string,
   ) {
     this.logger.info(
       'POST /auth/registration - Регистрация нового пользователя',
       {
+        userRole,
         email: dto.email,
       },
     );
@@ -94,7 +99,7 @@ export class AuthController {
       user: UserPayloadDto;
       accessToken: string;
       refreshToken: string;
-    } = await this.authService.registration(dto, req);
+    } = await this.authService.registration(dto, req, userRole);
     res.cookie('refreshToken', userData.refreshToken, {
       maxAge:
         Number(process.env.REFRESH_TOKEN_LIVE_TIME) * Number(process.env.DAY),
@@ -103,6 +108,7 @@ export class AuthController {
     this.logger.info('Регистрация завершена успешно', {
       userId: userData.user.id,
       email: userData.user.email,
+      userRole,
     });
 
     return res.json({
@@ -126,15 +132,17 @@ export class AuthController {
     @Body() dto: LoginUserDto,
     @Res() res: express.Response,
     @Req() req: express.Request,
+    @UserRole() userRole: string,
   ) {
     this.logger.info('POST /auth/login - Вход пользователя', {
+      userRole,
       email: dto.email,
     });
     const userData: {
       user: UserPayloadDto;
       accessToken: string;
       refreshToken: string;
-    } = await this.authService.login(dto, req);
+    } = await this.authService.login(dto, req, userRole);
     res.cookie('refreshToken', userData.refreshToken, {
       maxAge:
         Number(process.env.REFRESH_TOKEN_LIVE_TIME) * Number(process.env.DAY),
@@ -143,6 +151,7 @@ export class AuthController {
     this.logger.info('Вход пользователя выполнен успешно', {
       userId: userData.user.id,
       email: userData.user.email,
+      userRole,
     });
     return res.json({
       refreshToken: userData.refreshToken,
@@ -158,26 +167,36 @@ export class AuthController {
     status: 201,
     description: 'Пользователь успешно вышел из аккаунта',
   })
-  async logout(@Req() req: express.Request, @Res() res: express.Response) {
-    this.logger.info('POST /auth/logout - Выход пользователя из системы');
+  async logout(
+    @Req() req: express.Request,
+    @Res() res: express.Response,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('POST /auth/logout - Выход пользователя из системы', {
+      userRole,
+    });
     const refreshToken: string = req.cookies?.refreshToken;
-    await this.authService.logout(refreshToken);
+    await this.authService.logout(refreshToken, userRole);
     res.clearCookie('refreshToken');
-    this.logger.debug('Куки refreshToken очищены');
+    this.logger.debug('Куки refreshToken очищены', { userRole });
     return res.sendStatus(200);
   }
 
   @Get('/refresh')
   @LogExecution()
   @ApiOperation({ summary: 'Обновление токена' })
-  async getRefresh(@Req() req: express.Request, @Res() res: express.Response) {
-    this.logger.info('GET /auth/refresh - Обновление токенов');
+  async getRefresh(
+    @Req() req: express.Request,
+    @Res() res: express.Response,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('GET /auth/refresh - Обновление токенов', { userRole });
     const refreshToken: string = req.cookies?.refreshToken;
     if (!refreshToken) {
-      this.logger.warn('Refresh token отсутствует в куках');
+      this.logger.warn('Refresh token отсутствует в куках', { userRole });
       throw new UnauthorizedException('Refresh token отсутствует');
     }
-    const userData = await this.authService.getRefresh(refreshToken);
+    const userData = await this.authService.getRefresh(refreshToken, userRole);
     res.cookie('refreshToken', userData.refreshToken, {
       maxAge:
         Number(process.env.REFRESH_TOKEN_LIVE_TIME) * Number(process.env.DAY),
@@ -187,6 +206,7 @@ export class AuthController {
 
     this.logger.info('Токены успешно обновлены', {
       userId: userData.user.id,
+      userRole,
     });
 
     return res.json({
@@ -200,35 +220,49 @@ export class AuthController {
   async activateEmail(
     @Req() req: express.Request,
     @Res() res: express.Response,
+    @UserRole() userRole: string,
   ) {
     const activationLink: string = req.params.link;
     this.logger.info(`GET /auth/activate/:link - Активация email по ссылке`, {
+      userRole,
       activationLink,
     });
-    await this.authService.activateEmail(activationLink);
-    this.logger.debug('Перенаправление на клиентский URL');
+    await this.authService.activateEmail(activationLink, userRole);
+    this.logger.debug('Перенаправление на клиентский URL', { userRole });
     return res.redirect(`${process.env.CLIENT_URL}`);
   }
 
   @Post('/submit-password')
   @LogExecution()
-  async submitPassword(@Req() req: any, @Body() body: { password: string }) {
-    this.logger.info('POST /auth/submit-password - Подтверждение пароля');
+  async submitPassword(
+    @Req() req: any,
+    @Body() body: { password: string },
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('POST /auth/submit-password - Подтверждение пароля', {
+      userRole,
+    });
     const password = body.password;
     const userId = req.user.id;
 
     this.logger.debug('Данные запроса', {
+      userRole,
       userId,
       hasPassword: !!password,
     });
 
     if (!password) {
-      this.logger.warn('Пароль отсутствует в теле запроса');
+      this.logger.warn('Пароль отсутствует в теле запроса', { userRole });
       throw new NotFoundException('Пароль отсутствует');
     }
 
-    const isValid = await this.authService.submitPassword(password, userId);
+    const isValid = await this.authService.submitPassword(
+      password,
+      userId,
+      userRole,
+    );
     this.logger.info('Пароль подтвержден', {
+      userRole,
       userId,
       isValid,
     });

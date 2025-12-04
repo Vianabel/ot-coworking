@@ -22,6 +22,7 @@ import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { sanitizeDto } from '../utils/sanitize.util';
+import { UserRole } from '../decorators/user-role.decorator';
 
 @Controller('facility-types')
 export class FacilityTypeController {
@@ -42,12 +43,14 @@ export class FacilityTypeController {
   async getFacilityTypes(
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 12,
+    @UserRole() userRole: string,
   ) {
     this.logger.info('GET /facility-types - Запрос списка типов оборудования', {
+      userRole,
       page,
       limit,
     });
-    return this.facilityTypeService.getFacilityTypes(page, limit);
+    return this.facilityTypeService.getFacilityTypes(page, limit, userRole);
   }
 
   @Get('/all')
@@ -57,11 +60,12 @@ export class FacilityTypeController {
     status: 200,
     description: 'Список типов оборудования успешно получен',
   })
-  async getAllFacilityTypes() {
+  async getAllFacilityTypes(@UserRole() userRole: string) {
     this.logger.info(
       'GET /facility-types/all - Запрос всех типов оборудования',
+      { userRole },
     );
-    return this.facilityTypeService.getAllFacilityTypes();
+    return this.facilityTypeService.getAllFacilityTypes(userRole);
   }
 
   @Get('/:id')
@@ -72,11 +76,15 @@ export class FacilityTypeController {
     status: 404,
     description: 'Тип оборудования с таким ID не найден',
   })
-  async getFacilityTypeById(@Param('id', new ParseIntPipe()) id: number) {
+  async getFacilityTypeById(
+    @Param('id', new ParseIntPipe()) id: number,
+    @UserRole() userRole: string,
+  ) {
     this.logger.info(
       `GET /facility-types/${id} - Запрос типа оборудования по ID`,
+      { userRole },
     );
-    return this.facilityTypeService.getFacilityTypeById(id);
+    return this.facilityTypeService.getFacilityTypeById(id, userRole);
   }
 
   @Post()
@@ -86,14 +94,18 @@ export class FacilityTypeController {
   @ApiBody({ type: CreateFacilityTypeDto })
   @ApiResponse({ status: 201, description: 'Тип оборудования успешно создан' })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
-  async createFacilityType(@Body() dto: CreateFacilityTypeDto) {
+  async createFacilityType(
+    @Body() dto: CreateFacilityTypeDto,
+    @UserRole() userRole: string,
+  ) {
     this.logger.info(
       'POST /facility-types - Создание нового типа оборудования',
       {
+        userRole,
         dto: sanitizeDto(dto),
       },
     );
-    return this.facilityTypeService.createFacilityType(dto);
+    return this.facilityTypeService.createFacilityType(dto, userRole);
   }
 
   @Put('/:id')
@@ -113,15 +125,17 @@ export class FacilityTypeController {
   async updateFacilityType(
     @Param('id', new ParseIntPipe()) id: number,
     @Body() dto: UpdateFacilityTypeDto,
+    @UserRole() userRole: string,
   ) {
     this.logger.info(
       `PUT /facility-types/${id} - Обновление типа оборудования`,
       {
+        userRole,
         id,
         dto: sanitizeDto(dto),
       },
     );
-    return this.facilityTypeService.updateFacilityType(id, dto);
+    return this.facilityTypeService.updateFacilityType(id, dto, userRole);
   }
 
   @Delete('/:id')
@@ -132,11 +146,15 @@ export class FacilityTypeController {
     status: 404,
     description: 'Тип оборудования с таким ID не найден',
   })
-  async deleteFacilityType(@Param('id', new ParseIntPipe()) id: number) {
+  async deleteFacilityType(
+    @Param('id', new ParseIntPipe()) id: number,
+    @UserRole() userRole: string,
+  ) {
     this.logger.info(
       `DELETE /facility-types/${id} - Удаление типа оборудования`,
+      { userRole },
     );
-    return this.facilityTypeService.deleteFacilityType(id);
+    return this.facilityTypeService.deleteFacilityType(id, userRole);
   }
 
   @Get('/coworking/:id')
@@ -146,11 +164,15 @@ export class FacilityTypeController {
     status: 200,
     description: 'Список типов оборудования для коворкинга успешно получен',
   })
-  getFacilityTypesByCoworkingId(@Param('id', ParseIntPipe) id: number) {
+  getFacilityTypesByCoworkingId(
+    @Param('id', ParseIntPipe) id: number,
+    @UserRole() userRole: string,
+  ) {
     this.logger.info(
       `GET /facility-types/coworking/${id} - Запрос оборудования коворкинга`,
+      { userRole },
     );
-    return this.facilityTypeService.getFacilityTypesByCoworkingId(id);
+    return this.facilityTypeService.getFacilityTypesByCoworkingId(id, userRole);
   }
 
   @Post('/coworking')
@@ -163,14 +185,18 @@ export class FacilityTypeController {
     description: 'Тип оборудования успешно добавлен к коворкингу',
   })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
-  addFacilityToCoworking(@Body() dto: AddFacilityToCoworkingDto) {
+  addFacilityToCoworking(
+    @Body() dto: AddFacilityToCoworkingDto,
+    @UserRole() userRole: string,
+  ) {
     this.logger.info(
       'POST /facility-types/coworking - Добавление оборудования к коворкингу',
       {
+        userRole,
         dto: sanitizeDto(dto),
       },
     );
-    return this.facilityTypeService.addFacilityToCoworking(dto);
+    return this.facilityTypeService.addFacilityToCoworking(dto, userRole);
   }
 
   @Put('/coworking/quantity')
@@ -183,14 +209,18 @@ export class FacilityTypeController {
   })
   @ApiResponse({ status: 400, description: 'Ошибка валидации данных' })
   @UsePipes(new ValidationPipe())
-  updateFacilityQuantity(@Body() dto: UpdateFacilityQuantityDto) {
+  updateFacilityQuantity(
+    @Body() dto: UpdateFacilityQuantityDto,
+    @UserRole() userRole: string,
+  ) {
     this.logger.info(
       'PUT /facility-types/coworking/quantity - Обновление количества оборудования',
       {
+        userRole,
         dto: sanitizeDto(dto),
       },
     );
-    return this.facilityTypeService.updateFacilityQuantity(dto);
+    return this.facilityTypeService.updateFacilityQuantity(dto, userRole);
   }
 
   @Delete('/coworking/:coworkingId/:facilityTypeId')
@@ -208,10 +238,12 @@ export class FacilityTypeController {
   async deleteFacilityFromCoworking(
     @Param('coworkingId', ParseIntPipe) coworkingId: number,
     @Param('facilityTypeId', ParseIntPipe) facilityTypeId: number,
+    @UserRole() userRole: string,
   ) {
     this.logger.info(
       `DELETE /facility-types/coworking/${coworkingId}/${facilityTypeId} - Удаление оборудования из коворкинга`,
       {
+        userRole,
         coworkingId,
         facilityTypeId,
       },
@@ -220,6 +252,7 @@ export class FacilityTypeController {
     return this.facilityTypeService.deleteFacilityFromCoworking(
       coworkingId,
       facilityTypeId,
+      userRole,
     );
   }
 }

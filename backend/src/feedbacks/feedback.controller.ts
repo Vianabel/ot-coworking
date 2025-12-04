@@ -17,6 +17,7 @@ import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { sanitizeDto } from '../utils/sanitize.util';
+import { UserRole } from '../decorators/user-role.decorator';
 
 @ApiTags('feedback')
 @Controller('feedback')
@@ -39,6 +40,7 @@ export class FeedbackController {
     @Query('limit') limit: number = 10,
     @Query('search') search?: string,
     @Query('userName') userName?: string,
+    @UserRole() userRole?: string,
   ) {
     this.logger.info(
       `GET /feedback/coworking/${coworkingId} - Запрос отзывов коворкинга`,
@@ -48,6 +50,7 @@ export class FeedbackController {
         limit,
         search,
         userName,
+        userRole,
       },
     );
     return this.feedbackService.getFeedbacksByCoworking(
@@ -56,6 +59,7 @@ export class FeedbackController {
       limit,
       search,
       userName,
+      userRole,
     );
   }
 
@@ -74,6 +78,7 @@ export class FeedbackController {
     @Body() dto: FeedbackDto,
     @Req() req: any,
     @Param('id') coworkingId: number,
+    @UserRole() userRole: string,
   ) {
     const userId: string = req.user.id;
     this.logger.info(
@@ -81,10 +86,16 @@ export class FeedbackController {
       {
         userId,
         coworkingId,
+        userRole,
         dto: sanitizeDto(dto),
       },
     );
-    return this.feedbackService.createFeedback(userId, dto, coworkingId);
+    return this.feedbackService.createFeedback(
+      userId,
+      dto,
+      coworkingId,
+      userRole,
+    );
   }
 
   @Patch('/:id')
@@ -103,20 +114,22 @@ export class FeedbackController {
     @Param('id') feedbackId: number,
     @Body() dto: FeedbackDto,
     @Req() req: any,
+    @UserRole() userRole: string,
   ) {
     const userId: string = req.user.id;
-    const userRole: string = req.user.role;
+    const userRoleFromReq: string = req.user.role;
     this.logger.info(`PATCH /feedback/${feedbackId} - Обновление отзыва`, {
       userId,
-      userRole,
+      userRole: userRoleFromReq,
       feedbackId,
       dto: sanitizeDto(dto),
     });
     return this.feedbackService.updateFeedback(
       feedbackId,
       userId,
-      userRole,
+      userRoleFromReq,
       dto,
+      userRole,
     );
   }
 
@@ -129,14 +142,23 @@ export class FeedbackController {
     status: 403,
     description: 'Недостаточно прав для удаления отзыва',
   })
-  async deleteFeedback(@Param('id') feedbackId: number, @Req() req: any) {
+  async deleteFeedback(
+    @Param('id') feedbackId: number,
+    @Req() req: any,
+    @UserRole() userRole: string,
+  ) {
     const userId: string = req.user.id;
-    const userRole: string = req.user.role;
+    const userRoleFromReq: string = req.user.role;
     this.logger.info(`DELETE /feedback/${feedbackId} - Удаление отзыва`, {
       userId,
-      userRole,
+      userRole: userRoleFromReq,
       feedbackId,
     });
-    return this.feedbackService.deleteFeedback(feedbackId, userId, userRole);
+    return this.feedbackService.deleteFeedback(
+      feedbackId,
+      userId,
+      userRoleFromReq,
+      userRole,
+    );
   }
 }
