@@ -291,7 +291,7 @@ export class PaymentRepository {
         return this.prisma.rentalRecord.findMany({
           where: {
             coworkingId,
-            status: { not: 'canceled' },
+            status: { notIn: ['canceled', 'refunded', 'failed'] },
             date_of_rent: { gte: start, lte: end },
           },
           select: { time_start: true, time_end: true },

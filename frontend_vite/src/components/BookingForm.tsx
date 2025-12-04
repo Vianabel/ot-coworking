@@ -155,7 +155,31 @@ const BookingForm: React.FC<BookingFormProps> = ({ coworkingId, price }) => {
             window.location.href = confirmationUrl;
 
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Ошибка создания аренды');
+            console.error('Ошибка создания аренды:', err);
+
+            if (err.response?.data) {
+                const errorData = err.response.data;
+
+                if (errorData.message) {
+                    setError(errorData.message);
+                }
+                else if (errorData.error) {
+                    setError(errorData.error);
+                }
+                else if (Array.isArray(errorData)) {
+                    setError(errorData.join(', '));
+                }
+                else if (typeof errorData === 'string') {
+                    setError(errorData);
+                }
+                else {
+                    setError('Ошибка создания аренды');
+                }
+            } else if (err.message) {
+                setError(err.message);
+            } else {
+                setError('Ошибка создания аренды');
+            }
         } finally {
             setLoading(false);
         }

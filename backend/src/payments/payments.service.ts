@@ -527,16 +527,24 @@ export class PaymentsService {
             this.userRepository.getUserById(userId),
           ]);
 
-          this.validateUserAndCoworking(coworking, user);
-
           if (!coworking) {
             this.logger.error('Коворкинг не найден', { coworkingId, userRole });
             throw new NotFoundException('Коворкинг не найден');
           }
 
+          if (coworking.status !== true) {
+            this.logger.warn('Коворкинг закрыт', { coworkingId: coworking.id });
+            throw new ForbiddenException('Коворкинг закрыт на текущий момент');
+          }
+
           if (!user) {
             this.logger.error('Пользователь не найден', { userId, userRole });
             throw new NotFoundException('Пользователь не найден');
+          }
+
+          if (!user.isActivated) {
+            this.logger.error('Почта не активирована', { userId, userRole });
+            throw new ForbiddenException('Почта не активирована');
           }
 
           const amount = this.calculatePaymentAmount(
@@ -622,7 +630,22 @@ export class PaymentsService {
           };
         } catch (error) {
           const duration = Date.now() - startTime;
-          this.logger.error('Ошибка создания платежа', {
+          if (
+            error instanceof NotFoundException ||
+            error instanceof ForbiddenException ||
+            error instanceof BadRequestException
+          ) {
+            this.logger.warn('Пользовательская ошибка', {
+              userId,
+              coworkingId,
+              duration,
+              userRole,
+              error: error.message,
+            });
+            throw error;
+          }
+
+          this.logger.error('Внутренняя ошибка сервера', {
             userId,
             coworkingId,
             duration,
@@ -631,7 +654,7 @@ export class PaymentsService {
             stack: error.stack,
           });
           throw new InternalServerErrorException({
-            error: 'Ошибка создания платежа',
+            error: 'Ошибка создания платежа111',
             details: error.response?.data || error.message,
           });
         }
@@ -712,37 +735,6 @@ export class PaymentsService {
       });
       throw new InternalServerErrorException('Не удалось отменить платеж');
     }
-  }
-
-  private validateUserAndCoworking(coworking: any, user: any) {
-    if (!coworking || !user) {
-      this.logger.error('Данные коворкинга или пользователя не найдены');
-      throw new NotFoundException(
-        'Данные коворкинга или пользователя не найдены',
-      );
-    }
-
-    if (coworking.status !== true) {
-      this.logger.warn('Коворкинг закрыт', { coworkingId: coworking.id });
-      throw new ForbiddenException('Коворкинг закрыт на текущий момент');
-    }
-
-    if (!user.isActivated) {
-      this.logger.warn('Почта пользователя не активирована', {
-        userId: user.id,
-      });
-      throw new UnauthorizedException('Почта не активирована');
-    }
-
-    if (!user.email) {
-      this.logger.warn('У пользователя нет email', { userId: user.id });
-      throw new BadRequestException('Укажите email для совершения аренды');
-    }
-
-    this.logger.debug('Валидация пользователя и коворкинга пройдена', {
-      coworkingId: coworking.id,
-      userId: user.id,
-    });
   }
 
   private calculatePaymentAmount(
