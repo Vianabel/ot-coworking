@@ -57,6 +57,7 @@ import { MetricsInterceptor } from './interceptors/metrics.interceptor';
             };
       },
     }),
+    MetricsModule,
     ClientsModule,
     TokenModule,
     PassportModule.register({ defaultStrategy: 'google' }),
@@ -75,7 +76,6 @@ import { MetricsInterceptor } from './interceptors/metrics.interceptor';
     FavoriteModule,
     NotificationModule,
     StatisticsModule,
-    MetricsModule,
   ],
   controllers: [AuthController, HealthController, MetricsController],
   providers: [

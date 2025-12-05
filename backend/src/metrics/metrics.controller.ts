@@ -4,9 +4,9 @@ import { Response } from 'express';
 import { MetricsService } from './metrics.service';
 import { MetricsInterceptor } from '../interceptors/metrics.interceptor';
 
-@ApiExcludeController() // Исключаем из Swagger документации
+@ApiExcludeController()
 @Controller()
-@UseInterceptors(MetricsInterceptor) // Автоматический сбор метрик для этого контроллера
+@UseInterceptors(MetricsInterceptor)
 export class MetricsController {
   constructor(private readonly metricsService: MetricsService) {}
 

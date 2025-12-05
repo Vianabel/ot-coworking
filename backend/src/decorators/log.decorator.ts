@@ -10,13 +10,16 @@ export function LogExecution() {
     const originalMethod = descriptor.value;
     const className = target.constructor.name;
 
-    // ВАЖНО: Сохраняем оригинальный метод как стрелочную функцию
+    const metadataKeys = Reflect.getOwnMetadataKeys(originalMethod);
+    const metadata = metadataKeys.reduce((acc, key) => {
+      acc[key] = Reflect.getOwnMetadata(key, originalMethod);
+      return acc;
+    }, {});
+
     descriptor.value = async function (...args: any[]) {
-      // ВАЖНО: Получаем логгер корректно
       let logger: Logger;
 
       try {
-        // Пытаемся получить логгер разными способами
         if (this && this.logger) {
           logger = this.logger;
         } else if (
@@ -26,14 +29,12 @@ export function LogExecution() {
         ) {
           logger = this.constructor.prototype.logger;
         } else {
-          // Если логгер не найден, всё равно выполняем метод
           console.warn(
             `[LogExecution] No logger found in ${className}.${propertyKey}`,
           );
           return await originalMethod.apply(this, args);
         }
       } catch (error) {
-        // Если ошибка при получении логгера, всё равно выполняем метод
         console.warn(`[LogExecution] Error getting logger: ${error.message}`);
         return await originalMethod.apply(this, args);
       }
@@ -41,10 +42,8 @@ export function LogExecution() {
       const start = Date.now();
       const logContext = `${className}.${propertyKey}`;
 
-      // Безопасно логируем аргументы
       const safeArgs = args.map((arg) => {
         if (arg && typeof arg === 'object') {
-          // Пропускаем сложные объекты
           if (arg instanceof Date) return arg;
           if (Array.isArray(arg)) return `[Array(${arg.length})]`;
           if (arg.constructor && arg.constructor.name) {
@@ -65,7 +64,6 @@ export function LogExecution() {
           `Starting ${propertyKey}`,
         );
 
-        // ВАЖНО: Выполняем оригинальный метод с правильным контекстом
         const result = await originalMethod.apply(this, args);
         const duration = Date.now() - start;
 
@@ -99,6 +97,15 @@ export function LogExecution() {
       }
     };
 
+    Object.keys(metadata).forEach((key) => {
+      Reflect.defineMetadata(key, metadata[key], descriptor.value);
+    });
+
+    Object.defineProperty(descriptor.value, 'name', {
+      value: propertyKey,
+      writable: false,
+    });
+
     return descriptor;
   };
 }
@@ -110,6 +117,12 @@ export function SimpleLog() {
     descriptor: PropertyDescriptor,
   ) {
     const originalMethod = descriptor.value;
+
+    const metadataKeys = Reflect.getOwnMetadataKeys(originalMethod);
+    const metadata = metadataKeys.reduce((acc, key) => {
+      acc[key] = Reflect.getOwnMetadata(key, originalMethod);
+      return acc;
+    }, {});
 
     descriptor.value = async function (...args: any[]) {
       const logger = this.logger;
@@ -140,6 +153,15 @@ export function SimpleLog() {
         throw error;
       }
     };
+
+    Object.keys(metadata).forEach((key) => {
+      Reflect.defineMetadata(key, metadata[key], descriptor.value);
+    });
+
+    Object.defineProperty(descriptor.value, 'name', {
+      value: propertyKey,
+      writable: false,
+    });
 
     return descriptor;
   };

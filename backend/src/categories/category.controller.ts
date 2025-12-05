@@ -3,14 +3,10 @@ import {
   Controller,
   Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Param,
   ParseIntPipe,
   Post,
   Put,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto, UpdateCategoryDto } from '../dto/category.dto';
@@ -65,8 +61,6 @@ export class CategoryController {
   @Post()
   @LogExecution()
   @ApiBearerAuth()
-  @UsePipes(new ValidationPipe())
-  @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Добавить категорию' })
   @ApiBody({ type: CreateCategoryDto })
   @ApiResponse({ status: 201, description: 'Категория успешно создана' })
@@ -85,7 +79,6 @@ export class CategoryController {
   @Put('/:id')
   @LogExecution()
   @ApiBearerAuth()
-  @UsePipes(new ValidationPipe())
   @ApiOperation({ summary: 'Обновить категорию' })
   @ApiBody({ type: UpdateCategoryDto })
   @ApiResponse({ status: 200, description: 'Категория успешно обновлена' })
