@@ -761,10 +761,6 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
                                     <Typography variant="body2" color="text.secondary" sx={{mt: 1}}>
                                         {startHour && endHour && `С ${startHour}:00 до ${endHour}:00 (${endHour - startHour} ${hours})`}
                                     </Typography>
-                                    <Typography variant="caption" color="text.secondary"
-                                                sx={{display: 'block', mt: 0.5}}>
-                                        Тариф: {price.toFixed(2)} ₽/час
-                                    </Typography>
                                 </Paper>
                             </Fade>
                         )}
