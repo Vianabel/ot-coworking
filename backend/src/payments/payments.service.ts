@@ -811,45 +811,35 @@ export class PaymentsService {
           pageSize,
         });
 
-        try {
-          const user = await this.userRepository.getUserById(userId);
-          if (!user) {
-            this.logger.error('Пользователь не найден', { userId, userRole });
-            throw new NotFoundException('Пользователь не найден');
-          }
+        const user = await this.userRepository.getUserById(userId);
+        if (!user) {
+          throw new NotFoundException('Пользователь не найден');
+        }
 
-          const payments = await this.paymentRepository.findUserPayments(
-            userId,
-            page,
-            pageSize,
-          );
+        const [payments, totalCount] = await Promise.all([
+          this.paymentRepository.findUserPayments(userId, page, pageSize),
+          this.paymentRepository.countUserPayments(userId),
+        ]);
 
-          const duration = Date.now() - startTime;
-          this.logger.info('Платежи пользователя получены', {
-            userId,
-            userRole,
-            count: payments.length,
-            duration,
-          });
+        const duration = Date.now() - startTime;
+        this.logger.info('Платежи пользователя получены', {
+          userId,
+          userRole,
+          count: payments.length,
+          duration,
+        });
 
-          return payments.map((payment) => ({
+        return {
+          items: payments.map((payment) => ({
             coworkingName: payment.RentalRecord.Coworking.name,
             dateOfRent: payment.RentalRecord.date_of_rent,
             timeStart: payment.RentalRecord.time_start,
             timeEnd: payment.RentalRecord.time_end,
             amount: payment.amount,
             paymentId: payment.paymentId,
-          }));
-        } catch (error) {
-          const duration = Date.now() - startTime;
-          this.logger.error('Ошибка получения платежей пользователя', {
-            userId,
-            userRole,
-            duration,
-            error: error.message,
-          });
-          throw error;
-        }
+          })),
+          totalCount,
+        };
       },
     );
   }

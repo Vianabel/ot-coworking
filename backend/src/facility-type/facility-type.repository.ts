@@ -17,24 +17,32 @@ export class FacilityTypeRepository {
     logger.setContext(FacilityTypeRepository.name);
   }
 
-  async getFacilityTypesWithPagination(skip: number, take: number) {
+  async getFacilityTypesWithPagination(
+    skip: number,
+    take: number,
+    categoryId?: number,
+  ) {
     return this.metricsService.trackDatabaseQuery<{
       facilityTypes: any[];
       total: number;
     }>('facility_type', 'find_many_paginated', 'facility_type', async () => {
       this.logger.debug(
-        `Получение типов оборудования с пагинацией, skip: ${skip}, take: ${take}`,
+        `Получение типов оборудования с пагинацией, skip: ${skip}, take: ${take}, categoryId: ${categoryId}`,
       );
+
+      const where = categoryId ? { facilityCategoryId: categoryId } : {};
+
       const [facilityTypes, total] = await Promise.all([
         this.prisma.facilityType.findMany({
           skip,
           take,
+          where,
           include: {
             FacilityCategory: true,
             Properties: true,
           },
         }),
-        this.prisma.facilityType.count(),
+        this.prisma.facilityType.count({ where }),
       ]);
 
       return { facilityTypes, total };

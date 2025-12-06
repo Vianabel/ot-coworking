@@ -25,6 +25,7 @@ export class FacilityTypeService {
     page: number = 1,
     limit: number = 12,
     userRole: string = 'anonymous',
+    categoryId?: number,
   ) {
     return this.metricsService.trackOperation<any>(
       'facility_type',
@@ -35,6 +36,7 @@ export class FacilityTypeService {
           userRole,
           page,
           limit,
+          categoryId,
         });
         if (isNaN(page) || page < 1) page = 1;
         if (isNaN(limit) || limit < 1) limit = 12;
@@ -44,6 +46,7 @@ export class FacilityTypeService {
           await this.facilityTypeRepository.getFacilityTypesWithPagination(
             skip,
             limit,
+            categoryId,
           );
 
         this.logger.info('Список типов оборудования получен', {
@@ -51,6 +54,7 @@ export class FacilityTypeService {
           total,
           page,
           totalPages: Math.ceil(total / limit),
+          categoryId,
         });
 
         return {

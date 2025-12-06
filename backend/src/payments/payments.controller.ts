@@ -30,14 +30,26 @@ export class PaymentsController {
   @Get('')
   @SimpleLog()
   @ApiOperation({ summary: 'Получить платежи пользователя' })
-  async getUserPayments(@Req() req: any, @UserRole() userRole: string) {
+  async getUserPayments(
+    @Req() req: any,
+    @UserRole() userRole: string,
+    @Query('page') page: number = 1,
+    @Query('pageSize') pageSize: number = 12,
+  ) {
     this.logger.info('Получение платежей пользователя', {
       method: 'GET',
       endpoint: '/payments',
       userId: req.user?.id,
       userRole,
+      page,
+      pageSize,
     });
-    return this.paymentsService.getUserPayments(req.user.id, userRole);
+    return this.paymentsService.getUserPayments(
+      req.user.id,
+      userRole,
+      page,
+      pageSize,
+    );
   }
 
   @Get('/:id/receipt')

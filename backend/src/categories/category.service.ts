@@ -115,6 +115,13 @@ export class CategoryService {
           throw new NotFoundException('Category not found');
         }
 
+        if (existingCategory.name === dto.name) {
+          this.logger.debug(`Category name unchanged for ID: ${id}`, {
+            userRole,
+          });
+          return existingCategory;
+        }
+
         const duplicateCategory =
           await this.categoryRepository.getCategoryByName(dto.name);
 

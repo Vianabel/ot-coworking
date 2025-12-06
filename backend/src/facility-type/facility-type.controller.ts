@@ -43,14 +43,21 @@ export class FacilityTypeController {
   async getFacilityTypes(
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 12,
-    @UserRole() userRole: string,
+    @Query('categoryId') categoryId?: number,
+    @UserRole() userRole?: string,
   ) {
     this.logger.info('GET /facility-types - Запрос списка типов оборудования', {
       userRole,
       page,
       limit,
+      categoryId,
     });
-    return this.facilityTypeService.getFacilityTypes(page, limit, userRole);
+    return this.facilityTypeService.getFacilityTypes(
+      page,
+      limit,
+      userRole,
+      categoryId,
+    );
   }
 
   @Get('/all')

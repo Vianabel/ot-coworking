@@ -403,4 +403,21 @@ export class PaymentRepository {
       },
     });
   }
+
+  async countUserPayments(userId: string) {
+    return this.metricsService.trackDatabaseQuery<number>(
+      'payments',
+      'count_user_payments',
+      'payment',
+      async () => {
+        this.logger.debug(`Подсчёт платежей пользователя: userId=${userId}`);
+        return this.prisma.payment.count({
+          where: {
+            paymentStatus: 'succeeded',
+            RentalRecord: { userId },
+          },
+        });
+      },
+    );
+  }
 }
