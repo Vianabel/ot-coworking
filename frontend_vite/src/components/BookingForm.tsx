@@ -62,7 +62,21 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
     const [availableDates, setAvailableDates] = useState<AvailableDate[]>([]);
     const [calendarStart, setCalendarStart] = useState<Date>(startOfWeek(new Date(), {weekStartsOn: 1}));
 
-    // Загружаем доступные даты для текущего диапазона календаря
+    const getWorkHoursFromAvailableDates = (dates: AvailableDate[]): { open: number; close: number } => {
+        if (dates.length === 0) return { open: 0, close: 24 };
+
+        const allSlots = dates.flatMap(d => d.availableSlots);
+        if (allSlots.length === 0) return { open: 0, close: 24 };
+
+        const allStartHours = allSlots.map(s => s.startHour);
+        const allEndHours = allSlots.map(s => s.endHour);
+
+        return {
+            open: Math.min(...allStartHours),
+            close: Math.max(...allEndHours)
+        };
+    };
+
     useEffect(() => {
         const loadAvailableDates = async () => {
             setLoadingDates(true);
@@ -71,16 +85,30 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
                 start.setHours(0, 0, 0, 0);
 
                 const end = new Date(start);
-                end.setDate(end.getDate() + 30); // 2 недели вперед
+                end.setDate(end.getDate() + 30);
 
                 const dates: AvailableDate[] = await getAvailableDates(coworkingId, start, end);
                 setAvailableDates(dates);
 
-                // Если выбранная дата в этом диапазоне, перезагружаем слоты для нее
                 if (selectedDate) {
                     const dateStr = selectedDate.toISOString().split('T')[0];
                     const dateInfo = dates.find(d => d.date === dateStr);
-                    if (dateInfo && !dateInfo.hasSlots) {
+                    if (dateInfo) {
+                        setTimeSlots(dateInfo.availableSlots);
+                        if (dates.length > 0 && dates[0].availableSlots.length > 0) {
+                            const allStartHours = dates
+                                .filter(d => d.availableSlots.length > 0)
+                                .flatMap(d => d.availableSlots.map(s => s.startHour));
+                            const allEndHours = dates
+                                .filter(d => d.availableSlots.length > 0)
+                                .flatMap(d => d.availableSlots.map(s => s.endHour));
+
+                            if (allStartHours.length > 0 && allEndHours.length > 0) {
+                                const workHoursFromDates = getWorkHoursFromAvailableDates(dates);
+                                setWorkHours(workHoursFromDates);
+                            }
+                        }
+                    } else {
                         setTimeSlots([]);
                     }
                 }
@@ -92,39 +120,7 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
         };
 
         loadAvailableDates();
-    }, [coworkingId, calendarStart]);
-
-    // Загружаем доступные слоты времени при выборе даты
-    useEffect(() => {
-        const loadAvailability = async () => {
-            if (!selectedDate) {
-                setTimeSlots([]);
-                return;
-            }
-
-            try {
-                const start = new Date(selectedDate);
-                start.setHours(0, 0, 0, 0);
-
-                const end = new Date(selectedDate);
-                end.setHours(23, 59, 59, 999);
-
-                const response = await checkAvailability(coworkingId, start, end);
-
-                setTimeSlots(response.availableSlots);
-                setWorkHours({
-                    open: response.workHours.open,
-                    close: response.workHours.close
-                });
-                setError('');
-
-            } catch (err) {
-                setError('Ошибка загрузки расписания');
-                setTimeSlots([]);
-            }
-        };
-        loadAvailability();
-    }, [selectedDate, coworkingId]);
+    }, [coworkingId, calendarStart, selectedDate]);
 
     const getHoursWord = (hoursCount: number): string => {
         if (hoursCount === 1) return 'час';
@@ -143,12 +139,12 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
 
     const generateHourOptions = (min: number, max: number) => {
         return Array.from({length: max - min}, (_, i) => min + i)
-            .filter(hour =>
-                timeSlots.some(slot =>
+            .filter(hour => {
+                return timeSlots.some(slot =>
                     hour >= slot.startHour &&
                     hour < slot.endHour
-                )
-            )
+                );
+            })
             .map(hour => (
                 <MenuItem key={hour} value={hour}>
                     {hour}:00
@@ -157,7 +153,7 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
     };
 
     const getValidEndHours = () => {
-        if (!startHour) return [];
+        if (!startHour || !selectedDate) return [];
 
         const relevantSlots = timeSlots.filter(
             slot => slot.startHour <= startHour && slot.endHour > startHour
@@ -173,7 +169,11 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
         return Array.from(
             {length: maxHour - startHour},
             (_, i) => startHour + i + 1
-        );
+        ).filter(endHour => {
+            return timeSlots.some(slot =>
+                slot.startHour <= startHour && slot.endHour >= endHour
+            );
+        });
     };
 
     const calculateTotal = () => {
@@ -307,6 +307,14 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
             setSelectedDate(date);
             setStartHour(null);
             setEndHour(null);
+
+            const dateStr = date.toISOString().split('T')[0];
+            const dateInfo = availableDates.find(d => d.date === dateStr);
+            if (dateInfo) {
+                setTimeSlots(dateInfo.availableSlots);
+            } else {
+                setTimeSlots([]);
+            }
         }
     };
 

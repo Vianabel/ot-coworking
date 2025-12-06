@@ -385,24 +385,23 @@ export class PaymentRepository {
     );
   }
 
-  async findActiveRentalsInRange(coworkingId: number, start: Date, end: Date) {
-    return this.prisma.rentalRecord.findMany({
-      where: {
-        coworkingId,
-        status: { in: ['completed', 'pending', 'pending_payment'] },
-        time_start: {
-          gte: start,
-        },
-        time_end: {
-          lte: end,
-        },
-      },
-      select: {
-        time_start: true,
-        time_end: true,
-      },
-    });
-  }
+    async findActiveRentalsInRange(coworkingId: number, start: Date, end: Date) {
+        return this.prisma.rentalRecord.findMany({
+            where: {
+                coworkingId,
+                status: { in: ['completed', 'pending', 'pending_payment'] },
+                OR: [
+                    { time_start: { gte: start, lt: end } },
+                    { time_end: { gt: start, lte: end } },
+                    { time_start: { lte: start }, time_end: { gte: end } },
+                ],
+            },
+            select: {
+                time_start: true,
+                time_end: true,
+            },
+        });
+    }
 
   async countUserPayments(userId: string) {
     return this.metricsService.trackDatabaseQuery<number>(

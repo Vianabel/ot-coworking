@@ -872,8 +872,8 @@ export class PaymentsService {
             throw new NotFoundException('Коворкинг не найден');
           }
 
-          const workStart = new Date(coworking.openingTime).getUTCHours() + 3;
-          const workEnd = new Date(coworking.closingTime).getUTCHours() + 3;
+          const workStart = this.extractHour(coworking.openingTime);
+          const workEnd = this.extractHour(coworking.closingTime);
 
           const rentals = await this.paymentRepository.findActiveRentals(
             coworkingId,
@@ -882,8 +882,8 @@ export class PaymentsService {
           );
 
           const busySlots = rentals.map((rental) => ({
-            start: new Date(rental.time_start).getUTCHours() + 3,
-            end: new Date(rental.time_end).getUTCHours() + 3,
+            start: this.extractHour(new Date(rental.time_start)),
+            end: this.extractHour(new Date(rental.time_end)),
           }));
 
           const availableSlots = this.calculateAvailableSlots(
@@ -1171,24 +1171,61 @@ export class PaymentsService {
   }
 
   private extractHour(dateTime: Date): number {
-    return new Date(dateTime).getHours();
+    return new Date(dateTime).getUTCHours() + 3;
   }
 
   private groupRentalsByDay(
-    rentals: any[],
+      rentals: any[],
   ): Record<string, Array<{ start: number; end: number }>> {
     const grouped: Record<string, Array<{ start: number; end: number }>> = {};
 
     rentals.forEach((rental) => {
-      const dateStr = new Date(rental.time_start).toISOString().split('T')[0];
-      if (!grouped[dateStr]) {
-        grouped[dateStr] = [];
-      }
+      const startDate = new Date(rental.time_start);
+      const endDate = new Date(rental.time_end);
 
-      grouped[dateStr].push({
-        start: this.extractHour(rental.time_start),
-        end: this.extractHour(rental.time_end),
-      });
+      // Если аренда идет через несколько дней, разбиваем по дням
+      const currentDay = new Date(startDate);
+      currentDay.setHours(0, 0, 0, 0);
+
+      const endDay = new Date(endDate);
+      endDay.setHours(0, 0, 0, 0);
+
+      while (currentDay <= endDay) {
+        const dateStr = currentDay.toISOString().split('T')[0];
+
+        if (!grouped[dateStr]) {
+          grouped[dateStr] = [];
+        }
+
+        // Рассчитываем время аренды для текущего дня
+        let dayStartHour = 0;
+        let dayEndHour = 24;
+
+        if (currentDay.getTime() === startDate.getTime()) {
+          // Первый день аренды
+          dayStartHour = startDate.getHours() + startDate.getMinutes() / 60;
+        }
+
+        if (currentDay.getTime() === endDay.getTime()) {
+          // Последний день аренды
+          dayEndHour = endDate.getHours() + endDate.getMinutes() / 60;
+        }
+
+        // Округляем до целых часов для слотов
+        const startHour = Math.floor(dayStartHour);
+        const endHour = Math.ceil(dayEndHour);
+
+        // Добавляем слот только если он имеет длительность
+        if (endHour > startHour) {
+          grouped[dateStr].push({
+            start: startHour,
+            end: endHour,
+          });
+        }
+
+        // Переход к следующему дню
+        currentDay.setDate(currentDay.getDate() + 1);
+      }
     });
 
     return grouped;
