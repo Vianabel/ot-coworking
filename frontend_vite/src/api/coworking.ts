@@ -63,9 +63,6 @@ export const copyCoworking = async (id: number, locationId: number): Promise<Cow
 };
 
 export const updateCoworking = async (id: number, dto: UpdateCoworkingDto): Promise<Coworking> => {
-    if (new Date(dto.closingTime) <= new Date(dto.openingTime)) {
-        alert("Время закрытия должно быть позже времени открытия");
-    }
     const response = await api.put(`/coworkings/${id}`, dto);
     return response.data;
 };

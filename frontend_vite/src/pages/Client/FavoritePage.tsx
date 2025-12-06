@@ -295,9 +295,6 @@ const FavoritePage: React.FC = () => {
                                             showFirstButton
                                             showLastButton
                                         />
-                                        <Typography>
-                                            Страница {pagination.page} из {pagination.totalPages}
-                                        </Typography>
                                     </Stack>
                                 </Box>
                             )}

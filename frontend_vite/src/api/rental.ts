@@ -44,8 +44,12 @@ export const cancelPayment = async (paymentId: string) => {
     return response.data;
 };
 
-export const getClientPayments = async (): Promise<any> => {
-    const response = await api.get('/payments/');
+export const getClientPayments = async (
+    page: number = 1,
+    pageSize: number = 6
+): Promise<{ items: PaymentItem[]; totalCount: number }> => {
+    const response = await api.get('/payments', {
+        params: { page, pageSize },
+    });
     return response.data;
 };
-

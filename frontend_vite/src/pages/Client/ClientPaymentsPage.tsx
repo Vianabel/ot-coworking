@@ -14,9 +14,7 @@ import {
     Button,
     Fade,
     Zoom,
-    Chip,
-    Paper,
-    Grid
+    Paper
 } from '@mui/material';
 import PaymentCard from '../../components/PaymentCard';
 import ReceiptDownloader from '../../components/ReceiptDownloader';
@@ -30,45 +28,53 @@ const ClientPaymentsPage: React.FC = () => {
     const [payments, setPayments] = useState<PaymentItem[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string>('');
-    const [page, setPage] = useState<number>(1);
     const [selectedReceipt, setSelectedReceipt] = useState<any>(null);
     const navigate = useNavigate();
 
-    const paymentsPerPage = 6;
+    const [pagination, setPagination] = useState({
+        page: 1,
+        limit: 6,
+        total: 0,
+        totalPages: 1,
+    });
 
-    const loadPayments = async () => {
+    const loadPayments = async (page = 1) => {
         setLoading(true);
         setError('');
         try {
-            const data: PaymentItem[] = await getClientPayments();
-            setPayments(data);
+            const { items, totalCount } = await getClientPayments(page, pagination.limit);
+            // @ts-ignore
+            setPayments(items);
+            setPagination(prev => ({
+                ...prev,
+                page,
+                total: totalCount,
+                totalPages: Math.ceil(totalCount / pagination.limit)
+            }));
         } catch (err) {
             console.error('Error fetching payments:', err);
             setError('Не удалось загрузить платежи');
+            setPayments([]);
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
-        loadPayments();
-    }, []);
+        loadPayments(pagination.page);
+    }, [pagination.page]);
 
     const handlePageChange = (event: React.ChangeEvent<unknown>, value: number) => {
-        setPage(value);
+        setPagination(prev => ({ ...prev, page: value }));
     };
 
     const handleCancelSuccess = (paymentId: string) => {
-        loadPayments();
+        loadPayments(pagination.page);
     };
 
     const handleReceiptSuccess = (receiptData: any) => {
         setSelectedReceipt(receiptData);
     };
-
-    const startIndex = (page - 1) * paymentsPerPage;
-    const currentPayments = payments.slice(startIndex, startIndex + paymentsPerPage);
-    const totalPages = Math.ceil(payments.length / paymentsPerPage);
 
     const handleCloseReceipt = () => {
         setSelectedReceipt(null);
@@ -82,7 +88,7 @@ const ClientPaymentsPage: React.FC = () => {
         <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
             {/* Заголовок */}
             <Fade in={true} timeout={800}>
-                <Box sx={{ mb: 4 }}>
+                <Box sx={{ mb: 4, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                     <Button
                         startIcon={<ArrowBack />}
                         onClick={handleBack}
@@ -91,72 +97,79 @@ const ClientPaymentsPage: React.FC = () => {
                             mb: 3,
                             borderRadius: 2,
                             textTransform: 'none',
-                            fontWeight: 600
+                            fontWeight: 600,
+                            alignSelf: 'flex-start'
                         }}
                     >
                         Назад к коворкингам
                     </Button>
 
-                    <div style={{ width: '100%', maxWidth: '600px', margin: '0 auto' }}>
-                        <div>
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '16px',
+                    <Box sx={{
+                        textAlign: 'center',
+                        mb: 3,
+                        maxWidth: '600px',
+                        mx: 'auto'
+                    }}>
+                        <Box sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 2,
+                            mb: 1
+                        }}>
+                            <History sx={{ fontSize: 40, color: '#1976d2' }} />
+                            <Typography
+                                variant="h3"
+                                sx={{
                                     color: '#1976d2',
                                     fontWeight: 700,
-                                    fontSize: '2.5rem',
+                                    fontSize: { xs: '2rem', md: '2.5rem' }
                                 }}
                             >
-                                <History style={{ fontSize: 40 }} />
                                 История аренд
-                            </div>
+                            </Typography>
+                        </Box>
 
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '16px',
-                                    marginTop: '8px',
-                                    flexWrap: 'wrap',
+                        <Typography
+                            variant="h6"
+                            sx={{
+                                color: '#6c757d',
+                                mb: 2
+                            }}
+                        >
+                            Просмотр ваших аренд
+                        </Typography>
+
+                        {!loading && payments.length > 0 && (
+                            <Box
+                                sx={{
+                                    border: '1px solid #1976d2',
+                                    borderRadius: '16px',
+                                    padding: '4px 16px',
+                                    fontSize: '0.9rem',
+                                    color: '#1976d2',
+                                    display: 'inline-block'
                                 }}
                             >
-                                <div
-                                    style={{
-                                        fontSize: '1.25rem',
-                                        color: '#6c757d',
-                                    }}
-                                >
-                                    Просмотр ваших аренд
-                                </div>
-
-                                {!loading && (
-                                    <div
-                                        style={{
-                                            border: '1px solid #1976d2',
-                                            borderRadius: '16px',
-                                            padding: '4px 16px',
-                                            fontSize: '0.9rem',
-                                            color: '#1976d2',
-                                            transition: 'opacity 1.2s ease',
-                                            opacity: 1,
-                                        }}
-                                    >
-                                        Всего аренд: {payments.length}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
+                                Всего аренд: {pagination.total}
+                            </Box>
+                        )}
+                    </Box>
                 </Box>
             </Fade>
 
             {/* Уведомления */}
-            <Box sx={{ mb: 3 }}>
+            <Box sx={{ mb: 3, display: 'flex', justifyContent: 'center' }}>
                 {error && (
                     <Fade in={!!error}>
-                        <Alert severity="error" sx={{ borderRadius: 2 }}>
+                        <Alert
+                            severity="error"
+                            sx={{
+                                borderRadius: 2,
+                                maxWidth: '600px',
+                                width: '100%'
+                            }}
+                        >
                             {error}
                         </Alert>
                     </Fade>
@@ -164,7 +177,12 @@ const ClientPaymentsPage: React.FC = () => {
             </Box>
 
             {loading ? (
-                <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}>
+                <Box sx={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    minHeight: '300px'
+                }}>
                     <Zoom in={true}>
                         <Box sx={{ textAlign: 'center' }}>
                             <CircularProgress size={60} thickness={4} />
@@ -176,58 +194,91 @@ const ClientPaymentsPage: React.FC = () => {
                 </Box>
             ) : (
                 <>
-                    {currentPayments.length === 0 ? (
+                    {payments.length === 0 ? (
                         <Fade in={true}>
-                            <Paper
-                                sx={{
-                                    p: 8,
-                                    textAlign: 'center',
-                                    borderRadius: 4,
-                                    background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)'
-                                }}
-                            >
-                                <Receipt sx={{ fontSize: 80, color: 'text.secondary', mb: 2 }} />
-                                <Typography variant="h5" color="text.secondary" gutterBottom>
-                                    Аренды не найдены
-                                </Typography>
-                                <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-                                    У вас пока нет завершенных или активных аренд коворкингов
-                                </Typography>
-                            </Paper>
+                            <Box sx={{
+                                display: 'flex',
+                                justifyContent: 'center',
+                                mt: 4
+                            }}>
+                                <Paper
+                                    sx={{
+                                        p: 8,
+                                        textAlign: 'center',
+                                        borderRadius: 4,
+                                        background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
+                                        maxWidth: '600px',
+                                        width: '100%'
+                                    }}
+                                >
+                                    <Receipt sx={{ fontSize: 80, color: 'text.secondary', mb: 2 }} />
+                                    <Typography variant="h5" color="text.secondary" gutterBottom>
+                                        Аренды не найдены
+                                    </Typography>
+                                    <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+                                        У вас пока нет завершенных или активных аренд коворкингов
+                                    </Typography>
+                                </Paper>
+                            </Box>
                         </Fade>
                     ) : (
                         <>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0px' }}>
-                                {currentPayments.map((payment, index) => (
-                                    <div
-                                        key={payment.paymentId}
-                                        style={{
-                                            flex: '0 0 calc(45% - 24px)',
-                                            boxSizing: 'border-box',
-                                            transition: `transform 0.3s ease ${index * 100}ms`,
-                                            transform: 'scale(1)',
-                                        }}
-                                    >
-                                        <div style={{ display: 'flex', justifyContent: 'center' }}>
-                                            <PaymentCard
-                                                payment={payment}
-                                                onCancelSuccess={handleCancelSuccess}
-                                                onReceiptSuccess={handleReceiptSuccess}
-                                            />
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
+                            {/* Центрирование контейнера с карточками */}
+                            <Box sx={{
+                                display: 'flex',
+                                justifyContent: 'center',
+                                mb: 3
+                            }}>
+                                <Box sx={{
+                                    width: '100%',
+                                    maxWidth: '1350px',
+                                    display: 'grid',
+                                    gridTemplateColumns: {
+                                        xs: '1fr',
+                                        sm: '1fr 1fr',
+                                        lg: '1fr 1fr'
+                                    },
+                                    gap: 3,
+                                    justifyItems: 'center'
+                                }}>
+                                    {payments.map((payment, index) => (
+                                        <Box
+                                            key={payment.paymentId}
+                                            sx={{
+                                                width: '100%',
+                                                maxWidth: '617px'
+                                            }}
+                                        >
+                                            <Zoom
+                                                in={true}
+                                                timeout={800}
+                                                style={{ transitionDelay: `${index * 100}ms` }}
+                                            >
+                                                <Box>
+                                                    <PaymentCard
+                                                        payment={payment}
+                                                        onCancelSuccess={handleCancelSuccess}
+                                                        onReceiptSuccess={handleReceiptSuccess}
+                                                    />
+                                                </Box>
+                                            </Zoom>
+                                        </Box>
+                                    ))}
+                                </Box>
+                            </Box>
 
-
-                            {/* Пагинация */}
-                            {totalPages > 1 && (
+                            {/* Пагинация - центрированная */}
+                            {pagination.totalPages > 1 && (
                                 <Fade in={true}>
-                                    <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+                                    <Box sx={{
+                                        display: 'flex',
+                                        justifyContent: 'center',
+                                        mt: 4
+                                    }}>
                                         <Stack spacing={2} alignItems="center">
                                             <Pagination
-                                                count={totalPages}
-                                                page={page}
+                                                count={pagination.totalPages}
+                                                page={pagination.page}
                                                 onChange={handlePageChange}
                                                 color="primary"
                                                 size="large"
@@ -240,9 +291,6 @@ const ClientPaymentsPage: React.FC = () => {
                                                     }
                                                 }}
                                             />
-                                            <Typography variant="body2" color="text.secondary">
-                                                Страница {page} из {totalPages}
-                                            </Typography>
                                         </Stack>
                                     </Box>
                                 </Fade>
@@ -263,6 +311,7 @@ const ClientPaymentsPage: React.FC = () => {
                     sx: {
                         borderRadius: 3,
                         boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+                        maxWidth: '800px'
                     }
                 }}
             >
