@@ -125,7 +125,21 @@ describe('FacilityTypeService', () => {
       expect(result).toEqual(mockPaginatedResult);
       expect(
         facilityTypeRepository.getFacilityTypesWithPagination,
-      ).toHaveBeenCalledWith(0, 12);
+      ).toHaveBeenCalledWith(0, 12, undefined);
+    });
+
+    it('should return paginated facility types with category filter', async () => {
+      facilityTypeRepository.getFacilityTypesWithPagination.mockResolvedValue({
+        facilityTypes: [mockFacilityType],
+        total: 1,
+      });
+
+      const result = await service.getFacilityTypes(1, 12, mockUserRole, 3);
+
+      expect(result).toEqual(mockPaginatedResult);
+      expect(
+        facilityTypeRepository.getFacilityTypesWithPagination,
+      ).toHaveBeenCalledWith(0, 12, 3);
     });
 
     it('should handle invalid page and limit values', async () => {

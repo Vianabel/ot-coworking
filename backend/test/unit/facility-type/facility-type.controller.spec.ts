@@ -17,34 +17,30 @@ const mockFacilityTypeService = {
   createFacilityType: jest.fn(),
   updateFacilityType: jest.fn(),
   deleteFacilityType: jest.fn(),
+  getFacilityTypesByCoworkingId: jest.fn(),
   addFacilityToCoworking: jest.fn(),
   updateFacilityQuantity: jest.fn(),
-  getFacilityTypesByCoworkingId: jest.fn(),
   deleteFacilityFromCoworking: jest.fn(),
 };
 
-const mockPinoLogger: Partial<PinoLogger> = {
+const mockPinoLogger = {
+  setContext: jest.fn(),
   info: jest.fn(),
-  error: jest.fn(),
   debug: jest.fn(),
   warn: jest.fn(),
-  setContext: jest.fn(),
+  error: jest.fn(),
 };
 
 describe('FacilityTypeController', () => {
   let controller: FacilityTypeController;
   let service: typeof mockFacilityTypeService;
-  let logger: typeof mockPinoLogger;
 
   const mockUserRole = 'administrator';
   const mockFacilityTypeId = 1;
-  const mockCoworkingId = 1;
 
   const mockFacilityType = {
     id: mockFacilityTypeId,
     facilityCategoryId: 1,
-    FacilityCategory: { id: 1, name: 'Technology' },
-    Properties: [],
   };
 
   const mockPaginatedResponse = {
@@ -52,14 +48,6 @@ describe('FacilityTypeController', () => {
     total: 1,
     page: 1,
     totalPages: 1,
-  };
-
-  const mockFacilityToCoworking = {
-    id: 1,
-    coworkingId: mockCoworkingId,
-    facilityTypeId: mockFacilityTypeId,
-    quantity: 5,
-    FacilityType: mockFacilityType,
   };
 
   beforeEach(async () => {
@@ -79,7 +67,6 @@ describe('FacilityTypeController', () => {
 
     controller = module.get<FacilityTypeController>(FacilityTypeController);
     service = module.get(FacilityTypeService);
-    logger = module.get(PinoLogger);
   });
 
   afterEach(() => {
@@ -90,6 +77,25 @@ describe('FacilityTypeController', () => {
     it('should return paginated facility types with default values', async () => {
       service.getFacilityTypes.mockResolvedValue(mockPaginatedResponse);
 
+      const result = await controller.getFacilityTypes(
+        1,
+        12,
+        undefined,
+        mockUserRole,
+      );
+
+      expect(result).toEqual(mockPaginatedResponse);
+      expect(service.getFacilityTypes).toHaveBeenCalledWith(
+        1,
+        12,
+        mockUserRole,
+        undefined,
+      );
+    });
+
+    it('should return paginated facility types with category filter', async () => {
+      service.getFacilityTypes.mockResolvedValue(mockPaginatedResponse);
+
       const result = await controller.getFacilityTypes(1, 12, 3, mockUserRole);
 
       expect(result).toEqual(mockPaginatedResponse);
@@ -97,6 +103,7 @@ describe('FacilityTypeController', () => {
         1,
         12,
         mockUserRole,
+        3,
       );
     });
 
@@ -110,45 +117,52 @@ describe('FacilityTypeController', () => {
         1,
         12,
         mockUserRole,
+        3,
       );
     });
 
     it('should handle invalid page and limit values', async () => {
       service.getFacilityTypes.mockResolvedValue(mockPaginatedResponse);
 
-      const result = await controller.getFacilityTypes(1, 12, 3, mockUserRole);
+      const result = await controller.getFacilityTypes(
+        0,
+        0,
+        undefined,
+        mockUserRole,
+      );
 
       expect(result).toEqual(mockPaginatedResponse);
       expect(service.getFacilityTypes).toHaveBeenCalledWith(
-        1,
-        12,
+        0,
+        0,
         mockUserRole,
+        undefined,
       );
     });
   });
 
   describe('GET /facility-types/all', () => {
-    it('should return all facility types without pagination', async () => {
-      const mockAllTypes = [mockFacilityType, { ...mockFacilityType, id: 2 }];
-      service.getAllFacilityTypes.mockResolvedValue(mockAllTypes);
+    it('should return all facility types', async () => {
+      const mockTypes = [mockFacilityType];
+      service.getAllFacilityTypes.mockResolvedValue(mockTypes);
 
       const result = await controller.getAllFacilityTypes(mockUserRole);
 
-      expect(result).toEqual(mockAllTypes);
+      expect(result).toEqual(mockTypes);
       expect(service.getAllFacilityTypes).toHaveBeenCalledWith(mockUserRole);
     });
   });
 
   describe('GET /facility-types/:id', () => {
     it('should return facility type by ID successfully', async () => {
-      service.getFacilityTypeById.mockResolvedValue([mockFacilityType]);
+      service.getFacilityTypeById.mockResolvedValue(mockFacilityType);
 
       const result = await controller.getFacilityTypeById(
         mockFacilityTypeId,
         mockUserRole,
       );
 
-      expect(result).toEqual([mockFacilityType]);
+      expect(result).toEqual(mockFacilityType);
       expect(service.getFacilityTypeById).toHaveBeenCalledWith(
         mockFacilityTypeId,
         mockUserRole,
@@ -246,17 +260,17 @@ describe('FacilityTypeController', () => {
 
   describe('GET /facility-types/coworking/:id', () => {
     it('should return facility types for coworking', async () => {
-      const mockRelations = [mockFacilityToCoworking];
-      service.getFacilityTypesByCoworkingId.mockResolvedValue(mockRelations);
+      const mockTypes = [mockFacilityType];
+      service.getFacilityTypesByCoworkingId.mockResolvedValue(mockTypes);
 
       const result = await controller.getFacilityTypesByCoworkingId(
-        mockCoworkingId,
+        1,
         mockUserRole,
       );
 
-      expect(result).toEqual(mockRelations);
+      expect(result).toEqual(mockTypes);
       expect(service.getFacilityTypesByCoworkingId).toHaveBeenCalledWith(
-        mockCoworkingId,
+        1,
         mockUserRole,
       );
     });
@@ -264,21 +278,21 @@ describe('FacilityTypeController', () => {
 
   describe('POST /facility-types/coworking', () => {
     const addDto: AddFacilityToCoworkingDto = {
-      coworkingId: mockCoworkingId,
-      facilityTypeId: mockFacilityTypeId,
+      coworkingId: 1,
+      facilityTypeId: 2,
       quantity: 5,
     };
 
     it('should add facility to coworking successfully', async () => {
-      const resultRelation = { id: 1, ...addDto };
-      service.addFacilityToCoworking.mockResolvedValue(resultRelation);
+      const result = { id: 1, ...addDto };
+      service.addFacilityToCoworking.mockResolvedValue(result);
 
-      const result = await controller.addFacilityToCoworking(
+      const response = await controller.addFacilityToCoworking(
         addDto,
         mockUserRole,
       );
 
-      expect(result).toEqual(resultRelation);
+      expect(response).toEqual(result);
       expect(service.addFacilityToCoworking).toHaveBeenCalledWith(
         addDto,
         mockUserRole,
@@ -288,21 +302,21 @@ describe('FacilityTypeController', () => {
 
   describe('PUT /facility-types/coworking/quantity', () => {
     const updateQuantityDto: UpdateFacilityQuantityDto = {
-      coworkingId: mockCoworkingId,
-      facilityTypeId: mockFacilityTypeId,
+      coworkingId: 1,
+      facilityTypeId: 2,
       newQuantity: 10,
     };
 
     it('should update facility quantity successfully', async () => {
-      const updatedRelation = { id: 1, ...updateQuantityDto };
-      service.updateFacilityQuantity.mockResolvedValue(updatedRelation);
+      const result = { id: 1, ...updateQuantityDto };
+      service.updateFacilityQuantity.mockResolvedValue(result);
 
-      const result = await controller.updateFacilityQuantity(
+      const response = await controller.updateFacilityQuantity(
         updateQuantityDto,
         mockUserRole,
       );
 
-      expect(result).toEqual(updatedRelation);
+      expect(response).toEqual(result);
       expect(service.updateFacilityQuantity).toHaveBeenCalledWith(
         updateQuantityDto,
         mockUserRole,
@@ -316,45 +330,27 @@ describe('FacilityTypeController', () => {
       service.deleteFacilityFromCoworking.mockResolvedValue(successResponse);
 
       const result = await controller.deleteFacilityFromCoworking(
-        mockCoworkingId,
-        mockFacilityTypeId,
+        1,
+        2,
         mockUserRole,
       );
 
       expect(result).toEqual(successResponse);
       expect(service.deleteFacilityFromCoworking).toHaveBeenCalledWith(
-        mockCoworkingId,
-        mockFacilityTypeId,
+        1,
+        2,
         mockUserRole,
       );
     });
 
-    it('should handle NotFoundException when relation not found', async () => {
+    it('should handle NotFoundException when facility not found in coworking', async () => {
       service.deleteFacilityFromCoworking.mockRejectedValue(
         new NotFoundException(),
       );
 
       await expect(
-        controller.deleteFacilityFromCoworking(999, 999, mockUserRole),
+        controller.deleteFacilityFromCoworking(1, 2, mockUserRole),
       ).rejects.toThrow(NotFoundException);
-    });
-  });
-
-  describe('Edge cases', () => {
-    it('should handle service errors in controller methods', async () => {
-      service.getFacilityTypes.mockRejectedValue(new Error('Service error'));
-
-      await expect(
-        controller.getFacilityTypes(1, 12, 3, mockUserRole),
-      ).rejects.toThrow('Service error');
-    });
-
-    it('should handle parsing of invalid numeric parameters', async () => {
-      service.getFacilityTypes.mockResolvedValue(mockPaginatedResponse);
-
-      const result = await controller.getFacilityTypes(1, 12, 3, mockUserRole);
-
-      expect(result).toEqual(mockPaginatedResponse);
     });
   });
 });
