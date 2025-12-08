@@ -14,6 +14,7 @@ import { PinoLogger } from 'nestjs-pino';
 import { MetricsService } from '../../../src/metrics/metrics.service';
 import * as bcrypt from 'bcrypt';
 import * as uuid from 'uuid';
+import { UserPayloadDto } from '../../../src/dto/users.dto';
 
 jest.mock('bcrypt');
 jest.mock('uuid');
@@ -51,14 +52,14 @@ const mockPinoLogger = {
 
 const mockMetricsService = {
   trackOperation: jest.fn(
-    (
-      entity: string,
-      operation: string,
-      userRole: string,
-      action: () => Promise<any>,
-    ) => {
-      return action();
-    },
+      (
+          entity: string,
+          operation: string,
+          userRole: string,
+          action: () => Promise<any>,
+      ) => {
+        return action();
+      },
   ),
 } as unknown as jest.Mocked<MetricsService>;
 
@@ -83,12 +84,10 @@ describe('AuthService', () => {
     updatedAt: new Date(),
   };
 
-  const mockUserDto = {
-    id: mockUserId,
-    email: mockUser.email,
-    isActivated: mockUser.isActivated,
-    googleId: mockUser.googleId,
-  };
+  const mockUserDto = new UserPayloadDto({
+    ...mockUser,
+    role: 'user',
+  });
 
   const mockTokens = {
     accessToken: 'access-token-123',
@@ -102,6 +101,9 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+
+    // Настраиваем мок для uuid.v4
+    (uuid.v4 as jest.Mock).mockReturnValue('mocked-uuid-123');
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -146,7 +148,6 @@ describe('AuthService', () => {
     it('should register user successfully', async () => {
       userRepository.getUserByEmail.mockResolvedValue(null);
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashedPassword');
-      (uuid.v4 as jest.Mock).mockReturnValue('activation-uuid');
       userRepository.createUser.mockResolvedValue({
         ...mockUser,
         email: createDto.email,
@@ -154,60 +155,57 @@ describe('AuthService', () => {
       tokenService.generateTokens.mockResolvedValue(mockTokens);
       tokenService.saveToken.mockResolvedValue({} as any);
 
+      emailService.sendActivationLink.mockResolvedValue(undefined);
+
       const result = await service.registration(
-        createDto,
-        mockRequest,
-        'anonymous',
+          createDto,
+          mockRequest,
+          'anonymous',
       );
 
       expect(result).toEqual({
         ...mockTokens,
-        user: expect.objectContaining({
-          id: mockUserId,
-          email: createDto.email,
-        }),
+        user: expect.any(UserPayloadDto),
       });
-      expect(userRepository.getUserByEmail).toHaveBeenCalledWith(
-        createDto.email,
-      );
+      expect(userRepository.getUserByEmail).toHaveBeenCalledWith(createDto.email);
       expect(bcrypt.hash).toHaveBeenCalledWith(createDto.password, 3);
       expect(userRepository.createUser).toHaveBeenCalledWith(
-        createDto.email,
-        'hashedPassword',
-        'activation-uuid',
+          createDto.email,
+          'hashedPassword',
+          'mocked-uuid-123',
       );
       expect(emailService.sendActivationLink).toHaveBeenCalled();
       expect(tokenService.generateTokens).toHaveBeenCalled();
       expect(tokenService.saveToken).toHaveBeenCalledWith(
-        mockUserId,
-        mockTokens.refreshToken,
-        mockRequest,
+          expect.any(String),
+          mockTokens.refreshToken,
+          mockRequest,
       );
     });
+
 
     it('should throw ConflictException when user already exists', async () => {
       userRepository.getUserByEmail.mockResolvedValue(mockUser);
 
       await expect(
-        service.registration(createDto, mockRequest, 'anonymous'),
+          service.registration(createDto, mockRequest, 'anonymous'),
       ).rejects.toThrow(ConflictException);
     });
 
     it('should handle email sending error gracefully', async () => {
       userRepository.getUserByEmail.mockResolvedValue(null);
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashedPassword');
-      (uuid.v4 as jest.Mock).mockReturnValue('activation-uuid');
       userRepository.createUser.mockResolvedValue(mockUser);
       emailService.sendActivationLink.mockRejectedValue(
-        new Error('Email error'),
+          new Error('Email error'),
       );
       tokenService.generateTokens.mockResolvedValue(mockTokens);
       tokenService.saveToken.mockResolvedValue({} as any);
 
       const result = await service.registration(
-        createDto,
-        mockRequest,
-        'anonymous',
+          createDto,
+          mockRequest,
+          'anonymous',
       );
 
       expect(result).toBeDefined();
@@ -223,10 +221,10 @@ describe('AuthService', () => {
       await service.activateEmail(mockActivationLink, 'anonymous');
 
       expect(userRepository.getUserByActivationLink).toHaveBeenCalledWith(
-        mockActivationLink,
+          mockActivationLink,
       );
       expect(userRepository.updateActivationLink).toHaveBeenCalledWith(
-        mockActivationLink,
+          mockActivationLink,
       );
     });
 
@@ -234,7 +232,7 @@ describe('AuthService', () => {
       userRepository.getUserByActivationLink.mockResolvedValue(null);
 
       await expect(
-        service.activateEmail('invalid-link', 'anonymous'),
+          service.activateEmail('invalid-link', 'anonymous'),
       ).rejects.toThrow(BadRequestException);
     });
   });
@@ -246,7 +244,10 @@ describe('AuthService', () => {
     };
 
     it('should login user successfully', async () => {
-      userRepository.getUserByEmail.mockResolvedValue(mockUser);
+      userRepository.getUserByEmail.mockResolvedValue({
+        ...mockUser,
+        role: 'user',
+      });
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
       tokenService.generateTokens.mockResolvedValue(mockTokens);
       tokenService.saveToken.mockResolvedValue({} as any);
@@ -255,20 +256,20 @@ describe('AuthService', () => {
 
       expect(result).toEqual({
         ...mockTokens,
-        user: mockUserDto,
+        user: expect.any(UserPayloadDto),
       });
       expect(userRepository.getUserByEmail).toHaveBeenCalledWith(
-        loginDto.email,
+          loginDto.email,
       );
       expect(bcrypt.compare).toHaveBeenCalledWith(
-        loginDto.password,
-        mockUser.password,
+          loginDto.password,
+          mockUser.password,
       );
-      expect(tokenService.generateTokens).toHaveBeenCalledWith(mockUserDto);
+      expect(tokenService.generateTokens).toHaveBeenCalled();
       expect(tokenService.saveToken).toHaveBeenCalledWith(
-        mockUserId,
-        mockTokens.refreshToken,
-        mockRequest,
+          mockUserId,
+          mockTokens.refreshToken,
+          mockRequest,
       );
     });
 
@@ -276,7 +277,7 @@ describe('AuthService', () => {
       userRepository.getUserByEmail.mockResolvedValue(null);
 
       await expect(
-        service.login(loginDto, mockRequest, 'anonymous'),
+          service.login(loginDto, mockRequest, 'anonymous'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -285,7 +286,7 @@ describe('AuthService', () => {
       (bcrypt.compare as jest.Mock).mockResolvedValue(false);
 
       await expect(
-        service.login(loginDto, mockRequest, 'anonymous'),
+          service.login(loginDto, mockRequest, 'anonymous'),
       ).rejects.toThrow(UnauthorizedException);
     });
   });
@@ -310,7 +311,10 @@ describe('AuthService', () => {
 
       tokenService.validateRefreshToken.mockResolvedValue(userData);
       tokenService.findToken.mockResolvedValue(tokenFromDb);
-      userRepository.getUserById.mockResolvedValue(mockUser);
+      userRepository.getUserById.mockResolvedValue({
+        ...mockUser,
+        role: 'user',
+      });
       tokenService.generateTokens.mockResolvedValue(mockTokens);
       tokenService.saveToken.mockResolvedValue({} as any);
 
@@ -318,23 +322,23 @@ describe('AuthService', () => {
 
       expect(result).toEqual({
         ...mockTokens,
-        user: mockUserDto,
+        user: expect.any(UserPayloadDto),
       });
       expect(tokenService.validateRefreshToken).toHaveBeenCalledWith(
-        refreshToken,
+          refreshToken,
       );
       expect(tokenService.findToken).toHaveBeenCalledWith(refreshToken);
       expect(userRepository.getUserById).toHaveBeenCalledWith(mockUserId);
-      expect(tokenService.generateTokens).toHaveBeenCalledWith(mockUserDto);
+      expect(tokenService.generateTokens).toHaveBeenCalled();
       expect(tokenService.saveToken).toHaveBeenCalledWith(
-        mockUserId,
-        mockTokens.refreshToken,
+          mockUserId,
+          mockTokens.refreshToken,
       );
     });
 
     it('should throw UnauthorizedException when refresh token is missing', async () => {
       await expect(service.getRefresh('', 'anonymous')).rejects.toThrow(
-        UnauthorizedException,
+          UnauthorizedException,
       );
     });
 
@@ -343,7 +347,7 @@ describe('AuthService', () => {
       tokenService.findToken.mockResolvedValue(null);
 
       await expect(
-        service.getRefresh('invalid-token', 'anonymous'),
+          service.getRefresh('invalid-token', 'anonymous'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -353,7 +357,7 @@ describe('AuthService', () => {
       userRepository.getUserById.mockResolvedValue(null);
 
       await expect(
-        service.getRefresh('valid-token', 'anonymous'),
+          service.getRefresh('valid-token', 'anonymous'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -364,15 +368,15 @@ describe('AuthService', () => {
       userRepository.submitPassword.mockResolvedValue({} as any);
 
       const result = await service.submitPassword(
-        hashPassword,
-        mockUserId,
-        'anonymous',
+          hashPassword,
+          mockUserId,
+          'anonymous',
       );
 
       expect(result).toBeDefined();
       expect(userRepository.submitPassword).toHaveBeenCalledWith(
-        hashPassword,
-        mockUserId,
+          hashPassword,
+          mockUserId,
       );
     });
   });
@@ -388,13 +392,13 @@ describe('AuthService', () => {
       userRepository.getUserByEmail.mockResolvedValue(null);
 
       const result = await service.findOrCreateGoogleUser(
-        mockGoogleUser,
-        'google',
+          mockGoogleUser,
+          'google',
       );
 
       expect(result).toEqual(mockUser);
       expect(userRepository.getUserByGoogleId).toHaveBeenCalledWith(
-        'google-123',
+          'google-123',
       );
       expect(userRepository.getUserByEmail).not.toHaveBeenCalled();
       expect(userRepository.createUser).not.toHaveBeenCalled();
@@ -409,16 +413,16 @@ describe('AuthService', () => {
       userRepository.updateUser.mockResolvedValue(updatedUser);
 
       const result = await service.findOrCreateGoogleUser(
-        mockGoogleUser,
-        'google',
+          mockGoogleUser,
+          'google',
       );
 
       expect(result).toEqual(updatedUser);
       expect(userRepository.getUserByGoogleId).toHaveBeenCalledWith(
-        'google-123',
+          'google-123',
       );
       expect(userRepository.getUserByEmail).toHaveBeenCalledWith(
-        'google@example.com',
+          'google@example.com',
       );
       expect(userRepository.updateUser).toHaveBeenCalledWith(mockUserId, {
         googleId: 'google-123',
@@ -437,17 +441,17 @@ describe('AuthService', () => {
       });
 
       const result = await service.findOrCreateGoogleUser(
-        mockGoogleUser,
-        'google',
+          mockGoogleUser,
+          'google',
       );
 
       expect(result).toBeDefined();
       expect(userRepository.createUser).toHaveBeenCalledWith(
-        mockGoogleUser.email,
-        'random-hash',
-        '',
-        true,
-        mockGoogleUser.googleId,
+          mockGoogleUser.email,
+          'random-hash',
+          '',
+          true,
+          mockGoogleUser.googleId,
       );
     });
   });

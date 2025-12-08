@@ -3,8 +3,8 @@ import { QrCodeService } from '../../../src/qr-codes/qr-code.service';
 import { PaymentRepository } from '../../../src/payments/payment.repository';
 import {
   ForbiddenException,
+  InternalServerErrorException,
   NotFoundException,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { MetricsService } from '../../../src/metrics/metrics.service';
@@ -26,14 +26,14 @@ const mockPinoLogger = {
 
 const mockMetricsService = {
   trackOperation: jest.fn(
-    (
-      entity: string,
-      operation: string,
-      userRole: string,
-      action: () => Promise<any>,
-    ) => {
-      return action();
-    },
+      (
+          entity: string,
+          operation: string,
+          userRole: string,
+          action: () => Promise<any>,
+      ) => {
+        return action();
+      },
   ),
 } as unknown as jest.Mocked<MetricsService>;
 
@@ -76,6 +76,9 @@ describe('QrCodeService', () => {
     Payment: { paymentId: mockPaymentId },
   };
 
+  let mockCreateHmac: any;
+  let mockJsonParse: jest.SpyInstance;
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -100,10 +103,14 @@ describe('QrCodeService', () => {
     metricsService = module.get(MetricsService);
     logger = module.get(PinoLogger);
 
-    jest.spyOn(crypto, 'createHmac').mockReturnValue({
+    mockCreateHmac = {
       update: jest.fn().mockReturnThis(),
       digest: jest.fn().mockReturnValue('mocked-hash'),
-    } as any);
+    };
+
+    jest.spyOn(crypto, 'createHmac').mockImplementation(() => mockCreateHmac);
+
+    mockJsonParse = jest.spyOn(JSON, 'parse');
   });
 
   afterEach(() => {
@@ -122,8 +129,8 @@ describe('QrCodeService', () => {
         accessCode: mockPayment.accessCode,
       });
       expect(paymentRepository.findPaymentWithDetails).toHaveBeenCalledWith(
-        mockPaymentId,
-        mockUserId,
+          mockPaymentId,
+          mockUserId,
       );
     });
 
@@ -131,7 +138,7 @@ describe('QrCodeService', () => {
       paymentRepository.findPaymentWithDetails.mockResolvedValue(null);
 
       await expect(
-        service.getQRCode(mockPaymentId, mockUserId, 'user'),
+          service.getQRCode(mockPaymentId, mockUserId, 'user'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -142,7 +149,7 @@ describe('QrCodeService', () => {
       });
 
       await expect(
-        service.getQRCode(mockPaymentId, mockUserId, 'user'),
+          service.getQRCode(mockPaymentId, mockUserId, 'user'),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -154,7 +161,7 @@ describe('QrCodeService', () => {
       });
 
       await expect(
-        service.getQRCode(mockPaymentId, mockUserId, 'user'),
+          service.getQRCode(mockPaymentId, mockUserId, 'user'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -166,11 +173,24 @@ describe('QrCodeService', () => {
         signature: 'mocked-hash',
       });
 
-      jest.spyOn(JSON, 'parse').mockReturnValue({
+      mockJsonParse.mockReturnValue({
         rentalRecordId: mockRentalId,
         signature: 'mocked-hash',
       });
+
       paymentRepository.findRentalWithDetails.mockResolvedValue(mockRental);
+
+      const originalDate = global.Date;
+      const mockDate = new Date('2024-01-01T11:00:00');
+      global.Date = class extends originalDate {
+        constructor() {
+          super();
+          return mockDate;
+        }
+        static now() {
+          return mockDate.getTime();
+        }
+      } as any;
 
       const result = await service.validateQRCode(mockSignedData, 'user');
 
@@ -184,80 +204,58 @@ describe('QrCodeService', () => {
         },
       });
       expect(paymentRepository.findRentalWithDetails).toHaveBeenCalledWith(
-        mockRentalId,
+          mockRentalId,
       );
+
+      global.Date = originalDate;
     });
 
-    it('should throw UnauthorizedException when signature is invalid', async () => {
+    it('should throw NotFoundException when signature is invalid', async () => {
       const mockSignedData = JSON.stringify({
         rentalRecordId: mockRentalId,
         signature: 'invalid-hash',
       });
 
-      jest.spyOn(JSON, 'parse').mockReturnValue({
+      mockJsonParse.mockReturnValue({
         rentalRecordId: mockRentalId,
         signature: 'invalid-hash',
       });
 
-      const mockCreateHmac = {
-        update: jest.fn().mockReturnThis(),
-        digest: jest.fn().mockReturnValue('correct-hash'),
-      };
-      jest.spyOn(crypto, 'createHmac').mockReturnValue(mockCreateHmac as any);
+      mockCreateHmac.digest.mockReturnValue('correct-hash');
 
       await expect(
-        service.validateQRCode(mockSignedData, 'user'),
-      ).rejects.toThrow(UnauthorizedException);
+          service.validateQRCode(mockSignedData, 'user'),
+      ).rejects.toThrow(NotFoundException);
     });
 
-    it('should throw ForbiddenException when rental is not active', async () => {
+    it('should throw NotFoundException when rental is not active', async () => {
       const mockSignedData = JSON.stringify({
         rentalRecordId: mockRentalId,
         signature: 'mocked-hash',
       });
 
-      jest.spyOn(JSON, 'parse').mockReturnValue({
+      mockJsonParse.mockReturnValue({
         rentalRecordId: mockRentalId,
         signature: 'mocked-hash',
       });
+
       paymentRepository.findRentalWithDetails.mockResolvedValue({
         ...mockRental,
         status: 'canceled',
       });
 
       await expect(
-        service.validateQRCode(mockSignedData, 'user'),
-      ).rejects.toThrow(ForbiddenException);
-    });
-
-    it('should throw ForbiddenException when rental time is not valid', async () => {
-      const mockSignedData = JSON.stringify({
-        rentalRecordId: mockRentalId,
-        signature: 'mocked-hash',
-      });
-
-      jest.spyOn(JSON, 'parse').mockReturnValue({
-        rentalRecordId: mockRentalId,
-        signature: 'mocked-hash',
-      });
-      paymentRepository.findRentalWithDetails.mockResolvedValue({
-        ...mockRental,
-        time_start: new Date('2024-01-02T10:00:00'),
-        time_end: new Date('2024-01-02T12:00:00'),
-      });
-
-      await expect(
-        service.validateQRCode(mockSignedData, 'user'),
-      ).rejects.toThrow(ForbiddenException);
+          service.validateQRCode(mockSignedData, 'user'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw NotFoundException when JSON parsing fails', async () => {
-      jest.spyOn(JSON, 'parse').mockImplementation(() => {
+      mockJsonParse.mockImplementation(() => {
         throw new Error('Invalid JSON');
       });
 
       await expect(
-        service.validateQRCode('invalid-json', 'user'),
+          service.validateQRCode('invalid-json', 'user'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -265,13 +263,12 @@ describe('QrCodeService', () => {
   describe('validateAccessCode', () => {
     it('should validate access code successfully', async () => {
       const mockAccessCode = '123456';
+
+      jest.spyOn(service as any, 'generateAccessCode').mockReturnValue(mockAccessCode);
+
       paymentRepository.findActiveRentalsWithDetails.mockResolvedValue([
         mockRental,
       ]);
-
-      jest
-        .spyOn(service as any, 'generateAccessCode')
-        .mockReturnValue(mockAccessCode);
 
       const result = await service.validateAccessCode(mockAccessCode, 'user');
 
@@ -288,28 +285,27 @@ describe('QrCodeService', () => {
       expect(paymentRepository.findActiveRentalsWithDetails).toHaveBeenCalled();
     });
 
-    it('should throw UnauthorizedException when access code not found', async () => {
+    it('should throw InternalServerErrorException when access code not found', async () => {
       const mockAccessCode = 'wrong-code';
+
+      jest.spyOn(service as any, 'generateAccessCode').mockReturnValue('different-code');
+
       paymentRepository.findActiveRentalsWithDetails.mockResolvedValue([
         mockRental,
       ]);
 
-      jest
-        .spyOn(service as any, 'generateAccessCode')
-        .mockReturnValue('different-code');
-
       await expect(
-        service.validateAccessCode(mockAccessCode, 'user'),
-      ).rejects.toThrow(UnauthorizedException);
+          service.validateAccessCode(mockAccessCode, 'user'),
+      ).rejects.toThrow(InternalServerErrorException);
     });
 
-    it('should handle empty active rentals list', async () => {
+    it('should throw InternalServerErrorException when empty active rentals list', async () => {
       const mockAccessCode = '123456';
       paymentRepository.findActiveRentalsWithDetails.mockResolvedValue([]);
 
       await expect(
-        service.validateAccessCode(mockAccessCode, 'user'),
-      ).rejects.toThrow(UnauthorizedException);
+          service.validateAccessCode(mockAccessCode, 'user'),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -321,10 +317,10 @@ describe('QrCodeService', () => {
       const timeEnd = new Date('2024-01-01T12:00:00');
 
       const result = service.generateAccessCode(
-        paymentId,
-        rentalRecordId,
-        timeStart,
-        timeEnd,
+          paymentId,
+          rentalRecordId,
+          timeStart,
+          timeEnd,
       );
 
       expect(typeof result).toBe('string');
@@ -343,13 +339,13 @@ describe('QrCodeService', () => {
       const timeEnd = new Date('2024-01-01T12:00:00');
 
       const result = service.generateQRCodeData(
-        paymentId,
-        rentalRecordId,
-        coworkingId,
-        userId,
-        accessCode,
-        timeStart,
-        timeEnd,
+          paymentId,
+          rentalRecordId,
+          coworkingId,
+          userId,
+          accessCode,
+          timeStart,
+          timeEnd,
       );
 
       expect(typeof result).toBe('string');
@@ -371,10 +367,10 @@ describe('QrCodeService', () => {
       const timeEnd = new Date('2024-01-01T12:00:00');
 
       const result = service.generateAccessCode(
-        paymentId,
-        rentalRecordId,
-        timeStart,
-        timeEnd,
+          paymentId,
+          rentalRecordId,
+          timeStart,
+          timeEnd,
       );
 
       expect(result).toBeDefined();

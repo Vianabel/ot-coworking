@@ -8,7 +8,16 @@ import {
   DeleteObjectCommand,
 } from '@aws-sdk/client-s3';
 
-jest.mock('@aws-sdk/client-s3');
+jest.mock('@aws-sdk/client-s3', () => {
+  return {
+    S3Client: jest.fn().mockImplementation(() => ({
+      send: jest.fn(),
+    })),
+    PutObjectCommand: jest.fn(),
+    DeleteObjectCommand: jest.fn(),
+  };
+});
+
 jest.mock('dotenv', () => ({
   config: jest.fn(),
 }));
@@ -23,30 +32,26 @@ const mockPinoLogger = {
 
 const mockMetricsService = {
   trackOperation: jest.fn(
-    (
-      entity: string,
-      operation: string,
-      userRole: string,
-      action: () => Promise<any>,
-    ) => {
-      return action();
-    },
+      (
+          entity: string,
+          operation: string,
+          userRole: string,
+          action: () => Promise<any>,
+      ) => {
+        return action();
+      },
   ),
 } as unknown as jest.Mocked<MetricsService>;
-
-const mockS3Client = {
-  send: jest.fn(),
-};
 
 describe('S3Service', () => {
   let service: S3Service;
   let metricsService: jest.Mocked<typeof mockMetricsService>;
   let logger: jest.Mocked<typeof mockPinoLogger>;
+  let mockS3Client: { send: jest.Mock };
 
   const mockFileBuffer = Buffer.from('test file content');
   const mockKey = 'images/test-file.jpg';
   const mockContentType = 'image/jpeg';
-  const mockFileUrl = 'http://s3.example.com/bucket/images/test-file.jpg';
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -56,9 +61,11 @@ describe('S3Service', () => {
     process.env.S3_URL = 'http://s3.example.com';
     process.env.S3_BACKET_NAME = 'test-bucket';
 
-    (S3Client as jest.MockedClass<typeof S3Client>).mockImplementation(
-      () => mockS3Client as any,
-    );
+    mockS3Client = {
+      send: jest.fn(),
+    };
+
+    (S3Client as jest.Mock).mockImplementation(() => mockS3Client);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -100,7 +107,7 @@ describe('S3Service', () => {
       });
     });
 
-    it('should throw error when S3_ACCESS_KEY is missing', async () => {
+    it('should throw error when S3_ACCESS_KEY is missing', () => {
       delete process.env.S3_ACCESS_KEY;
 
       expect(() => {
@@ -108,7 +115,7 @@ describe('S3Service', () => {
       }).toThrow('Missing required S3 configuration in environment variables');
     });
 
-    it('should throw error when S3_SECRET_ACCESS_KEY is missing', async () => {
+    it('should throw error when S3_SECRET_ACCESS_KEY is missing', () => {
       delete process.env.S3_SECRET_ACCESS_KEY;
 
       expect(() => {
@@ -116,7 +123,7 @@ describe('S3Service', () => {
       }).toThrow('Missing required S3 configuration in environment variables');
     });
 
-    it('should throw error when S3_URL is missing', async () => {
+    it('should throw error when S3_URL is missing', () => {
       delete process.env.S3_URL;
 
       expect(() => {
@@ -124,7 +131,7 @@ describe('S3Service', () => {
       }).toThrow('Missing required S3 configuration in environment variables');
     });
 
-    it('should throw error when S3_BACKET_NAME is missing', async () => {
+    it('should throw error when S3_BACKET_NAME is missing', () => {
       delete process.env.S3_BACKET_NAME;
 
       expect(() => {
@@ -135,28 +142,28 @@ describe('S3Service', () => {
 
   describe('uploadFile', () => {
     it('should upload file successfully', async () => {
+      const mockPutObjectCommandInstance = {};
+
       mockS3Client.send.mockResolvedValue({});
-      process.env.S3_URL = 'http://s3.example.com';
 
       const result = await service.uploadFile(
-        mockFileBuffer,
-        mockKey,
-        mockContentType,
+          mockFileBuffer,
+          mockKey,
+          mockContentType,
       );
 
       expect(result).toBe(
-        'http://s3.example.com/test-bucket/images/test-file.jpg',
+          'http://s3.example.com/test-bucket/images/test-file.jpg',
       );
-      expect(mockS3Client.send).toHaveBeenCalledWith(
-        expect.objectContaining({
-          input: {
-            Bucket: 'test-bucket',
-            Key: mockKey,
-            Body: mockFileBuffer,
-            ContentType: mockContentType,
-          },
-        }),
-      );
+
+      expect(PutObjectCommand).toHaveBeenCalledWith({
+        Bucket: 'test-bucket',
+        Key: mockKey,
+        Body: mockFileBuffer,
+        ContentType: mockContentType,
+      });
+
+      expect(mockS3Client.send).toHaveBeenCalledWith(mockPutObjectCommandInstance);
     });
 
     it('should throw error when upload fails', async () => {
@@ -164,25 +171,25 @@ describe('S3Service', () => {
       mockS3Client.send.mockRejectedValue(uploadError);
 
       await expect(
-        service.uploadFile(mockFileBuffer, mockKey, mockContentType),
+          service.uploadFile(mockFileBuffer, mockKey, mockContentType),
       ).rejects.toThrow('Upload failed');
     });
   });
 
   describe('deleteFile', () => {
     it('should delete file successfully', async () => {
+      const mockDeleteObjectCommandInstance = {};
+
       mockS3Client.send.mockResolvedValue({});
 
       await service.deleteFile(mockKey);
 
-      expect(mockS3Client.send).toHaveBeenCalledWith(
-        expect.objectContaining({
-          input: {
-            Bucket: 'test-bucket',
-            Key: mockKey,
-          },
-        }),
-      );
+      expect(DeleteObjectCommand).toHaveBeenCalledWith({
+        Bucket: 'test-bucket',
+        Key: mockKey,
+      });
+
+      expect(mockS3Client.send).toHaveBeenCalledWith(mockDeleteObjectCommandInstance);
     });
 
     it('should throw error when delete fails', async () => {
@@ -190,31 +197,44 @@ describe('S3Service', () => {
       mockS3Client.send.mockRejectedValue(deleteError);
 
       await expect(service.deleteFile(mockKey)).rejects.toThrow(
-        'Delete failed',
+          'Delete failed',
       );
     });
   });
 
   describe('generateFileName', () => {
+    const originalRandom = Math.random;
+    const originalRound = Math.round;
+
+    beforeEach(() => {
+      Math.random = jest.fn(() => 0.5);
+      Math.round = jest.fn((num) => Math.floor(num));
+    });
+
+    afterEach(() => {
+      Math.random = originalRandom;
+      Math.round = originalRound;
+    });
+
     it('should generate random file name with correct extension', () => {
       const originalName = 'photo.jpg';
       const fileName = service.generateFileName(originalName);
 
-      expect(fileName).toMatch(/^images\/[a-f0-9]{32}\.jpg$/);
+      expect(fileName).toBe('images/88888888888888888888888888888888.jpg');
     });
 
     it('should handle files without extension', () => {
       const originalName = 'file-without-extension';
       const fileName = service.generateFileName(originalName);
 
-      expect(fileName).toMatch(/^images\/[a-f0-9]{32}\.$/);
+      expect(fileName).toBe('images/88888888888888888888888888888888.file-without-extension');
     });
 
     it('should handle files with multiple dots', () => {
       const originalName = 'my.photo.image.png';
       const fileName = service.generateFileName(originalName);
 
-      expect(fileName).toMatch(/^images\/[a-f0-9]{32}\.png$/);
+      expect(fileName).toBe('images/88888888888888888888888888888888.png');
     });
   });
 
@@ -224,7 +244,7 @@ describe('S3Service', () => {
       mockS3Client.send.mockRejectedValue(s3Error);
 
       await expect(
-        service.uploadFile(mockFileBuffer, mockKey, mockContentType),
+          service.uploadFile(mockFileBuffer, mockKey, mockContentType),
       ).rejects.toThrow(s3Error);
     });
   });

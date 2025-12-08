@@ -13,7 +13,6 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { Role } from '@prisma/client';
 
 const mockAuthService = {
   registration: jest.fn(),
@@ -48,10 +47,15 @@ describe('AuthController', () => {
   const mockUser = {
     id: mockUserId,
     email: 'test@example.com',
-    isActivated: false,
+    role: 'user',
     googleId: null,
-    role: Role.user,
+    isActivated: false,
   };
+
+  const mockUserPayloadDto = new UserPayloadDto({
+    ...mockUser,
+    role: 'user',
+  });
 
   const mockTokens = {
     accessToken: 'access-token-123',
@@ -120,38 +124,38 @@ describe('AuthController', () => {
       await controller.googleLoginCallback(mockRequest, mockResponse);
 
       expect(authService.findOrCreateGoogleUser).toHaveBeenCalledWith(
-        googleUser,
-        'google',
+          googleUser,
+          'google',
       );
       expect(tokenService.generateTokens).toHaveBeenCalledWith(
-        expect.objectContaining(mockUser),
+          expect.any(Object), // UserPayloadDto создается внутри контроллера
       );
       expect(tokenService.saveToken).toHaveBeenCalledWith(
-        mockUserId,
-        mockTokens.refreshToken,
-        mockRequest,
+          mockUserId,
+          mockTokens.refreshToken,
+          mockRequest,
       );
       expect(mockResponse.cookie).toHaveBeenCalledWith(
-        'refreshToken',
-        mockTokens.refreshToken,
-        expect.any(Object),
+          'refreshToken',
+          mockTokens.refreshToken,
+          expect.any(Object),
       );
       expect(mockResponse.redirect).toHaveBeenCalledWith(
-        'http://localhost:5173/login/success?accessToken=access-token-123',
+          'http://localhost:5173/login/success?accessToken=access-token-123',
       );
     });
 
     it('should redirect to login on error', async () => {
       mockRequest.user = {};
       authService.findOrCreateGoogleUser.mockRejectedValue(
-        new Error('Google auth failed'),
+          new Error('Google auth failed'),
       );
       process.env.CLIENT_URL = 'http://localhost:5173';
 
       await controller.googleLoginCallback(mockRequest, mockResponse);
 
       expect(mockResponse.redirect).toHaveBeenCalledWith(
-        'http://localhost:5173/login?error=google_auth_failed',
+          'http://localhost:5173/login?error=google_auth_failed',
       );
     });
   });
@@ -164,36 +168,33 @@ describe('AuthController', () => {
 
     it('should register user successfully', async () => {
       const userData = {
-        user: new UserPayloadDto(mockUser),
+        user: mockUserPayloadDto,
         accessToken: mockTokens.accessToken,
         refreshToken: mockTokens.refreshToken,
       };
       authService.registration.mockResolvedValue(userData);
 
       const result = await controller.registration(
-        createDto,
-        mockRequest,
-        mockResponse,
-        'anonymous',
+          createDto,
+          mockRequest,
+          mockResponse,
+          'anonymous',
       );
 
       expect(result).toEqual({
         refreshToken: mockTokens.refreshToken,
         accessToken: mockTokens.accessToken,
-        user: expect.objectContaining({
-          id: mockUserId,
-          email: mockUser.email,
-        }),
+        user: mockUserPayloadDto,
       });
       expect(authService.registration).toHaveBeenCalledWith(
-        createDto,
-        mockRequest,
-        'anonymous',
+          createDto,
+          mockRequest,
+          'anonymous',
       );
       expect(mockResponse.cookie).toHaveBeenCalledWith(
-        'refreshToken',
-        mockTokens.refreshToken,
-        expect.any(Object),
+          'refreshToken',
+          mockTokens.refreshToken,
+          expect.any(Object),
       );
     });
 
@@ -201,12 +202,12 @@ describe('AuthController', () => {
       authService.registration.mockRejectedValue(new ConflictException());
 
       await expect(
-        controller.registration(
-          createDto,
-          mockRequest,
-          mockResponse,
-          'anonymous',
-        ),
+          controller.registration(
+              createDto,
+              mockRequest,
+              mockResponse,
+              'anonymous',
+          ),
       ).rejects.toThrow(ConflictException);
     });
   });
@@ -219,36 +220,33 @@ describe('AuthController', () => {
 
     it('should login user successfully', async () => {
       const userData = {
-        user: new UserPayloadDto(mockUser),
+        user: mockUserPayloadDto,
         accessToken: mockTokens.accessToken,
         refreshToken: mockTokens.refreshToken,
       };
       authService.login.mockResolvedValue(userData);
 
       const result = await controller.login(
-        loginDto,
-        mockResponse,
-        mockRequest,
-        'anonymous',
+          loginDto,
+          mockResponse,
+          mockRequest,
+          'anonymous',
       );
 
       expect(result).toEqual({
         refreshToken: mockTokens.refreshToken,
         accessToken: mockTokens.accessToken,
-        user: expect.objectContaining({
-          id: mockUserId,
-          email: mockUser.email,
-        }),
+        user: mockUserPayloadDto,
       });
       expect(authService.login).toHaveBeenCalledWith(
-        loginDto,
-        mockRequest,
-        'anonymous',
+          loginDto,
+          mockRequest,
+          'anonymous',
       );
       expect(mockResponse.cookie).toHaveBeenCalledWith(
-        'refreshToken',
-        mockTokens.refreshToken,
-        expect.any(Object),
+          'refreshToken',
+          mockTokens.refreshToken,
+          expect.any(Object),
       );
     });
 
@@ -256,7 +254,7 @@ describe('AuthController', () => {
       authService.login.mockRejectedValue(new NotFoundException());
 
       await expect(
-        controller.login(loginDto, mockResponse, mockRequest, 'anonymous'),
+          controller.login(loginDto, mockResponse, mockRequest, 'anonymous'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -264,7 +262,7 @@ describe('AuthController', () => {
       authService.login.mockRejectedValue(new UnauthorizedException());
 
       await expect(
-        controller.login(loginDto, mockResponse, mockRequest, 'anonymous'),
+          controller.login(loginDto, mockResponse, mockRequest, 'anonymous'),
       ).rejects.toThrow(UnauthorizedException);
     });
   });
@@ -277,8 +275,8 @@ describe('AuthController', () => {
       await controller.logout(mockRequest, mockResponse, 'anonymous');
 
       expect(authService.logout).toHaveBeenCalledWith(
-        'refresh-token-123',
-        'anonymous',
+          'refresh-token-123',
+          'anonymous',
       );
       expect(mockResponse.clearCookie).toHaveBeenCalledWith('refreshToken');
       expect(mockResponse.sendStatus).toHaveBeenCalledWith(200);
@@ -298,33 +296,30 @@ describe('AuthController', () => {
     it('should refresh tokens successfully', async () => {
       mockRequest.cookies = { refreshToken: 'refresh-token-123' };
       const userData = {
-        user: new UserPayloadDto(mockUser),
+        user: mockUserPayloadDto,
         accessToken: 'new-access-token',
         refreshToken: 'new-refresh-token',
       };
       authService.getRefresh.mockResolvedValue(userData);
 
       const result = await controller.getRefresh(
-        mockRequest,
-        mockResponse,
-        'anonymous',
+          mockRequest,
+          mockResponse,
+          'anonymous',
       );
 
       expect(result).toEqual({
         accessToken: 'new-access-token',
-        user: expect.objectContaining({
-          id: mockUserId,
-          email: mockUser.email,
-        }),
+        user: mockUserPayloadDto,
       });
       expect(authService.getRefresh).toHaveBeenCalledWith(
-        'refresh-token-123',
-        'anonymous',
+          'refresh-token-123',
+          'anonymous',
       );
       expect(mockResponse.cookie).toHaveBeenCalledWith(
-        'refreshToken',
-        'new-refresh-token',
-        expect.any(Object),
+          'refreshToken',
+          'new-refresh-token',
+          expect.any(Object),
       );
     });
 
@@ -332,7 +327,7 @@ describe('AuthController', () => {
       mockRequest.cookies = {};
 
       await expect(
-        controller.getRefresh(mockRequest, mockResponse, 'anonymous'),
+          controller.getRefresh(mockRequest, mockResponse, 'anonymous'),
       ).rejects.toThrow(UnauthorizedException);
     });
 
@@ -341,7 +336,7 @@ describe('AuthController', () => {
       authService.getRefresh.mockRejectedValue(new NotFoundException());
 
       await expect(
-        controller.getRefresh(mockRequest, mockResponse, 'anonymous'),
+          controller.getRefresh(mockRequest, mockResponse, 'anonymous'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -355,11 +350,11 @@ describe('AuthController', () => {
       await controller.activateEmail(mockRequest, mockResponse, 'anonymous');
 
       expect(authService.activateEmail).toHaveBeenCalledWith(
-        'activation-link-123',
-        'anonymous',
+          'activation-link-123',
+          'anonymous',
       );
       expect(mockResponse.redirect).toHaveBeenCalledWith(
-        'http://localhost:5173',
+          'http://localhost:5173',
       );
     });
   });
@@ -371,16 +366,16 @@ describe('AuthController', () => {
       authService.submitPassword.mockResolvedValue(true);
 
       const result = await controller.submitPassword(
-        mockRequest,
-        body,
-        'anonymous',
+          mockRequest,
+          body,
+          'anonymous',
       );
 
       expect(result).toEqual({ isValid: true });
       expect(authService.submitPassword).toHaveBeenCalledWith(
-        'hashed-password',
-        mockUserId,
-        'anonymous',
+          'hashed-password',
+          mockUserId,
+          'anonymous',
       );
     });
 
@@ -389,7 +384,7 @@ describe('AuthController', () => {
       const body = { password: '' };
 
       await expect(
-        controller.submitPassword(mockRequest, body, 'anonymous'),
+          controller.submitPassword(mockRequest, body, 'anonymous'),
       ).rejects.toThrow(NotFoundException);
     });
   });

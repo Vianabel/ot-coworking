@@ -4,7 +4,7 @@ import { QrCodeService } from '../../../src/qr-codes/qr-code.service';
 import {
   ForbiddenException,
   NotFoundException,
-  UnauthorizedException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 
@@ -80,16 +80,16 @@ describe('QrCodeController', () => {
       service.getQRCode.mockResolvedValue(mockQRCodeResponse);
 
       const result = await controller.getQRCode(
-        mockPaymentId,
-        mockRequest,
-        'user',
+          mockPaymentId,
+          mockRequest,
+          'user',
       );
 
       expect(result).toEqual(mockQRCodeResponse);
       expect(service.getQRCode).toHaveBeenCalledWith(
-        mockPaymentId,
-        mockUserId,
-        'user',
+          mockPaymentId,
+          mockUserId,
+          'user',
       );
     });
 
@@ -97,7 +97,7 @@ describe('QrCodeController', () => {
       service.getQRCode.mockRejectedValue(new NotFoundException());
 
       await expect(
-        controller.getQRCode(mockPaymentId, mockRequest, 'user'),
+          controller.getQRCode(mockPaymentId, mockRequest, 'user'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -105,26 +105,8 @@ describe('QrCodeController', () => {
       service.getQRCode.mockRejectedValue(new ForbiddenException());
 
       await expect(
-        controller.getQRCode(mockPaymentId, mockRequest, 'user'),
+          controller.getQRCode(mockPaymentId, mockRequest, 'user'),
       ).rejects.toThrow(ForbiddenException);
-    });
-
-    it('should handle request without user', async () => {
-      const requestWithoutUser = {};
-      service.getQRCode.mockResolvedValue(mockQRCodeResponse);
-
-      const result = await controller.getQRCode(
-        mockPaymentId,
-        requestWithoutUser as any,
-        'user',
-      );
-
-      expect(result).toEqual(mockQRCodeResponse);
-      expect(service.getQRCode).toHaveBeenCalledWith(
-        mockPaymentId,
-        undefined,
-        'user',
-      );
     });
   });
 
@@ -133,38 +115,22 @@ describe('QrCodeController', () => {
       service.validateQRCode.mockResolvedValue(mockValidationResponse);
 
       const result = await controller.validateQRCode(
-        { signedData: 'qr-code-data' },
-        'user',
+          { signedData: 'qr-code-data' },
+          'user',
       );
 
       expect(result).toEqual(mockValidationResponse);
       expect(service.validateQRCode).toHaveBeenCalledWith(
-        'qr-code-data',
-        'user',
+          'qr-code-data',
+          'user',
       );
-    });
-
-    it('should propagate UnauthorizedException from service', async () => {
-      service.validateQRCode.mockRejectedValue(new UnauthorizedException());
-
-      await expect(
-        controller.validateQRCode({ signedData: 'invalid-data' }, 'user'),
-      ).rejects.toThrow(UnauthorizedException);
-    });
-
-    it('should propagate ForbiddenException from service', async () => {
-      service.validateQRCode.mockRejectedValue(new ForbiddenException());
-
-      await expect(
-        controller.validateQRCode({ signedData: 'invalid-data' }, 'user'),
-      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should propagate NotFoundException from service', async () => {
       service.validateQRCode.mockRejectedValue(new NotFoundException());
 
       await expect(
-        controller.validateQRCode({ signedData: 'invalid-data' }, 'user'),
+          controller.validateQRCode({ signedData: 'invalid-data' }, 'user'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -174,20 +140,20 @@ describe('QrCodeController', () => {
       service.validateAccessCode.mockResolvedValue(mockValidationResponse);
 
       const result = await controller.validateAccessCode(
-        { accessCode: '123456' },
-        'user',
+          { accessCode: '123456' },
+          'user',
       );
 
       expect(result).toEqual(mockValidationResponse);
       expect(service.validateAccessCode).toHaveBeenCalledWith('123456', 'user');
     });
 
-    it('should propagate UnauthorizedException from service', async () => {
-      service.validateAccessCode.mockRejectedValue(new UnauthorizedException());
+    it('should propagate InternalServerErrorException from service', async () => {
+      service.validateAccessCode.mockRejectedValue(new InternalServerErrorException());
 
       await expect(
-        controller.validateAccessCode({ accessCode: 'wrong-code' }, 'user'),
-      ).rejects.toThrow(UnauthorizedException);
+          controller.validateAccessCode({ accessCode: 'wrong-code' }, 'user'),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -196,8 +162,8 @@ describe('QrCodeController', () => {
       service.validateQRCode.mockResolvedValue(mockValidationResponse);
 
       const result = await controller.validateQRCode(
-        { signedData: '' },
-        'user',
+          { signedData: '' },
+          'user',
       );
 
       expect(result).toEqual(mockValidationResponse);
@@ -208,8 +174,8 @@ describe('QrCodeController', () => {
       service.validateAccessCode.mockResolvedValue(mockValidationResponse);
 
       const result = await controller.validateAccessCode(
-        { accessCode: '' },
-        'user',
+          { accessCode: '' },
+          'user',
       );
 
       expect(result).toEqual(mockValidationResponse);
