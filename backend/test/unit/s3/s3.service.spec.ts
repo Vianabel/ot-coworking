@@ -32,14 +32,14 @@ const mockPinoLogger = {
 
 const mockMetricsService = {
   trackOperation: jest.fn(
-      (
-          entity: string,
-          operation: string,
-          userRole: string,
-          action: () => Promise<any>,
-      ) => {
-        return action();
-      },
+    (
+      entity: string,
+      operation: string,
+      userRole: string,
+      action: () => Promise<any>,
+    ) => {
+      return action();
+    },
   ),
 } as unknown as jest.Mocked<MetricsService>;
 
@@ -147,13 +147,13 @@ describe('S3Service', () => {
       mockS3Client.send.mockResolvedValue({});
 
       const result = await service.uploadFile(
-          mockFileBuffer,
-          mockKey,
-          mockContentType,
+        mockFileBuffer,
+        mockKey,
+        mockContentType,
       );
 
       expect(result).toBe(
-          'http://s3.example.com/test-bucket/images/test-file.jpg',
+        'http://s3.example.com/test-bucket/images/test-file.jpg',
       );
 
       expect(PutObjectCommand).toHaveBeenCalledWith({
@@ -163,7 +163,9 @@ describe('S3Service', () => {
         ContentType: mockContentType,
       });
 
-      expect(mockS3Client.send).toHaveBeenCalledWith(mockPutObjectCommandInstance);
+      expect(mockS3Client.send).toHaveBeenCalledWith(
+        mockPutObjectCommandInstance,
+      );
     });
 
     it('should throw error when upload fails', async () => {
@@ -171,7 +173,7 @@ describe('S3Service', () => {
       mockS3Client.send.mockRejectedValue(uploadError);
 
       await expect(
-          service.uploadFile(mockFileBuffer, mockKey, mockContentType),
+        service.uploadFile(mockFileBuffer, mockKey, mockContentType),
       ).rejects.toThrow('Upload failed');
     });
   });
@@ -189,7 +191,9 @@ describe('S3Service', () => {
         Key: mockKey,
       });
 
-      expect(mockS3Client.send).toHaveBeenCalledWith(mockDeleteObjectCommandInstance);
+      expect(mockS3Client.send).toHaveBeenCalledWith(
+        mockDeleteObjectCommandInstance,
+      );
     });
 
     it('should throw error when delete fails', async () => {
@@ -197,7 +201,7 @@ describe('S3Service', () => {
       mockS3Client.send.mockRejectedValue(deleteError);
 
       await expect(service.deleteFile(mockKey)).rejects.toThrow(
-          'Delete failed',
+        'Delete failed',
       );
     });
   });
@@ -227,7 +231,9 @@ describe('S3Service', () => {
       const originalName = 'file-without-extension';
       const fileName = service.generateFileName(originalName);
 
-      expect(fileName).toBe('images/88888888888888888888888888888888.file-without-extension');
+      expect(fileName).toBe(
+        'images/88888888888888888888888888888888.file-without-extension',
+      );
     });
 
     it('should handle files with multiple dots', () => {
@@ -244,7 +250,7 @@ describe('S3Service', () => {
       mockS3Client.send.mockRejectedValue(s3Error);
 
       await expect(
-          service.uploadFile(mockFileBuffer, mockKey, mockContentType),
+        service.uploadFile(mockFileBuffer, mockKey, mockContentType),
       ).rejects.toThrow(s3Error);
     });
   });

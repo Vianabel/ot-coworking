@@ -10,7 +10,8 @@ import {
   TimeOccupancyDto,
   CoworkingRatingDto,
   FeedbackStatsDto,
-  TextAnalyticsDto, RawDataExportDto,
+  TextAnalyticsDto,
+  RawDataExportDto,
 } from '../dto/statistics.dto';
 
 const STATUS_LABELS: Record<string, string> = {

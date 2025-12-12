@@ -1175,7 +1175,7 @@ export class PaymentsService {
   }
 
   private groupRentalsByDay(
-      rentals: any[],
+    rentals: any[],
   ): Record<string, Array<{ start: number; end: number }>> {
     const grouped: Record<string, Array<{ start: number; end: number }>> = {};
 
