@@ -1,0 +1,28 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: 'production'
+    service: 'coworking-api'
+
+scrape_configs:
+  - job_name: 'coworking-api'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['backend:3408']
+        labels:
+          instance: 'coworking-backend'
+          service: 'coworking-api'
+          environment: 'production'
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+        labels:
+          instance: 'prometheus-server'
+
+  - job_name: 'node'
+    static_configs:
+      - targets: ['node-exporter:9100']

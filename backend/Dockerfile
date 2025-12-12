@@ -16,4 +16,10 @@ COPY --from=builder /app/dist ./dist/
 
 RUN npm prune --production
 
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
+RUN mkdir -p logs
+
+RUN apk add --no-cache curl
+
+EXPOSE 3408
+
+CMD ["node", "dist/main.js"]

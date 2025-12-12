@@ -130,13 +130,13 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({
                 <>
                     <Grid container spacing={1} sx={{ mb: 2 }}>
                         {weekDays.map((day) => (
-                            <Grid item xs key={day}>
+                            <div key={day} style={{ flex: 1 }}>
                                 <Box sx={{ textAlign: 'center', py: 1 }}>
                                     <Typography variant="body2" color="text.secondary">
                                         {day}
                                     </Typography>
                                 </Box>
-                            </Grid>
+                            </div>
                         ))}
                     </Grid>
 
@@ -148,7 +148,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({
                             const disabled = !available || past;
 
                             return (
-                                <Grid item xs key={date.toString()}>
+                                <div key={date.toString()} style={{ flex: 1 }}>
                                     <Button
                                         fullWidth
                                         variant={selected ? "contained" : "outlined"}
@@ -188,12 +188,14 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({
                                         >
                                             {format(date, 'd')}
                                         </Typography>
-                                        <Box sx={{
-                                            position: 'absolute',
-                                            top: 4,
-                                            right: 4,
-                                            fontSize: '0.75rem',
-                                        }}>
+                                        <Box
+                                            sx={{
+                                                position: 'absolute',
+                                                top: 4,
+                                                right: 4,
+                                                fontSize: '0.75rem',
+                                            }}
+                                        >
                                             {available ? (
                                                 <EventAvailableIcon fontSize="small" color="success" />
                                             ) : (
@@ -213,7 +215,7 @@ const BookingCalendar: React.FC<BookingCalendarProps> = ({
                                             />
                                         )}
                                     </Button>
-                                </Grid>
+                                </div>
                             );
                         })}
                     </Grid>

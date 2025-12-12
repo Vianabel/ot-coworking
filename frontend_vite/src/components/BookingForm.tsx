@@ -330,16 +330,19 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
         const dayOfWeek = format(date, 'EEEEEE', {locale: ru}); // 2 буквы для дня недели
 
         return (
-            <Grid item xs key={index} sx={{display: 'flex', justifyContent: 'center'}}>
+            <div key={index} style={{ display: 'flex', justifyContent: 'center', flex: 1 }}>
                 <Tooltip
                     title={
-                        <Box sx={{p: 0.5}}>
-                            <Typography variant="subtitle2" sx={{fontWeight: 600, mb: 1}}>
-                                {format(date, 'd MMMM', {locale: ru})}
+                        <Box sx={{ p: 0.5 }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+                                {format(date, 'd MMMM', { locale: ru })}
                             </Typography>
                             {slots.length > 0 ? (
                                 <Box>
-                                    <Typography variant="caption" sx={{display: 'block', fontWeight: 600, mb: 0.5}}>
+                                    <Typography
+                                        variant="caption"
+                                        sx={{ display: 'block', fontWeight: 600, mb: 0.5 }}
+                                    >
                                         Доступные временные промежутки:
                                     </Typography>
                                     {slots.map((slot, idx) => (
@@ -366,41 +369,52 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
                     arrow
                     placement="top"
                 >
-                    <Box sx={{
-                        width: 56, // Фиксированная ширина
-                        height: 72, // Фиксированная высота
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: 1,
-                        border: '1px solid',
-                        borderColor: selected ? 'primary.main' : (available && !past ? 'success.light' : 'grey.300'),
-                        bgcolor: selected
-                            ? 'primary.main'
-                            : available && !past
-                                ? 'success.50'
-                                : 'grey.50',
-                        position: 'relative',
-                        cursor: disabled ? 'default' : 'pointer',
-                        opacity: disabled ? 0.6 : 1,
-                        transition: 'all 0.2s ease',
-                        '&:hover': !disabled ? {
-                            bgcolor: selected ? 'primary.dark' : 'success.100',
-                            transform: 'translateY(-2px)',
-                            boxShadow: 2
-                        } : {},
-                        overflow: 'hidden'
-                    }}
-                         onClick={() => !disabled && handleDateSelect(date)}
+                    <Box
+                        sx={{
+                            width: 56, // Фиксированная ширина
+                            height: 72, // Фиксированная высота
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: 1,
+                            border: '1px solid',
+                            borderColor: selected
+                                ? 'primary.main'
+                                : available && !past
+                                    ? 'success.light'
+                                    : 'grey.300',
+                            bgcolor: selected
+                                ? 'primary.main'
+                                : available && !past
+                                    ? 'success.50'
+                                    : 'grey.50',
+                            position: 'relative',
+                            cursor: disabled ? 'default' : 'pointer',
+                            opacity: disabled ? 0.6 : 1,
+                            transition: 'all 0.2s ease',
+                            '&:hover': !disabled
+                                ? {
+                                    bgcolor: selected ? 'primary.dark' : 'success.100',
+                                    transform: 'translateY(-2px)',
+                                    boxShadow: 2,
+                                }
+                                : {},
+                            overflow: 'hidden',
+                        }}
+                        onClick={() => !disabled && handleDateSelect(date)}
                     >
                         {/* День недели (2 буквы) */}
                         <Typography
                             variant="caption"
                             sx={{
                                 fontSize: '0.7rem',
-                                color: selected ? 'white' : (available && !past ? 'success.dark' : 'text.disabled'),
-                                mb: 0.5
+                                color: selected
+                                    ? 'white'
+                                    : available && !past
+                                        ? 'success.dark'
+                                        : 'text.disabled',
+                                mb: 0.5,
                             }}
                         >
                             {dayOfWeek}
@@ -416,7 +430,7 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
                                     ? 'white'
                                     : available && !past
                                         ? 'success.main'
-                                        : 'text.disabled'
+                                        : 'text.disabled',
                             }}
                         >
                             {dayNumber}
@@ -439,12 +453,14 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
 
                         {/* Информация о слотах */}
                         {slots.length > 0 && (
-                            <Box sx={{
-                                mt: 0.5,
-                                width: '100%',
-                                px: 0.5,
-                                textAlign: 'center'
-                            }}>
+                            <Box
+                                sx={{
+                                    mt: 0.5,
+                                    width: '100%',
+                                    px: 0.5,
+                                    textAlign: 'center',
+                                }}
+                            >
                                 <Typography
                                     variant="caption"
                                     sx={{
@@ -454,7 +470,7 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
                                         display: 'block',
                                         overflow: 'hidden',
                                         textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap'
+                                        whiteSpace: 'nowrap',
                                     }}
                                 >
                                     {formatShortTimeSlots(slots)}
@@ -469,13 +485,13 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
                                     position: 'absolute',
                                     bottom: 4,
                                     fontSize: '0.75rem',
-                                    color: 'text.disabled'
+                                    color: 'text.disabled',
                                 }}
                             />
                         )}
                     </Box>
                 </Tooltip>
-            </Grid>
+            </div>
         );
     };
 
