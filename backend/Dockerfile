@@ -14,7 +14,11 @@ COPY --from=builder /app/node_modules ./node_modules/
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/dist ./dist/
 
-RUN npm prune --production
+# RUN npm prune --production
+
+RUN if [ ! -f node_modules/.bin/pino-pretty ]; then npm install pino-pretty; fi
+
+RUN npm install -g pino-pretty
 
 RUN mkdir -p logs
 
