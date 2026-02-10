@@ -9,7 +9,7 @@ import { FeedbackDto } from '../dto/feedback.dto';
 import { FeedbackRepository } from './feedback.repository';
 import { UserRepository } from '../repositories/user.repository';
 import { RentalRepository } from '../repositories/rental.repository';
-import { Role } from '@prisma/client';
+import { ReactionType, Role } from '@prisma/client';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { MetricsService } from '../metrics/metrics.service';
@@ -34,6 +34,7 @@ export class FeedbackService {
     search?: string,
     userName?: string,
     userRole: string = 'anonymous',
+    currentUserId?: string,
   ) {
     return this.metricsService.trackOperation<any>(
       'feedback',
@@ -46,7 +47,9 @@ export class FeedbackService {
           limit,
           search,
           userName,
+          currentUserId,
         });
+
         if (isNaN(page) || page < 1) page = 1;
         if (isNaN(limit) || limit < 1) limit = 10;
 
@@ -58,6 +61,7 @@ export class FeedbackService {
             limit,
             search,
             userName,
+            currentUserId,
           );
 
         this.logger.info('Отзывы по коворкингу получены', {
@@ -76,6 +80,9 @@ export class FeedbackService {
             dateOfFeedback: feedback.dateOfFeedback,
             userId: feedback.userId,
             name: feedback.User?.name || 'Аноним',
+            likes: feedback.likesCount,
+            dislikes: feedback.dislikesCount,
+            userReaction: feedback.userReaction,
           })),
           total,
           page,
@@ -281,6 +288,25 @@ export class FeedbackService {
         });
         return { message: 'Отзыв удалён' };
       },
+    );
+  }
+
+  async toggleReaction(
+    feedbackId: number,
+    userId: string,
+    reactionType: ReactionType,
+  ) {
+    const feedback = await this.feedbackRepository.getFeedbackById(feedbackId);
+
+    if (!feedback) {
+      this.logger.warn(`Отзыв с ID ${feedbackId} не найден`);
+      throw new NotFoundException('Отзыв не найден');
+    }
+
+    return this.feedbackRepository.toggleReaction(
+      feedbackId,
+      userId,
+      reactionType,
     );
   }
 }

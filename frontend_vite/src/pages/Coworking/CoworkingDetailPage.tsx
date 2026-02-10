@@ -44,6 +44,7 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import PeopleIcon from '@mui/icons-material/People';
 import StarIcon from '@mui/icons-material/Star';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+
 import { fetchFeedbacks, createFeedback, updateFeedback, deleteFeedback } from '../../api/feedback';
 import { Feedback, FeedbackPagination } from '../../types/feedback';
 import { useAuth } from '../../auth/AuthContext';
@@ -51,6 +52,7 @@ import MuiPagination from '@mui/material/Pagination';
 import {CompareButton} from "../../components/CompareButton";
 import {CompareToggleBtn} from "../../components/CompareToggleBtn";
 import ConfirmDeleteDialog from "../../components/ConfirmDeleteDialog";
+import { FeedbackReactions } from "../../components/FeedbackReactions";
 import {LayersControl, MapContainer, Marker, Popup, TileLayer} from "react-leaflet";
 import CloseIcon from "@mui/icons-material/Close";
 import L from "leaflet";
@@ -261,6 +263,22 @@ const CoworkingDetailPage: React.FC = () => {
     const avgRating = coworking.avgRating || 0;
     const ratingCount = coworking.ratingCount || 0;
     const hasRating = ratingCount > 0 && avgRating > 0;
+
+    const updateFeedbackReaction = (
+        feedbackId: number,
+        reaction: 'LIKE' | 'DISLIKE' | null,
+        likes: number,
+        dislikes: number
+    ) => {
+        setFeedbacks(prev => ({
+            ...prev,
+            data: prev.data.map(feedback =>
+                feedback.id === feedbackId
+                    ? { ...feedback, userReaction: reaction, likes, dislikes }
+                    : feedback
+            )
+        }));
+    };
 
     return (
         <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
@@ -705,48 +723,80 @@ const CoworkingDetailPage: React.FC = () => {
                         <Zoom in={true} style={{ transitionDelay: `${index * 100}ms` }} key={feedback.id}>
                             <FeedbackCard>
                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                    <Box sx={{ flexGrow: 1 }}>
-                                        <Typography variant="h6" sx={{ mb: 1, fontWeight: 600 }}>
-                                            {feedback?.name || 'Анонимный пользователь'}
-                                        </Typography>
+                                    {/* Левая часть - основной контент */}
+                                    <Box sx={{ flexGrow: 1, mr: 2 }}>
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                                            <Rating value={feedback.rating} readOnly size="small" />
+                                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                                                {feedback?.name || 'Анонимный пользователь'}
+                                            </Typography>
                                         </Box>
+
                                         <Typography variant="body1" sx={{ mt: 1, mb: 2, lineHeight: 1.6 }}>
                                             {feedback.feedbackText}
                                         </Typography>
-                                        <Typography variant="caption" color="text.secondary">
+
+                                        <FeedbackReactions
+                                            feedbackId={feedback.id}
+                                            initialLikes={feedback.likes || 0}
+                                            initialDislikes={feedback.dislikes || 0}
+                                            initialUserReaction={feedback.userReaction}
+                                            onReactionUpdate={updateFeedbackReaction}
+                                            isAuthenticated={isAuthenticated}
+                                        />
+                                    </Box>
+
+                                    {/* Правая часть - мета-информация и действия */}
+                                    <Box sx={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'flex-end',
+                                        minWidth: '140px'
+                                    }}>
+                                        {/* Дата */}
+                                        <Typography variant="caption" color="text.secondary" sx={{ mb: 1 }}>
                                             {new Date(feedback.dateOfFeedback).toLocaleDateString('ru-RU', {
                                                 year: 'numeric',
                                                 month: 'long',
                                                 day: 'numeric'
                                             })}
                                         </Typography>
-                                    </Box>
-                                    {roleId === feedback.userId && (
-                                        <Box sx={{ display: 'flex', gap: 1 }}>
-                                            <IconButton
-                                                onClick={() => handleEditFeedback(feedback)}
-                                                sx={{
-                                                    backgroundColor: 'primary.light',
-                                                    color: 'white',
-                                                    '&:hover': { backgroundColor: 'primary.main' }
-                                                }}
-                                            >
-                                                <EditIcon fontSize="small" />
-                                            </IconButton>
-                                            <IconButton
-                                                onClick={() => handleOpenDeleteDialog(feedback.id)}
-                                                sx={{
-                                                    backgroundColor: 'error.light',
-                                                    color: 'white',
-                                                    '&:hover': { backgroundColor: 'error.main' }
-                                                }}
-                                            >
-                                                <DeleteIcon fontSize="small" />
-                                            </IconButton>
+
+                                        {/* Рейтинг */}
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 2 }}>
+                                            <Rating value={feedback.rating} readOnly size="small" />
+                                            <Typography variant="caption" color="text.secondary">
+                                                {feedback.rating.toFixed(1)}
+                                            </Typography>
                                         </Box>
-                                    )}
+
+                                        {/* Кнопки действий (только для владельца отзыва) */}
+                                        {roleId === feedback.userId && (
+                                            <Box sx={{ display: 'flex', gap: 1 }}>
+                                                <IconButton
+                                                    size="small"
+                                                    onClick={() => handleEditFeedback(feedback)}
+                                                    sx={{
+                                                        backgroundColor: 'primary.light',
+                                                        color: 'white',
+                                                        '&:hover': { backgroundColor: 'primary.main' }
+                                                    }}
+                                                >
+                                                    <EditIcon fontSize="small" />
+                                                </IconButton>
+                                                <IconButton
+                                                    size="small"
+                                                    onClick={() => handleOpenDeleteDialog(feedback.id)}
+                                                    sx={{
+                                                        backgroundColor: 'error.light',
+                                                        color: 'white',
+                                                        '&:hover': { backgroundColor: 'error.main' }
+                                                    }}
+                                                >
+                                                    <DeleteIcon fontSize="small" />
+                                                </IconButton>
+                                            </Box>
+                                        )}
+                                    </Box>
                                 </Box>
                             </FeedbackCard>
                         </Zoom>

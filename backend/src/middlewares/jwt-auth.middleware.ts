@@ -23,6 +23,18 @@ export function authMiddleware(requiredRoles: Role[]) {
         return next();
       }
 
+      const feedbackCoworkingPattern = /^\/feedback\/coworking\/\d+$/;
+      if (req.method === 'GET' && feedbackCoworkingPattern.test(req.path)) {
+        const authHeader = req.headers.authorization;
+
+        if (authHeader && authHeader.startsWith('Bearer ')) {
+          const token = authHeader.substring(7);
+          const user = this.jwtService.verify(token);
+          req.user = user;
+        }
+        return next();
+      }
+
       const authHeader = req.headers['authorization'] || '';
       if (!authHeader) {
         throw new HttpException(

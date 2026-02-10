@@ -6,6 +6,9 @@ export interface Feedback {
     userId: string;
     coworkingId: number;
     name?: string;
+    likes: number;
+    dislikes: number;
+    userReaction?: 'LIKE' | 'DISLIKE' | null;
 }
 
 export interface FeedbackDto {

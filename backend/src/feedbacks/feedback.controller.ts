@@ -18,6 +18,7 @@ import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { sanitizeDto } from '../utils/sanitize.util';
 import { UserRole } from '../decorators/user-role.decorator';
+import { ReactionType } from '@prisma/client';
 
 @ApiTags('feedback')
 @Controller('feedback')
@@ -41,7 +42,10 @@ export class FeedbackController {
     @Query('search') search?: string,
     @Query('userName') userName?: string,
     @UserRole() userRole?: string,
+    @Req() req?: any,
   ) {
+    const userId = req?.user?.id;
+
     this.logger.info(
       `GET /feedback/coworking/${coworkingId} - Запрос отзывов коворкинга`,
       {
@@ -51,8 +55,10 @@ export class FeedbackController {
         search,
         userName,
         userRole,
+        userId,
       },
     );
+
     return this.feedbackService.getFeedbacksByCoworking(
       coworkingId,
       page,
@@ -60,6 +66,7 @@ export class FeedbackController {
       search,
       userName,
       userRole,
+      userId,
     );
   }
 
@@ -130,6 +137,30 @@ export class FeedbackController {
       userRoleFromReq,
       dto,
       userRole,
+    );
+  }
+
+  @Post('/:id/toggle-like')
+  @UsePipes(new ValidationPipe())
+  @ApiOperation({ summary: 'Поставить/убрать лайк' })
+  async toggleLike(@Param('id') feedbackId: number, @Req() req: any) {
+    const userId: string = req.user.id;
+    return this.feedbackService.toggleReaction(
+      feedbackId,
+      userId,
+      ReactionType.LIKE,
+    );
+  }
+
+  @Post('/:id/toggle-dislike')
+  @UsePipes(new ValidationPipe())
+  @ApiOperation({ summary: 'Поставить/убрать дизлайк' })
+  async toggleDislike(@Param('id') feedbackId: number, @Req() req: any) {
+    const userId: string = req.user.id;
+    return this.feedbackService.toggleReaction(
+      feedbackId,
+      userId,
+      ReactionType.DISLIKE,
     );
   }
 

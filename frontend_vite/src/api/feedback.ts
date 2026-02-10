@@ -37,6 +37,32 @@ export const updateFeedback = async (
 export const deleteFeedback = async (
     feedbackId: number
 ): Promise<{ message: string }> => {
-    const response = await api.delete(`/feedback/${feedbackId}`);
+    const response = await api.post(`/feedback/${feedbackId}`);
+    return response.data;
+};
+
+export const toggleLike = async (
+    feedbackId: number
+): Promise<{
+    message: string;
+    action: 'added' | 'removed' | 'changed';
+    type: 'LIKE' | 'DISLIKE';
+    from?: 'LIKE' | 'DISLIKE';
+    to?: 'LIKE' | 'DISLIKE';
+}> => {
+    const response = await api.post(`/feedback/${feedbackId}/toggle-like`);
+    return response.data;
+};
+
+export const toggleDislike = async (
+    feedbackId: number
+): Promise<{
+    message: string;
+    action: 'added' | 'removed' | 'changed';
+    type: 'LIKE' | 'DISLIKE';
+    from?: 'LIKE' | 'DISLIKE';
+    to?: 'LIKE' | 'DISLIKE';
+}> => {
+    const response = await api.post(`/feedback/${feedbackId}/toggle-dislike`);
     return response.data;
 };
