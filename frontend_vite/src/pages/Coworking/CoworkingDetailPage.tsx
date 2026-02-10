@@ -45,7 +45,11 @@ import PeopleIcon from '@mui/icons-material/People';
 import StarIcon from '@mui/icons-material/Star';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 
-import { fetchFeedbacks, createFeedback, updateFeedback, deleteFeedback } from '../../api/feedback';
+import {
+    fetchFeedbacks,
+    deleteFeedback,
+    createFeedbackWithMedia, updateFeedbackWithMedia, canLeaveFeedback as checkCanLeaveFeedbackApi
+} from '../../api/feedback';
 import { Feedback, FeedbackPagination } from '../../types/feedback';
 import { useAuth } from '../../auth/AuthContext';
 import MuiPagination from '@mui/material/Pagination';
@@ -56,6 +60,8 @@ import { FeedbackReactions } from "../../components/FeedbackReactions";
 import {LayersControl, MapContainer, Marker, Popup, TileLayer} from "react-leaflet";
 import CloseIcon from "@mui/icons-material/Close";
 import L from "leaflet";
+import {FeedbackMediaUploader} from "../../components/FeedbackMediaUploader";
+import {FeedbackMediaViewer} from "../../components/FeedbackMediaViewer";
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
 
@@ -120,6 +126,11 @@ const CoworkingDetailPage: React.FC = () => {
     });
     const [mapModalOpen, setMapModalOpen] = useState(false);
     const navigate = useNavigate();
+    const [photos, setPhotos] = useState<File[]>([]);
+    const [video, setVideo] = useState<File | null>(null);
+    const [deletedMediaIds, setDeletedMediaIds] = useState<number[]>([]);
+
+    const [canLeaveFeedback, setCanLeaveFeedback] = useState<boolean>(false);
 
     const loadFeedbacks = async (page: number = 1) => {
         if (!id) return;
@@ -135,6 +146,29 @@ const CoworkingDetailPage: React.FC = () => {
         loadFeedbacks();
     }, [id]);
 
+    useEffect(() => {
+        const checkCanLeaveFeedback = async () => {
+            if (!id || !isAuthenticated) {
+                setCanLeaveFeedback(false);
+                return;
+            }
+
+            try {
+                setTimeout(async () => {
+                    const response = await checkCanLeaveFeedbackApi(Number(id));
+                    console.log('canLeaveFeedback response:', response);
+                    setCanLeaveFeedback(response);
+                }, 500);
+            } catch (err) {
+                console.error('Ошибка при проверке возможности оставить отзыв:', err);
+                setCanLeaveFeedback(false);
+            }
+        };
+
+        checkCanLeaveFeedback();
+    }, [id, isAuthenticated, feedbacks.data.length]);
+
+
     const handlePageChange = (e: React.ChangeEvent<unknown>, page: number) => {
         loadFeedbacks(page);
     };
@@ -146,17 +180,47 @@ const CoworkingDetailPage: React.FC = () => {
         }
 
         try {
-            const dto = { feedbackText, rating };
-            if (isEditing && editingFeedbackId) {
-                await updateFeedback(editingFeedbackId, dto);
-            } else {
-                await createFeedback(Number(id), dto);
+            const formData = new FormData();
+            formData.append('feedbackText', feedbackText);
+            formData.append('rating', rating.toString());
+
+            if (photos.length > 0) {
+                photos.forEach((photo) => {
+                    formData.append('photos', photo);
+                });
             }
+
+            if (video) {
+                formData.append('video', video);
+            }
+
+            if (deletedMediaIds.length > 0) {
+                formData.append('deletedMediaIds', JSON.stringify(deletedMediaIds));
+            }
+
+            if (isEditing && editingFeedbackId) {
+                await updateFeedbackWithMedia(editingFeedbackId, formData);
+            } else {
+                await createFeedbackWithMedia(Number(id), formData);
+                setCanLeaveFeedback(false);
+            }
+
             resetForm();
             loadFeedbacks(feedbacks.page);
-        } catch (err:any) {
-            setError(err.response.data.message);
+        } catch (err: any) {
+            setError(err.response?.data?.message || 'Ошибка при сохранении отзыва');
         }
+    };
+
+    const resetForm = () => {
+        setFeedbackText('');
+        setRating(null);
+        setIsEditing(false);
+        setEditingFeedbackId(null);
+        setPhotos([]);
+        setVideo(null);
+        setDeletedMediaIds([]);
+        setError('');
     };
 
     const handleEditFeedback = (feedback: Feedback) => {
@@ -164,7 +228,21 @@ const CoworkingDetailPage: React.FC = () => {
         setRating(feedback.rating);
         setIsEditing(true);
         setEditingFeedbackId(feedback.id);
+        setDeletedMediaIds([]);
     };
+
+    const handleMediaChange = (
+        newPhotos: File[],
+        newVideo?: File,
+        newDeletedMediaIds?: number[]
+    ) => {
+        setPhotos(newPhotos);
+        setVideo(newVideo || null);
+        if (newDeletedMediaIds) {
+            setDeletedMediaIds(newDeletedMediaIds);
+        }
+    };
+
 
     const handleOpenDeleteDialog = (feedbackId: number) => {
         setDeleteDialog({
@@ -185,20 +263,19 @@ const CoworkingDetailPage: React.FC = () => {
         try {
             await deleteFeedback(feedbackId);
             loadFeedbacks(feedbacks.page);
+
+            if (id && isAuthenticated) {
+                try {
+                    const response = await checkCanLeaveFeedbackApi(Number(id));
+                    setCanLeaveFeedback(response);
+                } catch (err) {
+                    console.error('Ошибка при проверке возможности оставить отзыв:', err);
+                }
+            }
         } catch (err) {
             setError('Не удалось удалить отзыв');
         }
     };
-
-    const resetForm = () => {
-        setFeedbackText('');
-        setRating(null);
-        setIsEditing(false);
-        setEditingFeedbackId(null);
-        setError('');
-    };
-
-    const canLeaveFeedback = true;
 
     useEffect(() => {
         const loadData = async () => {
@@ -671,7 +748,7 @@ const CoworkingDetailPage: React.FC = () => {
                         Отзывы ({feedbacks.total})
                     </Typography>
 
-                    {canLeaveFeedback && (
+                    {(canLeaveFeedback || isEditing) && isAuthenticated && (
                         <Fade in={true}>
                             <Paper sx={{ p: 3, mb: 4, borderRadius: 2, backgroundColor: 'grey.50' }}>
                                 <TextField
@@ -684,7 +761,18 @@ const CoworkingDetailPage: React.FC = () => {
                                     variant="outlined"
                                     sx={{ mb: 2 }}
                                 />
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+
+                                {/* Компонент загрузки медиа */}
+                                <FeedbackMediaUploader
+                                    existingMedia={isEditing && editingFeedbackId
+                                        ? feedbacks.data.find(f => f.id === editingFeedbackId)?.media || []
+                                        : []
+                                    }
+                                    onMediaChange={handleMediaChange}
+                                    maxPhotos={5}
+                                />
+
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', mt: 2 }}>
                                     <Rating
                                         value={rating}
                                         onChange={(_, newValue) => setRating(newValue)}
@@ -704,7 +792,7 @@ const CoworkingDetailPage: React.FC = () => {
                                     >
                                         {isEditing ? 'Сохранить изменения' : 'Оставить отзыв'}
                                     </Button>
-                                    {isEditing && (
+                                    {(isEditing || photos.length > 0 || video) && (
                                         <Button
                                             variant="outlined"
                                             onClick={resetForm}
@@ -718,6 +806,7 @@ const CoworkingDetailPage: React.FC = () => {
                             </Paper>
                         </Fade>
                     )}
+
 
                     {feedbacks.data.map((feedback, index) => (
                         <Zoom in={true} style={{ transitionDelay: `${index * 100}ms` }} key={feedback.id}>
@@ -734,6 +823,13 @@ const CoworkingDetailPage: React.FC = () => {
                                         <Typography variant="body1" sx={{ mt: 1, mb: 2, lineHeight: 1.6 }}>
                                             {feedback.feedbackText}
                                         </Typography>
+
+                                        {/* Медиа отзыва */}
+                                        {feedback.media && feedback.media.length > 0 && (
+                                            <Box sx={{ mt: 2, mb: 2 }}>
+                                                <FeedbackMediaViewer media={feedback.media} maxDisplay={3} />
+                                            </Box>
+                                        )}
 
                                         <FeedbackReactions
                                             feedbackId={feedback.id}
@@ -769,7 +865,17 @@ const CoworkingDetailPage: React.FC = () => {
                                             </Typography>
                                         </Box>
 
-                                        {/* Кнопки действий (только для владельца отзыва) */}
+                                        {/* Медиа статистика */}
+                                        {feedback.media && feedback.media.length > 0 && (
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 2 }}>
+                                                <Typography variant="caption" color="text.secondary">
+                                                    {feedback.media.filter(m => m.mediaType === 'PHOTO').length} фото
+                                                    {feedback.media.some(m => m.mediaType === 'VIDEO') && ', 1 видео'}
+                                                </Typography>
+                                            </Box>
+                                        )}
+
+                                        {/* Кнопки действий */}
                                         {roleId === feedback.userId && (
                                             <Box sx={{ display: 'flex', gap: 1 }}>
                                                 <IconButton

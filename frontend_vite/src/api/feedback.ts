@@ -18,26 +18,34 @@ export const fetchFeedbacks = async (
     return response.data;
 };
 
-export const createFeedback = async (
+export const createFeedbackWithMedia = async (
     coworkingId: number,
-    dto: FeedbackDto
+    formData: FormData
 ): Promise<Feedback> => {
-    const response = await api.post(`/feedback/coworking/${coworkingId}`, dto);
+    const response = await api.post(`/feedback/coworking/${coworkingId}/with-media`, formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
+    });
     return response.data;
 };
 
-export const updateFeedback = async (
+export const updateFeedbackWithMedia = async (
     feedbackId: number,
-    dto: FeedbackDto
+    formData: FormData
 ): Promise<Feedback> => {
-    const response = await api.patch(`/feedback/${feedbackId}`, dto);
+    const response = await api.patch(`/feedback/${feedbackId}/with-media`, formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
+    });
     return response.data;
 };
 
 export const deleteFeedback = async (
     feedbackId: number
 ): Promise<{ message: string }> => {
-    const response = await api.post(`/feedback/${feedbackId}`);
+    const response = await api.delete(`/feedback/${feedbackId}`);
     return response.data;
 };
 
@@ -65,4 +73,16 @@ export const toggleDislike = async (
 }> => {
     const response = await api.post(`/feedback/${feedbackId}/toggle-dislike`);
     return response.data;
+};
+
+export const canLeaveFeedback = async (
+    coworkingId: number
+): Promise<boolean> => {
+    try {
+        const response = await api.get<boolean>(`/feedback/canleave/${coworkingId}`);
+        return response.data;
+    } catch (error) {
+        console.error('Error checking if can leave feedback:', error);
+        return false;
+    }
 };

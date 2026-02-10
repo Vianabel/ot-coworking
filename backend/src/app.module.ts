@@ -138,10 +138,13 @@ export class AppModule implements NestModule {
       { path: 'profiles/me', method: RequestMethod.PATCH },
 
       { path: 'feedback/coworking/:id', method: RequestMethod.POST },
+      { path: 'feedback/coworking/:id/with-media', method: RequestMethod.POST },
       { path: 'feedback/:id/toggle-like', method: RequestMethod.POST },
       { path: 'feedback/:id/toggle-dislike', method: RequestMethod.POST },
       { path: 'feedback/:id', method: RequestMethod.PATCH },
+      { path: 'feedback/:id/with-media', method: RequestMethod.PATCH },
       { path: 'feedback/:id', method: RequestMethod.DELETE },
+      { path: 'feedback/canleave/:id', method: RequestMethod.GET },
 
       { path: 'payments', method: RequestMethod.GET },
       { path: 'payments/:id', method: RequestMethod.POST },

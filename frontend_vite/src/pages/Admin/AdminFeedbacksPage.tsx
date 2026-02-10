@@ -16,14 +16,19 @@ import {
     Zoom,
     Chip,
     CircularProgress,
-    Paper
+    Paper,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
 } from '@mui/material';
-import { Edit, Delete, ArrowBack, RateReview, Search, Person } from '@mui/icons-material';
-import { fetchFeedbacks, updateFeedback, deleteFeedback } from '../../api/feedback';
+import { Edit, Delete, ArrowBack, RateReview, Search, Person, Close } from '@mui/icons-material';
+import { fetchFeedbacks, updateFeedbackWithMedia, deleteFeedback } from '../../api/feedback';
 import { Feedback, FeedbackPagination } from '../../types/feedback';
 import { useAuth } from '../../auth/AuthContext';
 import ConfirmDeleteDialog from '../../components/ConfirmDeleteDialog';
-import FeedbackForm from './FeedbackForm';
+import { FeedbackMediaViewer } from '../../components/FeedbackMediaViewer';
+import { FeedbackMediaUploader } from '../../components/FeedbackMediaUploader';
 import { useNavigate, useParams } from "react-router-dom";
 
 const AdminFeedbacksPage: React.FC = () => {
@@ -153,15 +158,18 @@ const AdminFeedbacksPage: React.FC = () => {
         setEditDialog({ open: false, feedback: null });
     };
 
-    const handleUpdateFeedback = async (feedbackId: number, dto: { feedbackText: string; rating: number }) => {
+    const handleUpdateFeedback = async (
+        feedbackId: number,
+        formData: FormData
+    ) => {
         try {
-            await updateFeedback(feedbackId, dto);
+            await updateFeedbackWithMedia(feedbackId, formData);
             setSuccess('Отзыв успешно обновлен!');
             loadFeedbacks(feedbacks.page);
             handleCloseEditDialog();
             setTimeout(() => setSuccess(''), 3000);
-        } catch (err) {
-            setError('Не удалось обновить отзыв');
+        } catch (err: any) {
+            setError(err.response?.data?.message || 'Не удалось обновить отзыв');
         }
     };
 
@@ -401,6 +409,19 @@ const AdminFeedbacksPage: React.FC = () => {
                                                         >
                                                             {feedback.feedbackText}
                                                         </Typography>
+
+                                                        {/* Медиа отзыва */}
+                                                        {feedback.media && feedback.media.length > 0 && (
+                                                            <Box sx={{ mt: 2 }}>
+                                                                <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                                                                    Прикрепленные медиа:
+                                                                </Typography>
+                                                                <FeedbackMediaViewer
+                                                                    media={feedback.media}
+                                                                    maxDisplay={3}
+                                                                />
+                                                            </Box>
+                                                        )}
                                                     </Box>
                                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                                         <IconButton
@@ -472,16 +493,178 @@ const AdminFeedbacksPage: React.FC = () => {
                 onClose={handleCloseDeleteDialog}
             />
 
-            {/* Диалог редактирования */}
+            {/* Диалог редактирования с медиа */}
             {editDialog.feedback && (
-                <FeedbackForm
+                <EditFeedbackDialog
                     open={editDialog.open}
                     feedback={editDialog.feedback}
                     onClose={handleCloseEditDialog}
-                    onSubmit={handleUpdateFeedback}
+                    onSave={handleUpdateFeedback}
                 />
             )}
         </Container>
+    );
+};
+
+// Новый компонент диалога редактирования с поддержкой медиа
+interface EditFeedbackDialogProps {
+    open: boolean;
+    feedback: Feedback;
+    onClose: () => void;
+    onSave: (feedbackId: number, formData: FormData) => void;
+}
+
+const EditFeedbackDialog: React.FC<EditFeedbackDialogProps> = ({
+                                                                   open,
+                                                                   feedback,
+                                                                   onClose,
+                                                                   onSave
+                                                               }) => {
+    const [feedbackText, setFeedbackText] = useState(feedback.feedbackText);
+    const [rating, setRating] = useState(feedback.rating);
+    const [photos, setPhotos] = useState<File[]>([]);
+    const [video, setVideo] = useState<File | null>(null);
+    const [deletedMediaIds, setDeletedMediaIds] = useState<number[]>([]);
+    const [error, setError] = useState('');
+
+    const handleMediaChange = (
+        newPhotos: File[],
+        newVideo?: File,
+        newDeletedMediaIds?: number[]
+    ) => {
+        setPhotos(newPhotos);
+        setVideo(newVideo || null);
+        if (newDeletedMediaIds) {
+            setDeletedMediaIds(newDeletedMediaIds);
+        }
+    };
+
+    const handleSubmit = () => {
+        if (!feedbackText.trim() || !rating) {
+            setError('Заполните текст отзыва и оценку');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('feedbackText', feedbackText);
+        formData.append('rating', rating.toString());
+
+        // Добавляем новые фото
+        photos.forEach(photo => {
+            formData.append('photos', photo);
+        });
+
+        // Добавляем новое видео
+        if (video) {
+            formData.append('video', video);
+        }
+
+        // Добавляем удаленные медиа
+        if (deletedMediaIds.length > 0) {
+            formData.append('deletedMediaIds', JSON.stringify(deletedMediaIds));
+        }
+
+        onSave(feedback.id, formData);
+    };
+
+    const handleReset = () => {
+        setFeedbackText(feedback.feedbackText);
+        setRating(feedback.rating);
+        setPhotos([]);
+        setVideo(null);
+        setDeletedMediaIds([]);
+        setError('');
+    };
+
+    return (
+        <Dialog
+            open={open}
+            onClose={onClose}
+            maxWidth="md"
+            fullWidth
+            PaperProps={{
+                sx: { borderRadius: 3 }
+            }}
+        >
+            <DialogTitle sx={{
+                backgroundColor: 'primary.main',
+                color: 'white',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center'
+            }}>
+                <Typography variant="h6">Редактирование отзыва</Typography>
+                <IconButton onClick={onClose} sx={{ color: 'white' }}>
+                    <Close />
+                </IconButton>
+            </DialogTitle>
+
+            <DialogContent sx={{ mt: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 2 }}>
+                    <TextField
+                        label="Текст отзыва"
+                        multiline
+                        rows={4}
+                        value={feedbackText}
+                        onChange={(e) => setFeedbackText(e.target.value)}
+                        fullWidth
+                        variant="outlined"
+                        error={!!error && !feedbackText.trim()}
+                    />
+
+                    <Box>
+                        <Typography variant="subtitle1" gutterBottom>
+                            Оценка
+                        </Typography>
+                        <Rating
+                            value={rating}
+                            onChange={(_, newValue) => setRating(newValue || 0)}
+                            precision={0.5}
+                            size="large"
+                        />
+                    </Box>
+
+                    {/* Компонент для управления медиа */}
+                    <FeedbackMediaUploader
+                        existingMedia={feedback.media}
+                        onMediaChange={handleMediaChange}
+                        maxPhotos={5}
+                    />
+
+                    {error && (
+                        <Alert severity="error" sx={{ borderRadius: 2 }}>
+                            {error}
+                        </Alert>
+                    )}
+                </Box>
+            </DialogContent>
+
+            <DialogActions sx={{ p: 3, pt: 0 }}>
+                <Button
+                    onClick={handleReset}
+                    variant="outlined"
+                    sx={{ borderRadius: 2 }}
+                >
+                    Сбросить
+                </Button>
+                <Button
+                    onClick={onClose}
+                    variant="outlined"
+                    color="inherit"
+                    sx={{ borderRadius: 2 }}
+                >
+                    Отмена
+                </Button>
+                <Button
+                    onClick={handleSubmit}
+                    variant="contained"
+                    sx={{ borderRadius: 2 }}
+                    disabled={!feedbackText.trim() || !rating}
+                >
+                    Сохранить изменения
+                </Button>
+            </DialogActions>
+        </Dialog>
     );
 };
 

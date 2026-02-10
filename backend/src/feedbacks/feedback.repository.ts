@@ -1,8 +1,11 @@
+// feedback.repository.ts
+
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { MetricsService } from '../metrics/metrics.service';
 import { PinoLogger } from 'nestjs-pino';
 import { Prisma, ReactionType } from '@prisma/client';
+import { CreateFeedbackMediaDto } from '../dto/feedback-media.dto';
 
 @Injectable()
 export class FeedbackRepository {
@@ -14,7 +17,7 @@ export class FeedbackRepository {
     logger.setContext(FeedbackRepository.name);
   }
 
-  async getByUserAndCoworking(roleId: string, coworkingId: number) {
+  async getByUserAndCoworking(userId: string, coworkingId: number) {
     return this.metricsService.trackDatabaseQuery<any>(
       'feedback',
       'find_by_user_coworking',
@@ -23,7 +26,7 @@ export class FeedbackRepository {
         return this.prisma.feedback.findFirst({
           where: {
             coworkingId: coworkingId,
-            userId: roleId,
+            userId: userId,
           },
         });
       },
@@ -39,6 +42,49 @@ export class FeedbackRepository {
         return this.prisma.feedback.findUnique({
           where: { id: feedbackId },
         });
+      },
+    );
+  }
+
+  async getFeedbackWithMediaById(feedbackId: number, currentUserId?: string) {
+    return this.metricsService.trackDatabaseQuery<any>(
+      'feedback',
+      'find_by_id_with_media',
+      'feedback',
+      async () => {
+        const feedback = await this.prisma.feedback.findUnique({
+          where: { id: feedbackId },
+          include: {
+            User: {
+              select: { name: true },
+            },
+            feedbackMedias: true,
+            reactions: currentUserId
+              ? {
+                  where: {
+                    userId: currentUserId,
+                  },
+                  select: {
+                    type: true,
+                  },
+                }
+              : false,
+          },
+        });
+
+        if (!feedback) return null;
+
+        const formattedFeedback: any = {
+          ...feedback,
+          name: feedback.User?.name || 'Аноним',
+          userReaction: feedback.reactions?.[0]?.type || null,
+          media: feedback.feedbackMedias,
+        };
+
+        delete formattedFeedback.User;
+        delete formattedFeedback.reactions;
+
+        return formattedFeedback;
       },
     );
   }
@@ -161,10 +207,11 @@ export class FeedbackRepository {
         User: {
           select: { name: true },
         },
+        feedbackMedias: true,
       };
 
       if (currentUserId) {
-        include.FeedbackReactions = {
+        include.reactions = {
           where: {
             userId: currentUserId,
           },
@@ -177,7 +224,7 @@ export class FeedbackRepository {
       const [feedbacks, total] = await Promise.all([
         this.prisma.feedback.findMany({
           where,
-          orderBy: { dateOfFeedback: 'desc' },
+          orderBy: [{ likesCount: 'desc' }, { dateOfFeedback: 'desc' }],
           skip,
           take,
           include,
@@ -185,16 +232,11 @@ export class FeedbackRepository {
         this.prisma.feedback.count({ where }),
       ]);
 
-      const feedbacksWithReactions = feedbacks as any[];
-
-      const formattedFeedbacks = feedbacksWithReactions.map((feedback: any) => {
+      const formattedFeedbacks = feedbacks.map((feedback: any) => {
         let userReaction: 'LIKE' | 'DISLIKE' | null = null;
 
-        if (
-          feedback.FeedbackReactions &&
-          Array.isArray(feedback.FeedbackReactions)
-        ) {
-          const reaction = feedback.FeedbackReactions[0];
+        if (feedback.reactions && Array.isArray(feedback.reactions)) {
+          const reaction = feedback.reactions[0];
           if (reaction && typeof reaction === 'object' && 'type' in reaction) {
             const type = reaction.type as string;
             if (type === 'LIKE' || type === 'DISLIKE') {
@@ -203,11 +245,13 @@ export class FeedbackRepository {
           }
         }
 
-        const { FeedbackReactions, ...restFeedback } = feedback;
+        const { reactions, ...restFeedback } = feedback;
 
         return {
           ...restFeedback,
+          name: feedback.User?.name || 'Аноним',
           userReaction,
+          media: feedback.feedbackMedias || [],
         };
       });
 
@@ -237,6 +281,45 @@ export class FeedbackRepository {
 
         await this.updateCoworkingRating(coworkingId);
         return feedback;
+      },
+    );
+  }
+
+  async createFeedbackWithMedia(
+    userId: string,
+    coworkingId: number,
+    feedbackText: string,
+    rating: number,
+    media?: CreateFeedbackMediaDto[],
+  ) {
+    return this.metricsService.trackDatabaseQuery<any>(
+      'feedback',
+      'create_with_media',
+      'feedback',
+      async () => {
+        const feedback = await this.prisma.feedback.create({
+          data: {
+            userId: userId,
+            coworkingId: coworkingId,
+            feedbackText: feedbackText,
+            rating: rating,
+          },
+        });
+
+        if (media && media.length > 0) {
+          await this.prisma.feedbackMedia.createMany({
+            data: media.map((item) => ({
+              feedbackId: feedback.id,
+              mediaType: item.mediaType,
+              mediaUrl: item.mediaUrl,
+              thumbnailUrl: item.thumbnailUrl,
+            })),
+          });
+        }
+
+        await this.updateCoworkingRating(coworkingId);
+
+        return this.getFeedbackWithMediaById(feedback.id);
       },
     );
   }
@@ -273,6 +356,63 @@ export class FeedbackRepository {
     );
   }
 
+  async updateFeedbackWithMedia(
+    feedbackId: number,
+    feedbackText: string,
+    rating: number,
+    media?: CreateFeedbackMediaDto[],
+    deletedMediaIds: number[] = [],
+  ) {
+    return this.metricsService.trackDatabaseQuery<any>(
+      'feedback',
+      'update_with_media',
+      'feedback',
+      async () => {
+        // Удаляем медиа если есть
+        if (deletedMediaIds.length > 0) {
+          await this.prisma.feedbackMedia.deleteMany({
+            where: {
+              id: { in: deletedMediaIds },
+              feedbackId: feedbackId,
+            },
+          });
+        }
+
+        // Обновляем отзыв
+        const feedback = await this.prisma.feedback.update({
+          where: { id: feedbackId },
+          data: {
+            feedbackText: feedbackText,
+            rating: rating,
+          },
+        });
+
+        // Добавляем новые медиа
+        if (media && media.length > 0) {
+          await this.prisma.feedbackMedia.createMany({
+            data: media.map((item) => ({
+              feedbackId: feedback.id,
+              mediaType: item.mediaType,
+              mediaUrl: item.mediaUrl,
+              thumbnailUrl: item.thumbnailUrl,
+            })),
+          });
+        }
+
+        const coworkingIdFromFeedback = await this.prisma.feedback.findUnique({
+          where: { id: feedbackId },
+          select: { coworkingId: true },
+        });
+
+        if (coworkingIdFromFeedback?.coworkingId != null) {
+          await this.updateCoworkingRating(coworkingIdFromFeedback.coworkingId);
+        }
+
+        return this.getFeedbackWithMediaById(feedbackId);
+      },
+    );
+  }
+
   async deleteFeedback(feedbackId: number) {
     return this.metricsService.trackDatabaseQuery<any>(
       'feedback',
@@ -296,6 +436,25 @@ export class FeedbackRepository {
     );
   }
 
+  async deleteFeedbackMedia(id: number) {
+    return this.metricsService.trackDatabaseQuery<any>(
+      'feedback',
+      'delete_media',
+      'feedback',
+      async () => {
+        return this.prisma.feedbackMedia.delete({
+          where: { id },
+        });
+      },
+    );
+  }
+
+  async countFeedbackMediaByFeedbackId(feedbackId: number) {
+    return this.prisma.feedbackMedia.count({
+      where: { feedbackId },
+    });
+  }
+
   private async updateCoworkingRating(coworkingId: number) {
     return this.metricsService.trackDatabaseQuery<any>(
       'feedback',
@@ -317,5 +476,14 @@ export class FeedbackRepository {
         });
       },
     );
+  }
+
+  async findFeedbackByUserIdAndCoworkingId(
+    coworkingId: number,
+    userId: string,
+  ) {
+    return this.prisma.feedback.findFirst({
+      where: { coworkingId: coworkingId, userId: userId },
+    });
   }
 }

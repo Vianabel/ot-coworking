@@ -9,7 +9,6 @@ import {
     IconButton,
     Typography,
     Box,
-    CircularProgress,
     Tooltip,
     Button
 } from '@mui/material';
@@ -41,11 +40,12 @@ export const FeedbackReactions = ({
     const [likes, setLikes] = useState(initialLikes);
     const [dislikes, setDislikes] = useState(initialDislikes);
     const [userReaction, setUserReaction] = useState<'LIKE' | 'DISLIKE' | null>(initialUserReaction);
-    const [likeLoading, setLikeLoading] = useState(false);
-    const [dislikeLoading, setDislikeLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [showLoginPrompt, setShowLoginPrompt] = useState(false);
     const navigate = useNavigate();
+
+    // Флаг для предотвращения повторных кликов во время отправки запроса
+    const [isProcessing, setIsProcessing] = useState(false);
 
     useEffect(() => {
         setLikes(initialLikes);
@@ -58,51 +58,77 @@ export const FeedbackReactions = ({
         setTimeout(() => setShowLoginPrompt(false), 3000);
     };
 
-    const handleLike = async () => {
+    const handleReaction = async (reactionType: 'LIKE' | 'DISLIKE') => {
         if (!isAuthenticated) {
             handleUnauthenticatedClick();
             return;
         }
 
-        if (likeLoading || dislikeLoading) return;
+        if (isProcessing) return; // Предотвращаем повторные клики
 
         setError(null);
+        setIsProcessing(true);
 
+        // Сохраняем предыдущее состояние для возможного отката
         const prevUserReaction = userReaction;
         const prevLikes = likes;
         const prevDislikes = dislikes;
 
+        // Рассчитываем новое состояние
         let newUserReaction: 'LIKE' | 'DISLIKE' | null = null;
         let newLikes = likes;
         let newDislikes = dislikes;
 
-        if (userReaction === 'LIKE') {
-            newUserReaction = null;
-            newLikes = likes - 1;
-        } else if (userReaction === 'DISLIKE') {
-            newUserReaction = 'LIKE';
-            newLikes = likes + 1;
-            newDislikes = dislikes - 1;
+        if (reactionType === 'LIKE') {
+            if (userReaction === 'LIKE') {
+                // Убираем лайк
+                newUserReaction = null;
+                newLikes = likes - 1;
+            } else if (userReaction === 'DISLIKE') {
+                // Меняем дизлайк на лайк
+                newUserReaction = 'LIKE';
+                newLikes = likes + 1;
+                newDislikes = dislikes - 1;
+            } else {
+                // Ставим лайк
+                newUserReaction = 'LIKE';
+                newLikes = likes + 1;
+            }
         } else {
-            newUserReaction = 'LIKE';
-            newLikes = likes + 1;
+            if (userReaction === 'DISLIKE') {
+                // Убираем дизлайк
+                newUserReaction = null;
+                newDislikes = dislikes - 1;
+            } else if (userReaction === 'LIKE') {
+                // Меняем лайк на дизлайк
+                newUserReaction = 'DISLIKE';
+                newDislikes = dislikes + 1;
+                newLikes = likes - 1;
+            } else {
+                // Ставим дизлайк
+                newUserReaction = 'DISLIKE';
+                newDislikes = dislikes + 1;
+            }
         }
 
+        // Немедленно обновляем UI (оптимистичное обновление)
         setUserReaction(newUserReaction);
         setLikes(newLikes);
         setDislikes(newDislikes);
-        setLikeLoading(true);
 
         if (onReactionUpdate) {
             onReactionUpdate(feedbackId, newUserReaction, newLikes, newDislikes);
         }
 
         try {
-            const response = await toggleLike(feedbackId);
-
-            console.log('Server response for like:', response);
-
+            // Отправляем запрос на сервер
+            if (reactionType === 'LIKE') {
+                await toggleLike(feedbackId);
+            } else {
+                await toggleDislike(feedbackId);
+            }
         } catch (error: any) {
+            // Откатываем состояние при ошибке
             setUserReaction(prevUserReaction);
             setLikes(prevLikes);
             setDislikes(prevDislikes);
@@ -112,72 +138,14 @@ export const FeedbackReactions = ({
             }
 
             setError(error.response?.data?.message || 'Ошибка при обновлении реакции');
-            console.error('Ошибка при лайке:', error);
+            console.error('Ошибка при обновлении реакции:', error);
         } finally {
-            setLikeLoading(false);
+            setIsProcessing(false);
         }
     };
 
-    const handleDislike = async () => {
-        if (!isAuthenticated) {
-            handleUnauthenticatedClick();
-            return;
-        }
-
-        if (likeLoading || dislikeLoading) return;
-
-        setError(null);
-
-        const prevUserReaction = userReaction;
-        const prevLikes = likes;
-        const prevDislikes = dislikes;
-
-        let newUserReaction: 'LIKE' | 'DISLIKE' | null = null;
-        let newLikes = likes;
-        let newDislikes = dislikes;
-
-        if (userReaction === 'DISLIKE') {
-            newUserReaction = null;
-            newDislikes = dislikes - 1;
-        } else if (userReaction === 'LIKE') {
-            newUserReaction = 'DISLIKE';
-            newDislikes = dislikes + 1;
-            newLikes = likes - 1;
-        } else {
-            newUserReaction = 'DISLIKE';
-            newDislikes = dislikes + 1;
-        }
-
-        setUserReaction(newUserReaction);
-        setLikes(newLikes);
-        setDislikes(newDislikes);
-        setDislikeLoading(true);
-
-        if (onReactionUpdate) {
-            onReactionUpdate(feedbackId, newUserReaction, newLikes, newDislikes);
-        }
-
-        try {
-            const response = await toggleDislike(feedbackId);
-
-            console.log('Server response for dislike:', response);
-
-
-        } catch (error: any) {
-            setUserReaction(prevUserReaction);
-            setLikes(prevLikes);
-            setDislikes(prevDislikes);
-
-            if (onReactionUpdate) {
-                onReactionUpdate(feedbackId, prevUserReaction, prevLikes, prevDislikes);
-            }
-
-            setError(error.response?.data?.message || 'Ошибка при обновлении реакции');
-            console.error('Ошибка при дизлайке:', error);
-        } finally {
-            setDislikeLoading(false);
-        }
-    };
+    const handleLike = () => handleReaction('LIKE');
+    const handleDislike = () => handleReaction('DISLIKE');
 
     const handleLoginRedirect = () => {
         navigate('/login', {
@@ -201,13 +169,13 @@ export const FeedbackReactions = ({
             border: '1px solid',
             borderColor: 'primary.main',
             '&:hover': {
-                bgcolor: 'primary.100'
+                bgcolor: isProcessing ? 'primary.50' : 'primary.100'
             }
         } : {
-            bgcolor: 'action.hover',
+            bgcolor: 'transparent',
             border: 'none',
             '&:hover': {
-                bgcolor: 'action.selected'
+                bgcolor: isProcessing ? 'transparent' : 'action.hover'
             }
         };
     };
@@ -228,13 +196,13 @@ export const FeedbackReactions = ({
             border: '1px solid',
             borderColor: 'error.main',
             '&:hover': {
-                bgcolor: 'error.100'
+                bgcolor: isProcessing ? 'error.50' : 'error.100'
             }
         } : {
-            bgcolor: 'action.hover',
+            bgcolor: 'transparent',
             border: 'none',
             '&:hover': {
-                bgcolor: 'action.selected'
+                bgcolor: isProcessing ? 'transparent' : 'action.hover'
             }
         };
     };
@@ -243,12 +211,18 @@ export const FeedbackReactions = ({
         if (!isAuthenticated) {
             return "Войдите, чтобы поставить лайк";
         }
+        if (isProcessing) {
+            return "Обработка...";
+        }
         return userReaction === 'LIKE' ? "Убрать лайк" : "Поставить лайк";
     };
 
     const getDislikeTooltipTitle = () => {
         if (!isAuthenticated) {
             return "Войдите, чтобы поставить дизлайк";
+        }
+        if (isProcessing) {
+            return "Обработка...";
         }
         return userReaction === 'DISLIKE' ? "Убрать дизлайк" : "Поставить дизлайк";
     };
@@ -302,28 +276,32 @@ export const FeedbackReactions = ({
                         alignItems: 'center',
                         borderRadius: 20,
                         ...getLikeButtonStyle(),
-                        transition: 'all 0.2s ease'
+                        transition: 'all 0.2s ease',
+                        opacity: isProcessing ? 0.9 : 1
                     }}>
                         <IconButton
                             size="small"
                             onClick={isAuthenticated ? handleLike : handleUnauthenticatedClick}
-                            disabled={!isAuthenticated || likeLoading || dislikeLoading}
                             sx={{
                                 borderRadius: '20px 0 0 20px',
                                 pl: 1.5,
                                 pr: 1,
                                 color: userReaction === 'LIKE' ? 'primary.main' : 'inherit',
                                 '&:hover': {
-                                    backgroundColor: isAuthenticated
+                                    backgroundColor: isAuthenticated && !isProcessing
                                         ? (userReaction === 'LIKE' ? 'primary.100' : 'action.hover')
                                         : 'inherit'
                                 },
-                                opacity: isAuthenticated ? 1 : 0.7
+                                opacity: isAuthenticated ? 1 : 0.7,
+                                // Убираем стандартное поведение disabled
+                                '&.Mui-disabled': {
+                                    color: userReaction === 'LIKE' ? 'primary.main' : 'inherit',
+                                    opacity: 1
+                                }
                             }}
+                            disabled={!isAuthenticated} // Отключаем только для неавторизованных
                         >
-                            {likeLoading ? (
-                                <CircularProgress size={16} />
-                            ) : userReaction === 'LIKE' ? (
+                            {userReaction === 'LIKE' ? (
                                 <ThumbUp fontSize="small" />
                             ) : (
                                 <ThumbUpOffAlt fontSize="small" />
@@ -354,28 +332,32 @@ export const FeedbackReactions = ({
                         alignItems: 'center',
                         borderRadius: 20,
                         ...getDislikeButtonStyle(),
-                        transition: 'all 0.2s ease'
+                        transition: 'all 0.2s ease',
+                        opacity: isProcessing ? 0.9 : 1
                     }}>
                         <IconButton
                             size="small"
                             onClick={isAuthenticated ? handleDislike : handleUnauthenticatedClick}
-                            disabled={!isAuthenticated || likeLoading || dislikeLoading}
                             sx={{
                                 borderRadius: '20px 0 0 20px',
                                 pl: 1.5,
                                 pr: 1,
                                 color: userReaction === 'DISLIKE' ? 'error.main' : 'inherit',
                                 '&:hover': {
-                                    backgroundColor: isAuthenticated
+                                    backgroundColor: isAuthenticated && !isProcessing
                                         ? (userReaction === 'DISLIKE' ? 'error.100' : 'action.hover')
                                         : 'inherit'
                                 },
-                                opacity: isAuthenticated ? 1 : 0.7
+                                opacity: isAuthenticated ? 1 : 0.7,
+                                // Убираем стандартное поведение disabled
+                                '&.Mui-disabled': {
+                                    color: userReaction === 'DISLIKE' ? 'error.main' : 'inherit',
+                                    opacity: 1
+                                }
                             }}
+                            disabled={!isAuthenticated} // Отключаем только для неавторизованных
                         >
-                            {dislikeLoading ? (
-                                <CircularProgress size={16} />
-                            ) : userReaction === 'DISLIKE' ? (
+                            {userReaction === 'DISLIKE' ? (
                                 <ThumbDown fontSize="small" />
                             ) : (
                                 <ThumbDownOffAlt fontSize="small" />

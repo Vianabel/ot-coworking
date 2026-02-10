@@ -181,6 +181,7 @@ model Feedback {
   likesCount     Int                @default(0)
   dislikesCount  Int                @default(0)
   reactions      FeedbackReaction[]
+  feedbackMedias FeedbackMedia[]
 }
 
 model FeedbackReaction {
@@ -193,6 +194,24 @@ model FeedbackReaction {
   createdAt  DateTime     @default(now())
 
   @@unique([feedbackId, userId])
+}
+
+enum MediaType {
+  PHOTO
+  VIDEO
+}
+
+model FeedbackMedia {
+  id           Int       @id @default(autoincrement())
+  feedbackId   Int
+  feedback     Feedback  @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  mediaUrl     String
+  mediaType    MediaType
+  thumbnailUrl String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([feedbackId])
 }
 
 model Favorite {
