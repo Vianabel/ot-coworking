@@ -34,6 +34,7 @@ import { Category } from '../../types/category';
 import { Location as AppLocation } from '../../types/location';
 import { useNavigate } from "react-router-dom";
 import BookingForm from "../../components/BookingForm";
+import { ShareButtons } from '../../components/ShareButtons';
 
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -156,11 +157,9 @@ const CoworkingDetailPage: React.FC = () => {
             try {
                 setTimeout(async () => {
                     const response = await checkCanLeaveFeedbackApi(Number(id));
-                    console.log('canLeaveFeedback response:', response);
                     setCanLeaveFeedback(response);
                 }, 500);
             } catch (err) {
-                console.error('Ошибка при проверке возможности оставить отзыв:', err);
                 setCanLeaveFeedback(false);
             }
         };
@@ -605,18 +604,18 @@ const CoworkingDetailPage: React.FC = () => {
                             )}
 
                             {/* Форма бронирования под оборудованием */}
-                            {isAuthenticated ? (
-                                <Zoom in={true} timeout={1600}>
+                            <Zoom in={isAuthenticated} timeout={1600}>
                                 <Box sx={{ mt: 4 }}>
-                                    <BookingForm
-                                        coworkingId={coworking.id}
-                                        price={coworking.price || 0}
-                                        openingTime={new Date(coworking.openingTime)}
-                                        closingTime={new Date(coworking.closingTime)}
-                                    />
+                                    {isAuthenticated && (
+                                        <BookingForm
+                                            coworkingId={coworking.id}
+                                            price={coworking.price || 0}
+                                            openingTime={new Date(coworking.openingTime)}
+                                            closingTime={new Date(coworking.closingTime)}
+                                        />
+                                    )}
                                 </Box>
-                            </Zoom>):null}
-
+                            </Zoom>
                         </Paper>
                     </Zoom>
                 </Box>
@@ -679,7 +678,6 @@ const CoworkingDetailPage: React.FC = () => {
                                                     <Typography variant="subtitle1" sx={{ minWidth: 120, fontWeight: 500 }}>
                                                         {item.label}
                                                     </Typography>
-                                                    <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
                                                         {item.chip ? (
                                                             <Chip
                                                                 label={item.value}
@@ -688,12 +686,11 @@ const CoworkingDetailPage: React.FC = () => {
                                                                 sx={{ fontWeight: 600 }}
                                                             />
                                                         ) : (
-                                                            <Typography variant="body1">
-                                                                {item.value}
-                                                            </Typography>
+                                                            <Box component="span" sx={{ typography: 'body1' }}>
+                                                        {item.value}
+                                                    </Box>
                                                         )}
                                                     </Box>
-                                                </Box>
                                             </DetailItem>
                                         </Fade>
                                     ))}
@@ -737,6 +734,17 @@ const CoworkingDetailPage: React.FC = () => {
                                 <CompareToggleBtn />
                             </Box>
                         </Fade>
+
+                        {/* Кнопки поделиться */}
+                        <Fade in={true} timeout={2000}>
+                            <Box>
+                                <ShareButtons
+                                    title={coworking.name}
+                                    description={coworking.description}
+                                />
+                            </Box>
+                        </Fade>
+
                     </Stack>
                 </Box>
             </Box>
