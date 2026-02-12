@@ -37,78 +37,85 @@ import FeedbackStatisticsPage from "./pages/Admin/statistics/FeedbackStatisticsP
 import CoworkingsStatisticsPage from "./pages/Admin/statistics/CoworkingsStatisticsPage";
 import {GoogleCallbackPage} from "./pages/Auth/GoogleCallbackPage";
 import RawDataExportPage from "./pages/Admin/statistics/RawDataExportPage";
+import {usePushNotifications} from "./hooks/usePushNotifications";
+
+const AppRoutes = () => {
+    usePushNotifications();
+    return (
+        <BrowserRouter>
+            <Routes>
+                <Route path="/login" element={<LoginPage/>}/>
+                <Route path="/register" element={<RegisterPage/>}/>
+                <Route path="/coworkings" element={<CoworkingPage/>}/>
+                <Route path="/coworkings/:id" element={<CoworkingDetailPage/>}/>
+                <Route path="/profiles" element={<ProfilePage/>}/>
+                <Route path="/rentals" element={<ClientPaymentsPage/>}/>
+                <Route path="/favorites" element={<FavoritePage />} />
+                <Route path="/login/success" element={<GoogleCallbackPage />} />
+                <Route
+                    path=""
+                    element={
+                        <ProtectedRoute requiredRole="administrator">
+                            <Outlet/>
+                        </ProtectedRoute>
+                    }
+                >
+                    <Route index element={<AdminDashboard/>}/>
+                    <Route path="/admin/statistics" element={<StatisticsMainPage />} />
+                    <Route path="/admin/statistics/finance" element={<FinanceStatisticsPage />} />
+                    <Route path="/admin/statistics/bookings" element={<BookingsStatisticsPage />} />
+                    <Route path="/admin/statistics/users" element={<UsersStatisticsPage />} />
+                    <Route path="/admin/statistics/coworkings" element={<CoworkingsStatisticsPage />} />
+                    <Route path="/admin/statistics/feedback" element={<FeedbackStatisticsPage />} />
+                    <Route path="/admin/statistics/raw-data-export" element={<RawDataExportPage />} />
+                    <Route path="/admin/coworkings" element={<AdminCoworkingPage/>}/>
+                    <Route path="/admin/coworkings/add" element={<AdminCoworkingForm/>}/>
+                    <Route path="/admin/coworkings/edit/:id" element={<AdminCoworkingForm/>}/>
+                    <Route path="/admin/coworkings/feedback/:id" element={<AdminFeedbacksPage/>}/>
+                    <Route path="/admin/categories" element={<AdminCategoryPage/>}/>
+                    <Route path="/admin/categories/add" element={<AdminCategoryForm/>}/>
+                    <Route path="/admin/categories/edit/:id" element={<AdminCategoryForm/>}/>
+                    <Route path="/admin/facility-categories" element={<AdminFacilityCategoryPage/>}/>
+                    <Route path="/admin/facility-categories/add" element={<AdminFacilityCategoryForm/>}/>
+                    <Route path="/admin/facility-categories/edit/:id" element={<AdminFacilityCategoryForm/>}/>
+                    <Route path="/admin/facility-types" element={<AdminFacilityTypePage/>}/>
+                    <Route path="/admin/facility-types/add" element={<AdminFacilityTypeForm/>}/>
+                    <Route path="/admin/facility-types/edit/:id" element={<AdminFacilityTypeForm/>}/>
+                    <Route path="/admin/facility-types/:id" element={<AdminFacilityTypeDetailPage/>}/>
+                    <Route path="/admin/facility-properties/add/:facilityTypeId"
+                           element={<AdminFacilityPropertyForm/>}/>
+                    <Route path="/admin/facility-properties/edit/:facilityTypeId/:id"
+                           element={<AdminFacilityPropertyForm/>}/>
+                    <Route path="/admin/coworkings/:coworkingId/pictures/add"
+                           element={<AdminCoworkingPictureForm/>}/>
+                    <Route path="/admin/coworkings/:coworkingId/pictures/edit/:pictureId"
+                           element={<AdminCoworkingPictureForm/>}/>
+                    <Route path="/admin/locations" element={<AdminLocationPage/>}/>
+                    <Route path="/admin/locations/add" element={<AdminLocationForm/>}/>
+                    <Route path="/admin/locations/edit/:id" element={<AdminLocationForm/>}/>
+                    <Route path="/admin/dashboard" element={<AdminDashboard/>}/>
+                    <Route path="/admin/coworkings/:coworkingId/facilities"
+                           element={<AdminCoworkingFacilityPage/>}/>
+                </Route>
+
+                <Route path="/" element={
+                    <ProtectedRoute>
+                        <HomePage/>
+                    </ProtectedRoute>
+                }/>
+
+                <Route path="*" element={<Navigate to="/dashboard"/>}/>
+            </Routes>
+            <ComparePanel />
+        </BrowserRouter>
+    );
+};
 
 function App() {
     return (
         <CompareProvider>
             <AuthProvider>
-                <BrowserRouter>
-                    <Routes>
-                        <Route path="/login" element={<LoginPage/>}/>
-                        <Route path="/register" element={<RegisterPage/>}/>
-                        <Route path="/coworkings" element={<CoworkingPage/>}/>
-                        <Route path="/coworkings/:id" element={<CoworkingDetailPage/>}/>
-                        <Route path="/profiles" element={<ProfilePage/>}/>
-                        <Route path="/rentals" element={<ClientPaymentsPage/>}/>
-                        <Route path="/favorites" element={<FavoritePage />} />
-                        <Route path="/login/success" element={<GoogleCallbackPage />} />
-                        <Route
-                            path=""
-                            element={
-                                <ProtectedRoute requiredRole="administrator">
-                                    <Outlet/>
-                                </ProtectedRoute>
-                            }
-                        >
-                            <Route index element={<AdminDashboard/>}/>
-                            <Route path="/admin/statistics" element={<StatisticsMainPage />} />
-                            <Route path="/admin/statistics/finance" element={<FinanceStatisticsPage />} />
-                            <Route path="/admin/statistics/bookings" element={<BookingsStatisticsPage />} />
-                            <Route path="/admin/statistics/users" element={<UsersStatisticsPage />} />
-                            <Route path="/admin/statistics/coworkings" element={<CoworkingsStatisticsPage />} />
-                            <Route path="/admin/statistics/feedback" element={<FeedbackStatisticsPage />} />
-                            <Route path="/admin/statistics/raw-data-export" element={<RawDataExportPage />} />
-                            <Route path="/admin/coworkings" element={<AdminCoworkingPage/>}/>
-                            <Route path="/admin/coworkings/add" element={<AdminCoworkingForm/>}/>
-                            <Route path="/admin/coworkings/edit/:id" element={<AdminCoworkingForm/>}/>
-                            <Route path="/admin/coworkings/feedback/:id" element={<AdminFeedbacksPage/>}/>
-                            <Route path="/admin/categories" element={<AdminCategoryPage/>}/>
-                            <Route path="/admin/categories/add" element={<AdminCategoryForm/>}/>
-                            <Route path="/admin/categories/edit/:id" element={<AdminCategoryForm/>}/>
-                            <Route path="/admin/facility-categories" element={<AdminFacilityCategoryPage/>}/>
-                            <Route path="/admin/facility-categories/add" element={<AdminFacilityCategoryForm/>}/>
-                            <Route path="/admin/facility-categories/edit/:id" element={<AdminFacilityCategoryForm/>}/>
-                            <Route path="/admin/facility-types" element={<AdminFacilityTypePage/>}/>
-                            <Route path="/admin/facility-types/add" element={<AdminFacilityTypeForm/>}/>
-                            <Route path="/admin/facility-types/edit/:id" element={<AdminFacilityTypeForm/>}/>
-                            <Route path="/admin/facility-types/:id" element={<AdminFacilityTypeDetailPage/>}/>
-                            <Route path="/admin/facility-properties/add/:facilityTypeId"
-                                   element={<AdminFacilityPropertyForm/>}/>
-                            <Route path="/admin/facility-properties/edit/:facilityTypeId/:id"
-                                   element={<AdminFacilityPropertyForm/>}/>
-                            <Route path="/admin/coworkings/:coworkingId/pictures/add"
-                                   element={<AdminCoworkingPictureForm/>}/>
-                            <Route path="/admin/coworkings/:coworkingId/pictures/edit/:pictureId"
-                                   element={<AdminCoworkingPictureForm/>}/>
-                            <Route path="/admin/locations" element={<AdminLocationPage/>}/>
-                            <Route path="/admin/locations/add" element={<AdminLocationForm/>}/>
-                            <Route path="/admin/locations/edit/:id" element={<AdminLocationForm/>}/>
-                            <Route path="/admin/dashboard" element={<AdminDashboard/>}/>
-                            <Route path="/admin/coworkings/:coworkingId/facilities"
-                                   element={<AdminCoworkingFacilityPage/>}/>
-                        </Route>
-
-                        <Route path="/" element={
-                            <ProtectedRoute>
-                                <HomePage/>
-                            </ProtectedRoute>
-                        }/>
-
-                        <Route path="*" element={<Navigate to="/dashboard"/>}/>
-
-                    </Routes>
-                    <ComparePanel />
-                </BrowserRouter>
+                <AppRoutes />
             </AuthProvider>
         </CompareProvider>
     );

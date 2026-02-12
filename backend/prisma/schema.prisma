@@ -36,6 +36,7 @@ model User {
   feedbackReactions    FeedbackReaction[]
   googleCalendarToken  GoogleCalendarToken?
   googleCalendarEvents GoogleCalendarEvent[]
+  pushSubscriptions    PushSubscription[]
 }
 
 model AuthToken {
@@ -165,6 +166,11 @@ model RentalRecord {
   Coworking           Coworking            @relation(fields: [coworkingId], references: [id], onDelete: Cascade)
   Payment             Payment?
   googleCalendarEvent GoogleCalendarEvent?
+
+  push30minSent     Boolean @default(false)
+  push30minAttempts Int     @default(0)
+  push15minSent     Boolean @default(false)
+  push15minAttempts Int     @default(0)
 }
 
 enum ReactionType {
@@ -254,6 +260,20 @@ model GoogleCalendarEvent {
 
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   rentalRecord RentalRecord @relation(fields: [rentalRecordId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([userId])
 }
