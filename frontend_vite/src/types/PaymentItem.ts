@@ -1,8 +1,13 @@
 export interface PaymentItem {
-    paymentId: string;
+    rentalId: number;
+    coworkingId: number;
     coworkingName: string;
-    dateOfRent: string;
-    timeStart: string;
-    timeEnd: string;
+    pricePerHour: number;
+    dateOfRent: Date;
+    timeStart: Date;
+    timeEnd: Date;
     amount: number;
+    paymentId: string | null;
+    status: string;
+    isCurrent: boolean;
 }

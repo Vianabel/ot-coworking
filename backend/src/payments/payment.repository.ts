@@ -157,7 +157,16 @@ export class PaymentRepository {
         return this.prisma.payment.findFirst({
           where: { paymentId, RentalRecord: { userId } },
           include: {
-            RentalRecord: { include: { User: true, Coworking: true } },
+            RentalRecord: {
+              include: {
+                User: true,
+                Coworking: true,
+                Payment: {
+                  where: { paymentStatus: 'succeeded' },
+                  orderBy: { createdAt: 'asc' },
+                },
+              },
+            },
           },
         });
       },
@@ -397,6 +406,7 @@ export class PaymentRepository {
         ],
       },
       select: {
+        id: true,
         time_start: true,
         time_end: true,
       },
@@ -416,6 +426,205 @@ export class PaymentRepository {
             RentalRecord: { userId },
           },
         });
+      },
+    );
+  }
+
+  async findUserRentalsWithFilters(
+    userId: string,
+    page: number,
+    pageSize: number,
+    filters: {
+      isCurrent?: boolean;
+      search?: string;
+      dateFrom?: Date;
+      dateTo?: Date;
+    },
+  ) {
+    return this.metricsService.trackDatabaseQuery<any>(
+      'payments',
+      'find_user_rentals_with_filters',
+      'rental_record',
+      async () => {
+        this.logger.debug(`Поиск аренд пользователя с фильтрами`, {
+          userId,
+          page,
+          pageSize,
+          filters,
+        });
+
+        const where: any = {
+          userId,
+          Payment: { some: { paymentStatus: 'succeeded' } },
+        };
+
+        if (filters.isCurrent !== undefined) {
+          const now = new Date();
+          if (filters.isCurrent) {
+            where.time_end = { gte: now };
+            where.status = { notIn: ['canceled', 'refunded'] };
+          } else {
+            where.OR = [
+              { time_end: { lt: now } },
+              { status: { in: ['canceled', 'refunded'] } },
+            ];
+          }
+        } else {
+          where.status = {
+            in: ['succeeded', 'completed', 'refunded', 'canceled'],
+          };
+        }
+
+        if (filters.search) {
+          where.Coworking = {
+            name: { contains: filters.search, mode: 'insensitive' },
+          };
+        }
+
+        if (filters.dateFrom || filters.dateTo) {
+          where.time_start = {};
+          if (filters.dateFrom) where.time_start.gte = filters.dateFrom;
+          if (filters.dateTo) where.time_start.lte = filters.dateTo;
+        }
+
+        const [rentals, totalCount] = await Promise.all([
+          this.prisma.rentalRecord.findMany({
+            where,
+            include: {
+              Coworking: { select: { id: true, name: true, price: true } },
+              Payment: {
+                where: { paymentStatus: 'succeeded' },
+                orderBy: { createdAt: 'asc' },
+                select: {
+                  id: true,
+                  paymentId: true,
+                  amount: true,
+                  createdAt: true,
+                  receiptId: true,
+                },
+              },
+            },
+            skip: (page - 1) * pageSize,
+            take: pageSize,
+            orderBy: { time_start: 'desc' },
+          }),
+          this.prisma.rentalRecord.count({ where }),
+        ]);
+
+        return { rentals, totalCount };
+      },
+    );
+  }
+
+  async findRentalByPaymentId(paymentId: string, userId: string) {
+    return this.metricsService.trackDatabaseQuery<any>(
+      'payments',
+      'find_rental_by_payment_id',
+      'rental_record',
+      async () => {
+        this.logger.debug(
+          `Поиск аренды по paymentId: ${paymentId}, userId: ${userId}`,
+        );
+        const payment = await this.prisma.payment.findFirst({
+          where: { paymentId, RentalRecord: { userId } },
+          include: {
+            RentalRecord: {
+              include: {
+                Coworking: true,
+                User: true,
+                Payment: { orderBy: { createdAt: 'asc' } },
+              },
+            },
+          },
+        });
+        return payment?.RentalRecord ?? null;
+      },
+    );
+  }
+
+  async updateRentalEndTime(rentalId: number, newEndTime: Date) {
+    return this.metricsService.trackDatabaseQuery<any>(
+      'payments',
+      'update_rental_end_time',
+      'rental_record',
+      async () => {
+        this.logger.debug(
+          `Обновление времени окончания аренды: ${rentalId} -> ${newEndTime.toISOString()}`,
+        );
+        await this.prisma.rentalRecord.update({
+          where: { id: rentalId },
+          data: { time_end: newEndTime },
+        });
+      },
+    );
+  }
+
+  async deleteRental(rentalId: number) {
+    return this.metricsService.trackDatabaseQuery<any>(
+      'payments',
+      'delete_rental',
+      'rental_record',
+      async () => {
+        this.logger.debug(`Удаление аренды: rentalId=${rentalId}`);
+        await this.prisma.rentalRecord.delete({ where: { id: rentalId } });
+      },
+    );
+  }
+
+  async countUserRentals(
+    userId: string,
+    filters: {
+      isCurrent?: boolean;
+      search?: string;
+      dateFrom?: Date;
+      dateTo?: Date;
+    },
+  ): Promise<number> {
+    return this.metricsService.trackDatabaseQuery<number>(
+      'payments',
+      'count_user_rentals',
+      'rental_record',
+      async () => {
+        this.logger.debug(`Подсчёт аренд пользователя с фильтрами`, {
+          userId,
+          filters,
+        });
+
+        const where: any = {
+          userId,
+          Payment: { some: { paymentStatus: 'succeeded' } },
+        };
+
+        if (filters.isCurrent !== undefined) {
+          const now = new Date();
+          if (filters.isCurrent) {
+            where.time_end = { gte: now };
+            where.status = { notIn: ['canceled', 'refunded'] };
+          } else {
+            where.OR = [
+              { time_end: { lt: now } },
+              { status: { in: ['canceled', 'refunded'] } },
+            ];
+          }
+        } else {
+          where.status = {
+            in: ['succeeded', 'completed', 'refunded', 'canceled'],
+          };
+        }
+
+        if (filters.search) {
+          where.Coworking = {
+            name: { contains: filters.search, mode: 'insensitive' },
+          };
+        }
+
+        if (filters.dateFrom || filters.dateTo) {
+          where.time_start = {};
+          if (filters.dateFrom) where.time_start.gte = filters.dateFrom;
+          if (filters.dateTo) where.time_start.lte = filters.dateTo;
+        }
+
+        return this.prisma.rentalRecord.count({ where });
       },
     );
   }

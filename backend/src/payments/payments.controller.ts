@@ -12,7 +12,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
-import { CreatePaymentDto } from '../dto/payments.dto';
+import { CreatePaymentDto, ExtendRentalDto } from '../dto/payments.dto';
 import { ApiOperation } from '@nestjs/swagger';
 import { PinoLogger } from 'nestjs-pino';
 import { SimpleLog } from '../decorators/log.decorator';
@@ -29,26 +29,29 @@ export class PaymentsController {
 
   @Get('')
   @SimpleLog()
-  @ApiOperation({ summary: 'Получить платежи пользователя' })
+  @ApiOperation({ summary: 'Получить аренды пользователя' })
   async getUserPayments(
     @Req() req: any,
     @UserRole() userRole: string,
     @Query('page') page: number = 1,
     @Query('pageSize') pageSize: number = 12,
+    @Query('isCurrent') isCurrent?: string,
+    @Query('search') search?: string,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
   ) {
-    this.logger.info('Получение платежей пользователя', {
-      method: 'GET',
-      endpoint: '/payments',
-      userId: req.user?.id,
-      userRole,
-      page,
-      pageSize,
-    });
+    const filters: any = {};
+    if (isCurrent !== undefined) filters.isCurrent = isCurrent === 'true';
+    if (search) filters.search = search;
+    if (dateFrom) filters.dateFrom = new Date(dateFrom);
+    if (dateTo) filters.dateTo = new Date(dateTo);
+
     return this.paymentsService.getUserPayments(
       req.user.id,
       userRole,
       page,
       pageSize,
+      filters,
     );
   }
 
@@ -197,6 +200,32 @@ export class PaymentsController {
       coworkingId,
       new Date(start),
       new Date(end),
+      userRole,
+    );
+  }
+
+  @Post('/:id/extend')
+  @UsePipes(new ValidationPipe())
+  @SimpleLog()
+  @ApiOperation({ summary: 'Продлить аренду' })
+  async extendRental(
+    @Param('id') paymentId: string,
+    @Body() dto: ExtendRentalDto,
+    @Req() req: any,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('Продление аренды', {
+      method: 'POST',
+      endpoint: `/payments/${paymentId}/extend`,
+      paymentId,
+      userId: req.user?.id,
+      userRole,
+      newEndTime: dto.newEndTime,
+    });
+    return this.paymentsService.extendRental(
+      req.user.id,
+      paymentId,
+      dto,
       userRole,
     );
   }

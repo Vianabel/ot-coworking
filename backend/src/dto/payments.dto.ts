@@ -18,3 +18,10 @@ export class CreatePaymentDto {
   @ApiProperty({ example: '2025-03-25T10:00:00.000Z' })
   timeEnd: Date;
 }
+
+export class ExtendRentalDto {
+  @IsDate({ message: 'Новое время окончания должно быть корректной датой' })
+  @Type(() => Date)
+  @ApiProperty({ example: '2025-03-25T12:00:00.000Z' })
+  newEndTime: Date;
+}

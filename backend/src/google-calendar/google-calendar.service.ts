@@ -1,6 +1,7 @@
 import {
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { google } from 'googleapis';
@@ -151,6 +152,40 @@ export class GoogleCalendarService {
       console.error('Ошибка создания события в Google Calendar:', error);
       return null;
     }
+  }
+
+  async updateEvent(
+    userId: string,
+    eventId: string,
+    startTime: Date,
+    endTime: Date,
+  ): Promise<void> {
+    const token = await this.googleCalendarRepository.findByUserId(userId);
+    if (!token) {
+      throw new NotFoundException('Google Calendar token not found');
+    }
+
+    const auth = new google.auth.OAuth2(
+      process.env.GOOGLE_CLIENT_ID,
+      process.env.GOOGLE_CLIENT_SECRET,
+      process.env.GOOGLE_REDIRECT_URI,
+    );
+    auth.setCredentials({
+      access_token: token.accessToken,
+      refresh_token: token.refreshToken,
+      expiry_date: token.expiryDate.getTime(),
+    });
+
+    const calendar = google.calendar({ version: 'v3', auth });
+
+    await calendar.events.update({
+      calendarId: token.calendarId || 'primary',
+      eventId,
+      requestBody: {
+        start: { dateTime: startTime.toISOString() },
+        end: { dateTime: endTime.toISOString() },
+      },
+    });
   }
 
   async deleteEvent(userId: string, eventId: string): Promise<boolean> {

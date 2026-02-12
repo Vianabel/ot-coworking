@@ -1,4 +1,5 @@
 import api from './api';
+import { PaymentItem } from '../types/PaymentItem';
 
 export const createRental = async (coworkingId: number, data: {
     dateOfRent: Date;
@@ -44,12 +45,43 @@ export const cancelPayment = async (paymentId: string) => {
     return response.data;
 };
 
-export const getClientPayments = async (
-    page: number = 1,
-    pageSize: number = 6
-): Promise<{ items: PaymentItem[]; totalCount: number }> => {
-    const response = await api.get('/payments', {
-        params: { page, pageSize },
-    });
+export const extendRental = async (paymentId: string, newEndTime: Date) => {
+    const response = await api.post(`/payments/${paymentId}/extend`, { newEndTime });
     return response.data;
+};
+
+export const getUserRentals = async (
+    page: number = 1,
+    pageSize: number = 6,
+    filters?: {
+        isCurrent?: boolean;
+        search?: string;
+        dateFrom?: Date;
+        dateTo?: Date;
+    }
+): Promise<{ items: PaymentItem[]; totalCount: number }> => {
+    const params: any = { page, pageSize };
+    if (filters?.isCurrent !== undefined) params.isCurrent = filters.isCurrent;
+    if (filters?.search) params.search = filters.search;
+    if (filters?.dateFrom) params.dateFrom = filters.dateFrom.toISOString();
+    if (filters?.dateTo) params.dateTo = filters.dateTo.toISOString();
+
+    const response = await api.get('/payments', { params });
+    const { items, totalCount } = response.data;
+
+    const parsedItems: PaymentItem[] = items.map((item: any) => ({
+        rentalId: item.rentalId,
+        coworkingId: item.coworkingId,
+        coworkingName: item.coworkingName,
+        pricePerHour: item.pricePerHour,
+        dateOfRent: item.dateOfRent ? new Date(item.dateOfRent) : new Date(0), // fallback
+        timeStart: item.timeStart ? new Date(item.timeStart) : new Date(0),
+        timeEnd: item.timeEnd ? new Date(item.timeEnd) : new Date(0),
+        amount: item.amount ?? 0,
+        paymentId: item.paymentId ?? null,
+        status: item.status ?? 'unknown',
+        isCurrent: item.isCurrent ?? false,
+    }));
+
+    return { items: parsedItems, totalCount };
 };

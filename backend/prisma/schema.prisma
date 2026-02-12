@@ -136,7 +136,7 @@ model Property {
 
 model Payment {
   id             Int          @id @default(autoincrement())
-  rentalRecordId Int          @unique
+  rentalRecordId Int
   paymentId      String       @unique // ID платежа в ЮКасса
   paymentStatus  String
   amount         Float
@@ -145,6 +145,8 @@ model Payment {
   accessCode     String?
   createdAt      DateTime     @default(now())
   RentalRecord   RentalRecord @relation(fields: [rentalRecordId], references: [id], onDelete: Cascade)
+
+  @@index([rentalRecordId])
 }
 
 model RentalRecord {
@@ -164,7 +166,7 @@ model RentalRecord {
 
   User                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   Coworking           Coworking            @relation(fields: [coworkingId], references: [id], onDelete: Cascade)
-  Payment             Payment?
+  Payment             Payment[]
   googleCalendarEvent GoogleCalendarEvent?
 
   push30minSent     Boolean @default(false)

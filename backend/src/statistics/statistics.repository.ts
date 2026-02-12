@@ -101,8 +101,10 @@ export class StatisticsRepository {
         RentalRecords: {
           where: {
             Payment: {
-              ...whereCondition,
-              paymentStatus: 'succeeded',
+              some: {
+                paymentStatus: 'succeeded',
+                ...whereCondition,
+              },
             },
           },
           select: {
@@ -656,15 +658,11 @@ export class StatisticsRepository {
     const coworkingsWithRevenue = coworkings.map((cw: any) => {
       const totalRevenue = (cw.RentalRecords ?? []).reduce(
         (sum: number, record: any) => {
-          const payment = record.Payment;
-          if (
-            payment &&
-            payment.paymentStatus === 'succeeded' &&
-            typeof payment.amount === 'number'
-          ) {
-            return sum + payment.amount;
-          }
-          return sum;
+          const payments = record.Payment ?? [];
+          const recordRevenue = payments
+            .filter((p: any) => p.paymentStatus === 'succeeded')
+            .reduce((s: number, p: any) => s + (p.amount ?? 0), 0);
+          return sum + recordRevenue;
         },
         0,
       );
@@ -1827,9 +1825,35 @@ export class StatisticsRepository {
     const rentalsData = await this.getRawRentalsData(dto);
     const paymentsData = await this.getRawPaymentsData(dto);
 
-    const combinedData = rentalsData.map((rental) => {
-      const payment = paymentsData.find((p) => p.rentalRecordId === rental.id);
-      return {
+    const paymentsByRental = paymentsData.reduce(
+      (acc, p) => {
+        const key = p.rentalRecordId;
+        if (!acc[key]) acc[key] = [];
+        acc[key].push(p);
+        return acc;
+      },
+      {} as Record<number, any[]>,
+    );
+
+    const combinedData = rentalsData.flatMap((rental) => {
+      const rentalPayments = paymentsByRental[rental.id] || [];
+      if (rentalPayments.length === 0) {
+        return [
+          {
+            rentalId: rental.id,
+            userId: rental.userId,
+            userEmail: rental.User?.email || '',
+            coworkingId: rental.coworkingId,
+            coworkingName: rental.Coworking?.name || '',
+            dateOfRent: rental.date_of_rent,
+            timeStart: rental.time_start,
+            timeEnd: rental.time_end,
+            rentalCreatedAt: rental.createdAt,
+            rentalStatus: rental.status,
+          },
+        ];
+      }
+      return rentalPayments.map((payment) => ({
         rentalId: rental.id,
         userId: rental.userId,
         userEmail: rental.User?.email || '',
@@ -1841,13 +1865,13 @@ export class StatisticsRepository {
         rentalCreatedAt: rental.createdAt,
         rentalStatus: rental.status,
 
-        paymentId: payment?.id || '',
-        paymentExternalId: payment?.paymentId || '',
-        paymentStatus: payment?.paymentStatus || '',
-        paymentAmount: payment?.amount || 0,
-        paymentReceiptId: payment?.receiptId || '',
-        paymentCreatedAt: payment?.createdAt || '',
-      };
+        paymentId: payment.id,
+        paymentExternalId: payment.paymentId,
+        paymentStatus: payment.paymentStatus,
+        paymentAmount: payment.amount,
+        paymentReceiptId: payment.receiptId || '',
+        paymentCreatedAt: payment.createdAt,
+      }));
     });
 
     return this.convertToCSV(combinedData);
