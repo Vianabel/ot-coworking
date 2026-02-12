@@ -21,6 +21,10 @@ import { Profile } from '../../types/profile';
 import { useNavigate } from 'react-router-dom';
 import { ArrowBack, Person, Save, Security } from '@mui/icons-material';
 
+import { Google, CheckCircle, Cancel } from '@mui/icons-material';
+import { Divider, Chip, FormControlLabel, Checkbox, Link } from '@mui/material';
+import { getGoogleCalendarStatus, setGoogleCalendarAutoAdd, disconnectGoogleCalendar } from '../../api/google-calendar';
+
 const ProfilePage: React.FC = () => {
     const [profile, setProfile] = useState<Profile | null>(null);
     const [originalProfile, setOriginalProfile] = useState<Profile | null>(null);
@@ -33,6 +37,10 @@ const ProfilePage: React.FC = () => {
     const [passwordError, setPasswordError] = useState<string>('');
     const [checkingPassword, setCheckingPassword] = useState<boolean>(false);
     const navigate = useNavigate();
+
+    const [calendarConnected, setCalendarConnected] = useState(false);
+    const [calendarAutoAdd, setCalendarAutoAdd] = useState(false);
+    const [loadingCalendar, setLoadingCalendar] = useState(false);
 
     const loadProfile = async () => {
         setLoading(true);
@@ -52,6 +60,21 @@ const ProfilePage: React.FC = () => {
     useEffect(() => {
         loadProfile();
     }, []);
+
+    useEffect(() => {
+        const fetchCalendarStatus = async () => {
+            try {
+                const { data } = await getGoogleCalendarStatus();
+                setCalendarConnected(data.connected);
+                setCalendarAutoAdd(data.autoAdd);
+            } catch (error) {
+                console.error('Ошибка загрузки статуса Google Календаря', error);
+            }
+        };
+        if (profile) {
+            fetchCalendarStatus();
+        }
+    }, [profile]);
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
@@ -132,6 +155,53 @@ const ProfilePage: React.FC = () => {
 
     const handleBack = () => {
         navigate('/coworkings');
+    };
+
+    const handleConnectCalendar = () => {
+        const width = 600;
+        const height = 700;
+        const left = window.screenX + (window.innerWidth - width) / 2;
+        const top = window.screenY + (window.innerHeight - height) / 2;
+        const popup = window.open(
+            `${import.meta.env.VITE_API_URL}/google-calendar/auth`,
+            'googleCalendarAuth',
+            `width=${width},height=${height},left=${left},top=${top}`
+        );
+
+        const messageHandler = (event: MessageEvent) => {
+            if (event.data === 'google-calendar-connected') {
+                window.removeEventListener('message', messageHandler);
+                getGoogleCalendarStatus().then(({ data }) => {
+                    setCalendarConnected(data.connected);
+                    setCalendarAutoAdd(data.autoAdd);
+                    setSuccess('Google Календарь успешно подключён!');
+                });
+            }
+        };
+        window.addEventListener('message', messageHandler);
+    };
+
+    const handleDisconnectCalendar = async () => {
+        try {
+            await disconnectGoogleCalendar();
+            setCalendarConnected(false);
+            setCalendarAutoAdd(false);
+            setSuccess('Интеграция отключена');
+        } catch {
+            setError('Ошибка при отключении');
+        }
+    };
+
+    const handleAutoAddChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const checked = e.target.checked;
+        setCalendarAutoAdd(checked);
+        try {
+            await setGoogleCalendarAutoAdd(checked);
+            setSuccess('Настройки синхронизации обновлены');
+        } catch {
+            setError('Не удалось изменить настройки');
+            setCalendarAutoAdd(!checked); // откат
+        }
     };
 
     if (loading) {
@@ -296,6 +366,92 @@ const ProfilePage: React.FC = () => {
                     </Box>
                 </Paper>
             </Zoom>
+
+            <Divider sx={{ my: 4 }} />
+            <Fade in={true} timeout={1000}>
+                <Paper
+                    sx={{
+                        p: 4,
+                        borderRadius: 3,
+                        boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+                        background: 'linear-gradient(135deg, #f5f7fa 0%, #ffffff 100%)'
+                    }}
+                >
+                    <Typography variant="h5" fontWeight={600} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
+                        <Google sx={{ color: '#4285F4' }} />
+                        Google Календарь
+                    </Typography>
+
+                    {!calendarConnected ? (
+                        <Box>
+                            <Typography variant="body1" sx={{ mb: 2 }}>
+                                Добавляйте бронирования автоматически в ваш Google Календарь.
+                                Нажмите кнопку ниже, чтобы подключить аккаунт Google.
+                            </Typography>
+                            <Button
+                                variant="contained"
+                                startIcon={<Google />}
+                                onClick={handleConnectCalendar}
+                                sx={{
+                                    borderRadius: 2,
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    backgroundColor: '#4285F4',
+                                    '&:hover': { backgroundColor: '#3367D6' }
+                                }}
+                            >
+                                Подключить Google Календарь
+                            </Button>
+                        </Box>
+                    ) : (
+                        <Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, flexWrap: 'wrap' }}>
+                                <Chip
+                                    icon={<CheckCircle />}
+                                    label="Подключено"
+                                    color="success"
+                                    size="small"
+                                    sx={{ borderRadius: 2 }}
+                                />
+                                <Button
+                                    variant="outlined"
+                                    color="inherit"
+                                    size="small"
+                                    startIcon={<Cancel />}
+                                    onClick={handleDisconnectCalendar}
+                                    sx={{
+                                        borderRadius: 2,
+                                        textTransform: 'none',
+                                        borderColor: 'rgba(0,0,0,0.23)',
+                                        color: 'text.secondary',
+                                        '&:hover': {
+                                            borderColor: 'error.main',
+                                            color: 'error.main',
+                                            backgroundColor: 'rgba(211,47,47,0.04)',
+                                        },
+                                    }}
+                                >
+                                    Отключить
+                                </Button>
+                            </Box>
+
+                            <FormControlLabel
+                                control={
+                                    <Checkbox
+                                        checked={calendarAutoAdd}
+                                        onChange={handleAutoAddChange}
+                                        color="primary"
+                                    />
+                                }
+                                label="Автоматически добавлять события аренды в календарь"
+                            />
+                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                                При подтверждении аренды событие будет создано в вашем основном календаре Google.
+                            </Typography>
+                        </Box>
+                    )}
+                </Paper>
+            </Fade>
 
             {/* Диалог ввода пароля */}
             <Dialog

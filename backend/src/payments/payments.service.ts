@@ -18,6 +18,8 @@ import { UserRepository } from '../repositories/user.repository';
 import { QrCodeService } from '../qr-codes/qr-code.service';
 import { PinoLogger } from 'nestjs-pino';
 import { MetricsService } from '../metrics/metrics.service';
+import { GoogleCalendarService } from '../google-calendar/google-calendar.service';
+import { GoogleCalendarEventRepository } from '../google-calendar/google-calendar-event.repository';
 
 @Injectable()
 export class PaymentsService {
@@ -33,6 +35,8 @@ export class PaymentsService {
     private readonly logger: PinoLogger,
     private readonly metricsService: MetricsService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly googleCalendarService: GoogleCalendarService,
+    private readonly googleCalendarEventRepo: GoogleCalendarEventRepository,
   ) {
     this.logger.setContext(PaymentsService.name);
     this.authString = Buffer.from(
@@ -328,6 +332,30 @@ export class PaymentsService {
       this.logger.debug('Статус аренды обновлен на completed', {
         rentalId: payment.RentalRecord.id,
       });
+
+      try {
+        const rental = payment.RentalRecord;
+        const eventId = await this.googleCalendarService.createEvent(
+          rental.userId,
+          rental,
+        );
+        if (eventId) {
+          await this.googleCalendarEventRepo.create({
+            userId: rental.userId,
+            rentalRecordId: rental.id,
+            googleEventId: eventId,
+          });
+          this.logger.info('Событие Google Calendar создано', {
+            rentalId: rental.id,
+            eventId,
+          });
+        }
+      } catch (error) {
+        this.logger.error('Ошибка при создании события в Google Calendar', {
+          rentalId: payment.RentalRecord.id,
+          error: error.message,
+        });
+      }
     }
 
     await this.sendImmediateNotificationIfNeeded(payment.RentalRecord);
@@ -421,6 +449,34 @@ export class PaymentsService {
             payment.rentalRecordId,
             'canceled',
           );
+
+          try {
+            const calendarEvent =
+              await this.googleCalendarEventRepo.findByRentalRecordId(
+                payment.rentalRecordId,
+              );
+            if (calendarEvent) {
+              await this.googleCalendarService.deleteEvent(
+                payment.RentalRecord.userId,
+                calendarEvent.googleEventId,
+              );
+              await this.googleCalendarEventRepo.deleteByRentalRecordId(
+                payment.rentalRecordId,
+              );
+              this.logger.info('Событие Google Calendar удалено', {
+                rentalId: payment.rentalRecordId,
+                eventId: calendarEvent.googleEventId,
+              });
+            }
+          } catch (error) {
+            this.logger.error(
+              'Ошибка при удалении события из Google Calendar',
+              {
+                rentalId: payment.rentalRecordId,
+                error: error.message,
+              },
+            );
+          }
 
           this.logger.info('Платёж отменен в системе', {
             paymentId: payment.id,

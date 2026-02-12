@@ -35,6 +35,7 @@ import { MetricsController } from './metrics/metrics.controller';
 import { MetricsMiddleware } from './middlewares/metrics.middleware';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { MetricsInterceptor } from './interceptors/metrics.interceptor';
+import { GoogleCalendarModule } from './google-calendar/google-calendar.module';
 
 @Module({
   imports: [
@@ -76,6 +77,7 @@ import { MetricsInterceptor } from './interceptors/metrics.interceptor';
     FavoriteModule,
     NotificationModule,
     StatisticsModule,
+    GoogleCalendarModule,
   ],
   controllers: [AuthController, HealthController, MetricsController],
   providers: [
@@ -161,6 +163,11 @@ export class AppModule implements NestModule {
 
       { path: 'auth/logout', method: RequestMethod.POST },
       { path: 'auth/submit-password', method: RequestMethod.POST },
+
+      { path: 'google-calendar/auth', method: RequestMethod.GET },
+      { path: 'google-calendar/status', method: RequestMethod.GET },
+      { path: 'google-calendar/auto-add', method: RequestMethod.POST },
+      { path: 'google-calendar/disconnect', method: RequestMethod.DELETE },
     ];
 
     consumer.apply(MetricsMiddleware).forRoutes('*');

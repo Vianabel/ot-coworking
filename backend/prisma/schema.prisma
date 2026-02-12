@@ -31,9 +31,11 @@ model User {
 
   RentalRecord RentalRecord[]
 
-  Feedback          Feedback[]
-  Favorite          Favorite[]
-  feedbackReactions FeedbackReaction[]
+  Feedback             Feedback[]
+  Favorite             Favorite[]
+  feedbackReactions    FeedbackReaction[]
+  googleCalendarToken  GoogleCalendarToken?
+  googleCalendarEvents GoogleCalendarEvent[]
 }
 
 model AuthToken {
@@ -159,9 +161,10 @@ model RentalRecord {
   endNotificationSent   Boolean @default(false)
   notificationAttempts  Int     @default(0)
 
-  User      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  Coworking Coworking @relation(fields: [coworkingId], references: [id], onDelete: Cascade)
-  Payment   Payment?
+  User                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Coworking           Coworking            @relation(fields: [coworkingId], references: [id], onDelete: Cascade)
+  Payment             Payment?
+  googleCalendarEvent GoogleCalendarEvent?
 }
 
 enum ReactionType {
@@ -225,4 +228,32 @@ model Favorite {
 
   @@unique([userId, coworkingId])
   @@map("favorites")
+}
+
+model GoogleCalendarToken {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken  String
+  refreshToken String?
+  expiryDate   DateTime
+  calendarId   String?
+  autoAdd      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model GoogleCalendarEvent {
+  id             String   @id @default(cuid())
+  userId         String
+  rentalRecordId Int      @unique
+  googleEventId  String
+  status         String   @default("active")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rentalRecord RentalRecord @relation(fields: [rentalRecordId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

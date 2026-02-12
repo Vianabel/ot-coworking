@@ -23,6 +23,10 @@ export function authMiddleware(requiredRoles: Role[]) {
         return next();
       }
 
+      if (req.path.startsWith('/google-calendar/auth')) {
+        return next();
+      }
+
       const feedbackCoworkingPattern = /^\/feedback\/coworking\/\d+$/;
       if (req.method === 'GET' && feedbackCoworkingPattern.test(req.path)) {
         const authHeader = req.headers.authorization;

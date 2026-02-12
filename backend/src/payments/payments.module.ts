@@ -11,6 +11,7 @@ import { QrCodeService } from '../qr-codes/qr-code.service';
 import { CoworkingModule } from '../coworkings/coworking.module';
 import { MetricsModule } from '../metrics/metrics.module';
 import { CacheModule } from '@nestjs/cache-manager';
+import { GoogleCalendarModule } from '../google-calendar/google-calendar.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { CacheModule } from '@nestjs/cache-manager';
       ttl: 60 * 1000,
       max: 100,
     }),
+    GoogleCalendarModule,
   ],
   controllers: [PaymentsController],
   providers: [
