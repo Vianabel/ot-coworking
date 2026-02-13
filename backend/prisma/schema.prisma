@@ -143,6 +143,7 @@ model Payment {
   receiptId      String?
   qrCodeData     String?
   accessCode     String?
+  metadata       Json?
   createdAt      DateTime     @default(now())
   RentalRecord   RentalRecord @relation(fields: [rentalRecordId], references: [id], onDelete: Cascade)
 

@@ -196,6 +196,7 @@ const ClientPaymentsPage: React.FC = () => {
             rentalId: rental.rentalId,
             paymentId: rental.paymentId,
             coworkingName: rental.coworkingName,
+            coworkingId: rental.coworkingId,
             timeEnd: rental.timeEnd,
             pricePerHour: rental.pricePerHour,
         });
@@ -510,7 +511,10 @@ const ClientPaymentsPage: React.FC = () => {
                 <ExtendRentalModal
                     open={extendModalOpen}
                     onClose={() => setExtendModalOpen(false)}
-                    rental={selectedRental}
+                    rental={{
+                        ...selectedRental,
+                        coworkingId: selectedRental.coworkingId,
+                    }}
                     onSuccess={() => loadPayments(pagination.page)}
                 />
             )}

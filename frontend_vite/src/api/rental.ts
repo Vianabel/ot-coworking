@@ -10,13 +10,20 @@ export const createRental = async (coworkingId: number, data: {
     return response.data;
 };
 
-export const checkAvailability = async (coworkingId: number, start: Date, end: Date) => {
-    const response = await api.get(`/payments/availability/${coworkingId}`, {
-        params: {
-            start: start.toISOString(),
-            end: end.toISOString()
-        }
-    });
+export const checkAvailability = async (
+    coworkingId: number,
+    start: Date,
+    end: Date,
+    excludeRentalId?: number,
+) => {
+    const params: any = {
+        start: start.toISOString(),
+        end: end.toISOString(),
+    };
+    if (excludeRentalId) {
+        params.excludeRentalId = excludeRentalId;
+    }
+    const response = await api.get(`/payments/availability/${coworkingId}`, { params });
     return response.data;
 };
 

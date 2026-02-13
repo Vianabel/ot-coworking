@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Dialog,
     DialogTitle,
@@ -7,18 +7,16 @@ import {
     Typography,
     IconButton,
     Button,
-    TextField,
     CircularProgress,
     Alert,
     Zoom,
     Paper,
+    ToggleButton,
+    ToggleButtonGroup,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import { DateTimePicker, LocalizationProvider } from '@mui/x-date-pickers';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import { ru } from 'date-fns/locale/ru';
-import { extendRental } from '../api/rental';
+import { extendRental, checkAvailability } from '../api/rental';
 
 interface Props {
     open: boolean;
@@ -27,22 +25,77 @@ interface Props {
         rentalId: number;
         paymentId: string;
         coworkingName: string;
+        coworkingId: number;
         timeEnd: Date;
         pricePerHour: number;
     };
     onSuccess: () => void;
 }
 
-export const ExtendRentalModal: React.FC<Props> = ({ open, onClose, rental, onSuccess }) => {
-    const [newEndTime, setNewEndTime] = useState<Date | null>(null);
+export const ExtendRentalModal: React.FC<Props> = ({
+                                                       open,
+                                                       onClose,
+                                                       rental,
+                                                       onSuccess,
+                                                   }) => {
     const [loading, setLoading] = useState(false);
+    const [loadingSlots, setLoadingSlots] = useState(false);
     const [error, setError] = useState('');
+    const [availableHours, setAvailableHours] = useState<number[]>([]);
+    const [selectedHour, setSelectedHour] = useState<number | null>(null);
+    const [workClose, setWorkClose] = useState<number>(23);
+
+    useEffect(() => {
+        if (!open || !rental.coworkingId || !rental.timeEnd) return;
+
+        const fetchAvailability = async () => {
+            setLoadingSlots(true);
+            setError('');
+            try {
+                const currentEnd = new Date(rental.timeEnd);
+                const endOfDay = new Date(currentEnd);
+                endOfDay.setHours(23, 59, 59, 999);
+
+                const availability = await checkAvailability(
+                    rental.coworkingId,
+                    currentEnd,
+                    endOfDay,
+                    rental.rentalId,
+                );
+
+                setWorkClose(availability.workHours.close);
+
+                const currentHour = currentEnd.getHours();
+                const possibleHours: number[] = [];
+
+                availability.availableSlots.forEach((slot: { startHour: number; endHour: number }) => {
+                    for (let h = slot.startHour + 1; h <= slot.endHour; h++) {
+                        if (h > currentHour) {
+                            possibleHours.push(h);
+                        }
+                    }
+                });
+
+                setAvailableHours(Array.from(new Set(possibleHours)).sort((a, b) => a - b));
+            } catch (err: any) {
+                setError('Не удалось загрузить доступное время');
+                console.error(err);
+            } finally {
+                setLoadingSlots(false);
+            }
+        };
+
+        fetchAvailability();
+    }, [open, rental.coworkingId, rental.timeEnd, rental.rentalId]);
 
     const handleExtend = async () => {
-        if (!newEndTime) return;
+        if (!selectedHour) return;
         setLoading(true);
         setError('');
         try {
+            const newEndTime = new Date(rental.timeEnd);
+            newEndTime.setHours(selectedHour, 0, 0, 0);
+
             const { confirmationUrl } = await extendRental(rental.paymentId, newEndTime);
             window.open(confirmationUrl, '_blank');
             onSuccess();
@@ -54,8 +107,8 @@ export const ExtendRentalModal: React.FC<Props> = ({ open, onClose, rental, onSu
         }
     };
 
-    const additionalHours = newEndTime
-        ? Math.max(0, (newEndTime.getTime() - rental.timeEnd.getTime()) / 3_600_000)
+    const additionalHours = selectedHour
+        ? selectedHour - new Date(rental.timeEnd).getHours()
         : 0;
     const additionalAmount = additionalHours * rental.pricePerHour;
 
@@ -88,31 +141,53 @@ export const ExtendRentalModal: React.FC<Props> = ({ open, onClose, rental, onSu
                         <strong>Коворкинг:</strong> {rental.coworkingName}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                        Текущее время окончания: {new Date(rental.timeEnd).toLocaleString('ru-RU')}
+                        Текущее время окончания:{' '}
+                        {new Date(rental.timeEnd).toLocaleTimeString('ru-RU', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                        })}
                     </Typography>
 
-                    <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={ru}>
-                        <DateTimePicker
-                            label="Новое время окончания"
-                            value={newEndTime}
-                            onChange={setNewEndTime}
-                            minDateTime={rental.timeEnd}
-                            slotProps={{
-                                textField: {
-                                    fullWidth: true,
-                                    sx: { mt: 2 }
-                                }
-                            }}
-                        />
-                    </LocalizationProvider>
+                    {loadingSlots ? (
+                        <Box display="flex" justifyContent="center" py={3}>
+                            <CircularProgress size={32} />
+                        </Box>
+                    ) : availableHours.length > 0 ? (
+                        <>
+                            <Typography variant="subtitle2" color="primary" fontWeight="bold">
+                                Доступные часы для продления:
+                            </Typography>
+                            <ToggleButtonGroup
+                                value={selectedHour}
+                                exclusive
+                                onChange={(_, value) => value !== null && setSelectedHour(value)}
+                                sx={{ flexWrap: 'wrap', gap: 1 }}
+                            >
+                                {availableHours.map((hour) => (
+                                    <ToggleButton
+                                        key={hour}
+                                        value={hour}
+                                        sx={{ borderRadius: 2, px: 2, py: 1 }}
+                                    >
+                                        {hour.toString().padStart(2, '0')}:00
+                                    </ToggleButton>
+                                ))}
+                            </ToggleButtonGroup>
+                            <Typography variant="caption" color="text.secondary">
+                                Коворкинг работает до {workClose}:00
+                            </Typography>
+                        </>
+                    ) : (
+                        <Alert severity="info">Нет доступных часов для продления</Alert>
+                    )}
 
-                    {newEndTime && (
+                    {selectedHour && (
                         <Paper sx={{ p: 2, bgcolor: 'grey.50', borderRadius: 2 }}>
                             <Typography variant="h6" color="primary" fontWeight="bold">
                                 Доплата: {additionalAmount.toFixed(2)} ₽
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
-                                {additionalHours.toFixed(1)} часов × {rental.pricePerHour} ₽/час
+                                {additionalHours} ч × {rental.pricePerHour} ₽/ч
                             </Typography>
                         </Paper>
                     )}
@@ -126,7 +201,7 @@ export const ExtendRentalModal: React.FC<Props> = ({ open, onClose, rental, onSu
                         <Button
                             onClick={handleExtend}
                             variant="contained"
-                            disabled={!newEndTime || additionalHours <= 0 || loading}
+                            disabled={!selectedHour || additionalHours <= 0 || loading || loadingSlots}
                             sx={{ borderRadius: 2 }}
                         >
                             {loading ? <CircularProgress size={24} /> : 'Перейти к оплате'}

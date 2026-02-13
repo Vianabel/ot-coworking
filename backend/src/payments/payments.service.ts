@@ -305,7 +305,16 @@ export class PaymentsService {
   private async handleSuccessfulPayment(payment: any) {
     this.logger.info('Обработка успешного платежа', {
       paymentId: payment.id,
+      metadata: payment.metadata,
     });
+
+    if (
+      payment.metadata?.type === 'extension' ||
+      payment.metadata?.type === 'merge'
+    ) {
+      await this.handleExtensionPayment(payment);
+      return;
+    }
 
     if (!payment.qrCodeData || !payment.accessCode) {
       this.logger.debug('Генерация QR-кода для успешного платежа', {
@@ -634,36 +643,107 @@ export class PaymentsService {
           ]);
 
           if (!coworking) {
-            this.logger.error('Коворкинг не найден', { coworkingId, userRole });
             throw new NotFoundException('Коворкинг не найден');
           }
-
           if (coworking.status !== true) {
-            this.logger.warn('Коворкинг закрыт', { coworkingId: coworking.id });
             throw new ForbiddenException('Коворкинг закрыт на текущий момент');
           }
-
           if (!user) {
-            this.logger.error('Пользователь не найден', { userId, userRole });
             throw new NotFoundException('Пользователь не найден');
           }
-
           if (!user.isActivated) {
-            this.logger.error('Почта не активирована', { userId, userRole });
             throw new ForbiddenException('Почта не активирована');
           }
 
-          const amount = this.calculatePaymentAmount(
-            coworking.price,
+          const isAvailable = await this.checkAvailability(
+            coworkingId,
             dto.timeStart,
             dto.timeEnd,
-          );
-
-          this.logger.debug('Сумма платежа рассчитана', {
-            pricePerHour: coworking.price,
-            amount,
             userRole,
-          });
+          );
+          if (!isAvailable.availableSlots.length) {
+            throw new BadRequestException('Выбранное время недоступно');
+          }
+
+          const existingRental =
+            await this.paymentRepository.findExistingRentalForMerge(
+              userId,
+              coworkingId,
+              dto.timeStart,
+              dto.timeEnd,
+            );
+
+          let amount: number;
+          let rentalRecordId: number;
+          let rentalRecord: any;
+          let isMerge = false;
+          let newTimeStart = dto.timeStart;
+          let newTimeEnd = dto.timeEnd;
+
+          if (existingRental) {
+            isMerge = true;
+            rentalRecordId = existingRental.id;
+
+            newTimeStart = new Date(
+              Math.min(
+                existingRental.time_start.getTime(),
+                dto.timeStart.getTime(),
+              ),
+            );
+            newTimeEnd = new Date(
+              Math.max(
+                existingRental.time_end.getTime(),
+                dto.timeEnd.getTime(),
+              ),
+            );
+
+            const isAvailableWithExclusion = await this.checkAvailability(
+              coworkingId,
+              newTimeStart,
+              newTimeEnd,
+              userRole,
+              existingRental.id,
+            );
+            if (!isAvailableWithExclusion.availableSlots.length) {
+              throw new BadRequestException(
+                'Невозможно объединить аренды: интервал пересекается с другими бронями',
+              );
+            }
+
+            const existingDuration =
+              (existingRental.time_end.getTime() -
+                existingRental.time_start.getTime()) /
+              3_600_000;
+            const newDuration =
+              (newTimeEnd.getTime() - newTimeStart.getTime()) / 3_600_000;
+            const additionalHours = newDuration - existingDuration;
+            amount = parseFloat((additionalHours * coworking.price).toFixed(2));
+
+            this.logger.info('Объединение с существующей арендой', {
+              existingRentalId: existingRental.id,
+              newTimeStart,
+              newTimeEnd,
+              additionalHours,
+              amount,
+            });
+          } else {
+            amount = this.calculatePaymentAmount(
+              coworking.price,
+              dto.timeStart,
+              dto.timeEnd,
+            );
+
+            rentalRecord = await this.paymentRepository.createRentalRecord(
+              userId,
+              coworkingId,
+              dto,
+            );
+            rentalRecordId = rentalRecord.id;
+
+            this.logger.debug('Создана новая запись аренды', {
+              rentalId: rentalRecord.id,
+            });
+          }
 
           const paymentPayload = this.buildPaymentPayload(
             amount,
@@ -675,52 +755,132 @@ export class PaymentsService {
             'https://api.yookassa.ru/v3/payments',
             paymentPayload,
           );
-
           const paymentData = paymentResponse.data;
-          const rentalRecord = await this.paymentRepository.createRentalRecord(
-            userId,
-            coworkingId,
-            dto,
-          );
 
           const accessCode = this.qrCodeService.generateAccessCode(
             paymentData.id,
-            rentalRecord.id,
-            dto.timeStart,
-            dto.timeEnd,
+            rentalRecordId,
+            isMerge ? newTimeStart : dto.timeStart,
+            isMerge ? newTimeEnd : dto.timeEnd,
           );
-
           const qrCodeData = this.qrCodeService.generateQRCodeData(
             paymentData.id,
-            rentalRecord.id,
+            rentalRecordId,
             coworkingId,
             userId,
             accessCode,
-            dto.timeStart,
-            dto.timeEnd,
+            isMerge ? newTimeStart : dto.timeStart,
+            isMerge ? newTimeEnd : dto.timeEnd,
           );
 
-          await this.paymentRepository.createPaymentRecord(
-            rentalRecord.id,
-            paymentData.id,
-            paymentData.status,
-            amount,
-            qrCodeData,
-            accessCode,
-          );
+          let metadata: any = null;
+          if (isMerge) {
+            metadata = {
+              type: 'merge',
+              rentalId: rentalRecordId,
+              newTimeStart,
+              newTimeEnd,
+              previousTimeStart: existingRental.time_start,
+              previousTimeEnd: existingRental.time_end,
+            };
+          }
+
+          const createdPayment =
+            await this.paymentRepository.createPaymentRecord(
+              rentalRecordId,
+              paymentData.id,
+              paymentData.status,
+              amount,
+              qrCodeData,
+              accessCode,
+              metadata,
+            );
+
+          if (isMerge) {
+            await this.paymentRepository.updateRentalTimeRange(
+              rentalRecordId,
+              newTimeStart,
+              newTimeEnd,
+            );
+
+            const primaryPayment = existingRental.Payment.sort(
+              (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
+            )[0];
+            if (primaryPayment) {
+              const newAccessCode = this.qrCodeService.generateAccessCode(
+                primaryPayment.paymentId,
+                rentalRecordId,
+                newTimeStart,
+                newTimeEnd,
+              );
+              const newQrCodeData = this.qrCodeService.generateQRCodeData(
+                primaryPayment.paymentId,
+                rentalRecordId,
+                coworkingId,
+                userId,
+                newAccessCode,
+                newTimeStart,
+                newTimeEnd,
+              );
+              await this.paymentRepository.updateQRCodeData(
+                primaryPayment.id,
+                newQrCodeData,
+                newAccessCode,
+              );
+            }
+
+            try {
+              const calendarEvent =
+                await this.googleCalendarEventRepo.findByRentalRecordId(
+                  rentalRecordId,
+                );
+              if (calendarEvent) {
+                await this.googleCalendarService.updateEvent(
+                  userId,
+                  calendarEvent.googleEventId,
+                  newTimeStart,
+                  newTimeEnd,
+                );
+                this.logger.info(
+                  'Событие Google Calendar обновлено при объединении',
+                  {
+                    rentalId: rentalRecordId,
+                  },
+                );
+              }
+            } catch (error) {
+              this.logger.error(
+                'Ошибка обновления Google Calendar при объединении',
+                {
+                  rentalId: rentalRecordId,
+                  error: error.message,
+                },
+              );
+            }
+          }
 
           this.logger.info('Платёж создан', {
             paymentId: paymentData.id,
             status: paymentData.status,
-            rentalId: rentalRecord.id,
+            rentalId: rentalRecordId,
+            isMerge,
             userRole,
           });
 
           if (paymentData.status === 'succeeded') {
-            await this.createYookassaReceipt(paymentData.id);
+            await this.handleSuccessfulPayment(createdPayment);
+            await this.createYookassaReceipt(paymentData.id).catch((err) =>
+              this.logger.error('Ошибка создания чека', {
+                paymentId: paymentData.id,
+                error: err.message,
+              }),
+            );
           }
 
-          await this.sendImmediateNotificationIfNeeded(rentalRecord);
+          const rental = isMerge
+            ? await this.paymentRepository.findRentalWithDetails(rentalRecordId)
+            : rentalRecord;
+          await this.sendImmediateNotificationIfNeeded(rental);
 
           const duration = Date.now() - startTime;
           this.logger.info('Создание платежа завершено', {
@@ -760,7 +920,7 @@ export class PaymentsService {
             stack: error.stack,
           });
           throw new InternalServerErrorException({
-            error: 'Ошибка создания платежа111',
+            error: 'Ошибка создания платежа',
             details: error.response?.data || error.message,
           });
         }
@@ -989,6 +1149,7 @@ export class PaymentsService {
     start: Date,
     end: Date,
     userRole: string = 'anonymous',
+    excludeRentalId?: number,
   ) {
     return this.metricsService.trackOperation<any>(
       'payments',
@@ -998,63 +1159,79 @@ export class PaymentsService {
         const startTime = Date.now();
         this.logger.info('Проверка доступности коворкинга', {
           coworkingId,
-          start,
-          end,
+          start: start.toISOString(),
+          end: end.toISOString(),
+          excludeRentalId,
           userRole,
         });
 
-        try {
-          const coworking =
-            await this.coworkingRepository.getCoworkingByIdTime(coworkingId);
+        if (start >= end) {
+          throw new BadRequestException(
+            'Дата начала должна быть раньше даты окончания',
+          );
+        }
 
-          if (!coworking) {
-            this.logger.error('Коворкинг не найден', { coworkingId, userRole });
-            throw new NotFoundException('Коворкинг не найден');
-          }
+        const coworking =
+          await this.coworkingRepository.getCoworkingByIdTime(coworkingId);
+        if (!coworking) {
+          throw new NotFoundException('Коворкинг не найден');
+        }
 
-          const workStart = this.extractHour(coworking.openingTime);
-          const workEnd = this.extractHour(coworking.closingTime);
+        const workStart = this.extractHour(coworking.openingTime);
+        const workEnd = this.extractHour(coworking.closingTime);
 
-          const rentals = await this.paymentRepository.findActiveRentals(
+        let rentals;
+        if (excludeRentalId) {
+          rentals = await this.paymentRepository.findActiveRentalsWithExclusion(
+            coworkingId,
+            start,
+            end,
+            excludeRentalId,
+          );
+        } else {
+          rentals = await this.paymentRepository.findActiveRentals(
             coworkingId,
             start,
             end,
           );
-
-          const busySlots = rentals.map((rental) => ({
-            start: this.extractHour(new Date(rental.time_start)),
-            end: this.extractHour(new Date(rental.time_end)),
-          }));
-
-          const availableSlots = this.calculateAvailableSlots(
-            workStart,
-            workEnd,
-            busySlots,
-          );
-
-          const duration = Date.now() - startTime;
-          this.logger.info('Доступность коворкинга проверена', {
-            coworkingId,
-            userRole,
-            availableSlotsCount: availableSlots.length,
-            busySlotsCount: busySlots.length,
-            duration,
-          });
-
-          return {
-            availableSlots,
-            workHours: { open: workStart, close: workEnd },
-          };
-        } catch (error) {
-          const duration = Date.now() - startTime;
-          this.logger.error('Ошибка проверки доступности коворкинга', {
-            coworkingId,
-            userRole,
-            duration,
-            error: error.message,
-          });
-          throw error;
         }
+
+        const busySlots = rentals.map((rental) => ({
+          start: this.extractHour(new Date(rental.time_start)),
+          end: this.extractHour(new Date(rental.time_end)),
+        }));
+
+        this.logger.debug('Найденные занятые слоты', {
+          busySlots: busySlots.map((s) => `${s.start}-${s.end}`).join(', '),
+          count: busySlots.length,
+        });
+
+        const availableSlots = this.calculateAvailableSlots(
+          workStart,
+          workEnd,
+          busySlots,
+        );
+
+        this.logger.debug('Свободные слоты', {
+          availableSlots: availableSlots
+            .map((s) => `${s.startHour}-${s.endHour}`)
+            .join(', '),
+          count: availableSlots.length,
+        });
+
+        const duration = Date.now() - startTime;
+        this.logger.info('Доступность коворкинга проверена', {
+          coworkingId,
+          userRole,
+          availableSlotsCount: availableSlots.length,
+          busySlotsCount: busySlots.length,
+          duration,
+        });
+
+        return {
+          availableSlots,
+          workHours: { open: workStart, close: workEnd },
+        };
       },
     );
   }
@@ -1223,6 +1400,7 @@ export class PaymentsService {
     if (cached) {
       return cached;
     }
+
     return this.metricsService.trackOperation<any>(
       'payments',
       'get_available_dates',
@@ -1251,6 +1429,9 @@ export class PaymentsService {
 
           const rentalsByDay = this.groupRentalsByDay(rentals);
 
+          const workStart = this.extractHour(coworking.openingTime);
+          const workEnd = this.extractHour(coworking.closingTime);
+
           const allDays: Array<{
             date: string;
             hasSlots: boolean;
@@ -1260,10 +1441,6 @@ export class PaymentsService {
 
           const currentDate = new Date(start);
           const lastDate = new Date(end);
-
-          const workStart = this.extractHour(coworking.openingTime);
-          const workEnd = this.extractHour(coworking.closingTime);
-
           const todayStr = new Date().toISOString().split('T')[0];
 
           while (currentDate <= lastDate) {
@@ -1323,12 +1500,15 @@ export class PaymentsService {
       const startDate = new Date(rental.time_start);
       const endDate = new Date(rental.time_end);
 
-      // Если аренда идет через несколько дней, разбиваем по дням
-      const currentDay = new Date(startDate);
-      currentDay.setHours(0, 0, 0, 0);
+      const startHour = this.extractHour(startDate);
+      const endHour = this.extractHour(endDate);
 
+      const startDay = new Date(startDate);
+      startDay.setHours(0, 0, 0, 0);
       const endDay = new Date(endDate);
       endDay.setHours(0, 0, 0, 0);
+
+      const currentDay = new Date(startDay);
 
       while (currentDay <= endDay) {
         const dateStr = currentDay.toISOString().split('T')[0];
@@ -1337,33 +1517,21 @@ export class PaymentsService {
           grouped[dateStr] = [];
         }
 
-        // Рассчитываем время аренды для текущего дня
         let dayStartHour = 0;
         let dayEndHour = 24;
 
-        if (currentDay.getTime() === startDate.getTime()) {
-          // Первый день аренды
-          dayStartHour = startDate.getHours() + startDate.getMinutes() / 60;
+        if (currentDay.getTime() === startDay.getTime()) {
+          dayStartHour = startHour;
         }
-
         if (currentDay.getTime() === endDay.getTime()) {
-          // Последний день аренды
-          dayEndHour = endDate.getHours() + endDate.getMinutes() / 60;
+          dayEndHour = endHour;
         }
 
-        // Округляем до целых часов для слотов
-        const startHour = Math.floor(dayStartHour);
-        const endHour = Math.ceil(dayEndHour);
+        grouped[dateStr].push({
+          start: dayStartHour,
+          end: dayEndHour,
+        });
 
-        // Добавляем слот только если он имеет длительность
-        if (endHour > startHour) {
-          grouped[dateStr].push({
-            start: startHour,
-            end: endHour,
-          });
-        }
-
-        // Переход к следующему дню
         currentDay.setDate(currentDay.getDate() + 1);
       }
     });
@@ -1408,6 +1576,21 @@ export class PaymentsService {
           );
         }
 
+        const coworking = await this.coworkingRepository.getCoworkingByIdTime(
+          rental.coworkingId,
+        );
+        if (!coworking) {
+          throw new NotFoundException('Коворкинг не найден');
+        }
+        const closingHour = this.extractHour(coworking.closingTime);
+        const newEndHour =
+          dto.newEndTime.getHours() + dto.newEndTime.getMinutes() / 60;
+        if (newEndHour > closingHour) {
+          throw new BadRequestException(
+            `Время окончания не может быть позже закрытия коворкинга (${closingHour}:00)`,
+          );
+        }
+
         const isAvailable = await this.checkAvailabilityForExtension(
           rental.coworkingId,
           rental.time_end,
@@ -1418,16 +1601,15 @@ export class PaymentsService {
           throw new BadRequestException('Выбранное время недоступно');
         }
 
-        const coworking = rental.Coworking;
         const additionalHours =
           (dto.newEndTime.getTime() - rental.time_end.getTime()) / 3_600_000;
         const additionalAmount = parseFloat(
-          (additionalHours * coworking.price).toFixed(2),
+          (additionalHours * rental.Coworking.price).toFixed(2),
         );
 
         const paymentPayload = this.buildExtensionPaymentPayload(
           additionalAmount,
-          coworking.name,
+          rental.Coworking.name,
           rental.User.email,
           rental.time_end,
           dto.newEndTime,
@@ -1455,23 +1637,36 @@ export class PaymentsService {
           dto.newEndTime,
         );
 
-        await this.paymentRepository.createPaymentRecord(
+        const metadata = {
+          type: 'extension',
+          rentalId: rental.id,
+          newEndTime: dto.newEndTime,
+        };
+        const createdPayment = await this.paymentRepository.createPaymentRecord(
           rental.id,
           paymentData.id,
           paymentData.status,
           additionalAmount,
           qrCodeData,
           accessCode,
+          metadata,
         );
 
+        this.logger.info('Платёж продления создан', {
+          paymentId: paymentData.id,
+          status: paymentData.status,
+          rentalId: rental.id,
+          userRole,
+        });
+
         if (paymentData.status === 'succeeded') {
-          await this.finalizeExtension(
-            rental.id,
-            dto.newEndTime,
-            paymentData.id,
-            userRole,
+          await this.handleExtensionPayment(createdPayment);
+          await this.createYookassaReceipt(paymentData.id).catch((err) =>
+            this.logger.error('Ошибка создания чека продления', {
+              paymentId: paymentData.id,
+              error: err.message,
+            }),
           );
-          await this.createYookassaReceipt(paymentData.id);
         }
 
         const duration = Date.now() - startTime;
@@ -1554,13 +1749,22 @@ export class PaymentsService {
     end: Date,
     excludeRentalId: number,
   ) {
-    const overlapping = await this.paymentRepository.findActiveRentalsInRange(
+    this.logger.debug('Проверка доступности для продления', {
       coworkingId,
-      start,
-      end,
-    );
-    const otherRentals = overlapping.filter((r) => r.id !== excludeRentalId);
-    return otherRentals.length === 0;
+      start: start.toISOString(),
+      end: end.toISOString(),
+      excludeRentalId,
+    });
+
+    const overlapping =
+      await this.paymentRepository.findActiveRentalsWithExclusion(
+        coworkingId,
+        start,
+        end,
+        excludeRentalId,
+      );
+
+    return overlapping.length === 0;
   }
 
   private buildExtensionPaymentPayload(
@@ -1591,5 +1795,110 @@ export class PaymentsService {
         ],
       },
     };
+  }
+
+  private async handleExtensionPayment(payment: any) {
+    this.logger.info('Обработка успешного платежа продления/объединения', {
+      paymentId: payment.id,
+      metadata: payment.metadata,
+    });
+
+    const { rentalId, newEndTime, newTimeStart, newTimeEnd } = payment.metadata;
+    if (!rentalId) {
+      this.logger.error('Некорректные метаданные для продления/объединения', {
+        paymentId: payment.id,
+      });
+      return;
+    }
+
+    let updatedStart: Date, updatedEnd: Date;
+    if (newTimeStart && newTimeEnd) {
+      updatedStart = new Date(newTimeStart);
+      updatedEnd = new Date(newTimeEnd);
+    } else if (newEndTime) {
+      const rental =
+        await this.paymentRepository.findRentalWithDetails(rentalId);
+      updatedStart = rental.time_start;
+      updatedEnd = new Date(newEndTime);
+    } else {
+      this.logger.error('Не указаны новые границы аренды', {
+        paymentId: payment.id,
+      });
+      return;
+    }
+
+    await this.paymentRepository.updateRentalTimeRange(
+      rentalId,
+      updatedStart,
+      updatedEnd,
+    );
+
+    const rental = await this.paymentRepository.findRentalWithDetails(rentalId);
+
+    const primaryPayment = rental.Payment.sort(
+      (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
+    )[0];
+    if (primaryPayment) {
+      const newAccessCode = this.qrCodeService.generateAccessCode(
+        primaryPayment.paymentId,
+        rentalId,
+        rental.time_start,
+        rental.time_end,
+      );
+      const newQrCodeData = this.qrCodeService.generateQRCodeData(
+        primaryPayment.paymentId,
+        rentalId,
+        rental.coworkingId,
+        rental.userId,
+        newAccessCode,
+        rental.time_start,
+        rental.time_end,
+      );
+      await this.paymentRepository.updateQRCodeData(
+        primaryPayment.id,
+        newQrCodeData,
+        newAccessCode,
+      );
+    }
+
+    try {
+      const calendarEvent =
+        await this.googleCalendarEventRepo.findByRentalRecordId(rentalId);
+      if (calendarEvent) {
+        await this.googleCalendarService.updateEvent(
+          rental.userId,
+          calendarEvent.googleEventId,
+          rental.time_start,
+          rental.time_end,
+        );
+        this.logger.info('Событие Google Calendar обновлено', {
+          rentalId,
+          eventId: calendarEvent.googleEventId,
+        });
+      }
+    } catch (error) {
+      this.logger.error('Ошибка обновления Google Calendar', {
+        rentalId,
+        error: error.message,
+      });
+    }
+
+    if (!payment.receiptId) {
+      try {
+        const receipt = await this.createYookassaReceipt(payment.paymentId);
+        await this.paymentRepository.updateReceiptId(payment.id, receipt.id);
+        this.logger.info('Чек создан', {
+          paymentId: payment.id,
+          receiptId: receipt.id,
+        });
+      } catch (receiptError) {
+        this.logger.error('Ошибка создания чека', {
+          paymentId: payment.id,
+          error: receiptError.message,
+        });
+      }
+    }
+
+    await this.sendImmediateNotificationIfNeeded(rental);
   }
 }

@@ -241,6 +241,7 @@ export class PaymentRepository {
     amount: number,
     qrCodeData: string,
     accessCode: string,
+    metadata?: any,
   ) {
     return this.metricsService.trackDatabaseQuery<any>(
       'payments',
@@ -250,7 +251,7 @@ export class PaymentRepository {
         this.logger.debug(
           `Создание записи платежа: rentalId=${rentalId}, paymentId=${paymentId}`,
         );
-        await this.prisma.payment.create({
+        return this.prisma.payment.create({
           data: {
             rentalRecordId: rentalId,
             paymentId,
@@ -258,6 +259,9 @@ export class PaymentRepository {
             amount,
             qrCodeData,
             accessCode,
+            metadata: metadata
+              ? JSON.parse(JSON.stringify(metadata))
+              : undefined,
           },
         });
       },
@@ -301,9 +305,17 @@ export class PaymentRepository {
           where: {
             coworkingId,
             status: { notIn: ['canceled', 'refunded', 'failed'] },
-            date_of_rent: { gte: start, lte: end },
+            OR: [
+              { time_start: { gte: start, lt: end } },
+              { time_end: { gt: start, lte: end } },
+              { time_start: { lte: start }, time_end: { gte: end } },
+            ],
           },
-          select: { time_start: true, time_end: true },
+          select: {
+            id: true,
+            time_start: true,
+            time_end: true,
+          },
         });
       },
     );
@@ -395,22 +407,32 @@ export class PaymentRepository {
   }
 
   async findActiveRentalsInRange(coworkingId: number, start: Date, end: Date) {
-    return this.prisma.rentalRecord.findMany({
-      where: {
-        coworkingId,
-        status: { in: ['completed', 'pending', 'pending_payment'] },
-        OR: [
-          { time_start: { gte: start, lt: end } },
-          { time_end: { gt: start, lte: end } },
-          { time_start: { lte: start }, time_end: { gte: end } },
-        ],
+    return this.metricsService.trackDatabaseQuery<any>(
+      'payments',
+      'find_active_rentals_in_range',
+      'rental_record',
+      async () => {
+        this.logger.debug(
+          `Поиск активных аренд в диапазоне: coworkingId=${coworkingId}, start=${start.toISOString()}, end=${end.toISOString()}`,
+        );
+        return this.prisma.rentalRecord.findMany({
+          where: {
+            coworkingId,
+            status: { notIn: ['canceled', 'refunded', 'failed'] },
+            OR: [
+              { time_start: { gte: start, lt: end } },
+              { time_end: { gt: start, lte: end } },
+              { time_start: { lte: start }, time_end: { gte: end } },
+            ],
+          },
+          select: {
+            id: true,
+            time_start: true,
+            time_end: true,
+          },
+        });
       },
-      select: {
-        id: true,
-        time_start: true,
-        time_end: true,
-      },
-    });
+    );
   }
 
   async countUserPayments(userId: string) {
@@ -625,6 +647,107 @@ export class PaymentRepository {
         }
 
         return this.prisma.rentalRecord.count({ where });
+      },
+    );
+  }
+
+  async findActiveRentalsWithExclusion(
+    coworkingId: number,
+    start: Date,
+    end: Date,
+    excludeRentalId: number,
+  ) {
+    return this.metricsService.trackDatabaseQuery<any>(
+      'payments',
+      'find_active_rentals_excluding',
+      'rental_record',
+      async () => {
+        this.logger.debug(
+          `Поиск активных аренд с исключением: coworkingId=${coworkingId}, start=${start.toISOString()}, end=${end.toISOString()}, excludeRentalId=${excludeRentalId}`,
+        );
+        return this.prisma.rentalRecord.findMany({
+          where: {
+            coworkingId,
+            status: { notIn: ['canceled', 'refunded', 'failed'] },
+            OR: [
+              { time_start: { gte: start, lt: end } },
+              { time_end: { gt: start, lte: end } },
+              { time_start: { lte: start }, time_end: { gte: end } },
+            ],
+            NOT: { id: excludeRentalId },
+          },
+          select: {
+            id: true,
+            time_start: true,
+            time_end: true,
+          },
+        });
+      },
+    );
+  }
+
+  async findExistingRentalForMerge(
+    userId: string,
+    coworkingId: number,
+    newStart: Date,
+    newEnd: Date,
+  ) {
+    return this.metricsService.trackDatabaseQuery<any>(
+      'payments',
+      'find_existing_rental_for_merge',
+      'rental_record',
+      async () => {
+        this.logger.debug(
+          `Поиск существующей аренды для объединения: userId=${userId}, coworkingId=${coworkingId}, newStart=${newStart.toISOString()}, newEnd=${newEnd.toISOString()}`,
+        );
+
+        const existingRental = await this.prisma.rentalRecord.findFirst({
+          where: {
+            userId,
+            coworkingId,
+            status: { in: ['completed'] },
+            OR: [
+              {
+                AND: [
+                  { time_start: { lte: newEnd } },
+                  { time_end: { gte: newStart } },
+                ],
+              },
+              { time_end: { equals: newStart } },
+              { time_start: { equals: newEnd } },
+            ],
+          },
+          include: {
+            Payment: {
+              orderBy: { createdAt: 'asc' },
+            },
+            Coworking: true,
+            User: true,
+          },
+        });
+
+        return existingRental;
+      },
+    );
+  }
+
+  async updateRentalTimeRange(rentalId: number, newStart: Date, newEnd: Date) {
+    return this.metricsService.trackDatabaseQuery<any>(
+      'payments',
+      'update_rental_time_range',
+      'rental_record',
+      async () => {
+        this.logger.debug(
+          `Обновление интервала аренды: rentalId=${rentalId}, newStart=${newStart.toISOString()}, newEnd=${newEnd.toISOString()}`,
+        );
+        await this.prisma.rentalRecord.update({
+          where: { id: rentalId },
+          data: {
+            time_start: newStart,
+            time_end: newEnd,
+            date_of_rent: new Date(newStart.setHours(0, 0, 0, 0)), // дата без времени
+          },
+        });
       },
     );
   }

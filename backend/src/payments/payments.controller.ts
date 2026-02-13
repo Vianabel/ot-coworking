@@ -162,6 +162,7 @@ export class PaymentsController {
     @Query('start') start: string,
     @Query('end') end: string,
     @UserRole() userRole: string,
+    @Query('excludeRentalId') excludeRentalId?: string,
   ) {
     this.logger.info('Проверка доступности коворкинга', {
       method: 'GET',
@@ -169,6 +170,7 @@ export class PaymentsController {
       coworkingId,
       start,
       end,
+      excludeRentalId,
       userRole,
     });
     return this.paymentsService.checkAvailability(
@@ -176,6 +178,7 @@ export class PaymentsController {
       new Date(start),
       new Date(end),
       userRole,
+      excludeRentalId ? parseInt(excludeRentalId, 10) : undefined,
     );
   }
 
