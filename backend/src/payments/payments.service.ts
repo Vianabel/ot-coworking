@@ -1108,7 +1108,12 @@ export class PaymentsService {
             (sum, p) => sum + p.amount,
             0,
           );
-          const primaryPayment = rental.Payment[0] || null;
+          const payments = rental.Payment.map((p) => ({
+            paymentId: p.paymentId,
+            amount: p.amount,
+            createdAt: p.createdAt,
+            receiptId: p.receiptId,
+          }));
 
           const isCurrent =
             rental.time_end >= now &&
@@ -1123,7 +1128,8 @@ export class PaymentsService {
             timeStart: rental.time_start,
             timeEnd: rental.time_end,
             amount: totalAmount,
-            paymentId: primaryPayment?.paymentId,
+            paymentId: payments[0]?.paymentId || null,
+            payments,
             status: rental.status,
             isCurrent,
           };
@@ -1624,7 +1630,7 @@ export class PaymentsService {
         const accessCode = this.qrCodeService.generateAccessCode(
           paymentData.id,
           rental.id,
-          dto.newEndTime,
+          rental.time_start,
           dto.newEndTime,
         );
         const qrCodeData = this.qrCodeService.generateQRCodeData(
@@ -1641,6 +1647,7 @@ export class PaymentsService {
           type: 'extension',
           rentalId: rental.id,
           newEndTime: dto.newEndTime,
+          originalTimeStart: rental.time_start,
         };
         const createdPayment = await this.paymentRepository.createPaymentRecord(
           rental.id,
@@ -1683,64 +1690,6 @@ export class PaymentsService {
         };
       },
     );
-  }
-
-  private async finalizeExtension(
-    rentalId: number,
-    newEndTime: Date,
-    newPaymentId: string,
-    userRole: string,
-  ) {
-    await this.paymentRepository.updateRentalEndTime(rentalId, newEndTime);
-
-    const rental = await this.paymentRepository.findRentalWithDetails(rentalId);
-    const primaryPayment = rental.Payment.sort(
-      (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
-    )[0];
-    if (primaryPayment) {
-      const newAccessCode = this.qrCodeService.generateAccessCode(
-        primaryPayment.paymentId,
-        rentalId,
-        rental.time_start,
-        newEndTime,
-      );
-      const newQrCodeData = this.qrCodeService.generateQRCodeData(
-        primaryPayment.paymentId,
-        rentalId,
-        rental.coworkingId,
-        rental.userId,
-        newAccessCode,
-        rental.time_start,
-        newEndTime,
-      );
-      await this.paymentRepository.updateQRCodeData(
-        primaryPayment.id,
-        newQrCodeData,
-        newAccessCode,
-      );
-    }
-
-    try {
-      const calendarEvent =
-        await this.googleCalendarEventRepo.findByRentalRecordId(rentalId);
-      if (calendarEvent) {
-        await this.googleCalendarService.updateEvent(
-          rental.userId,
-          calendarEvent.googleEventId,
-          rental.time_start,
-          newEndTime,
-        );
-        this.logger.info('Событие Google Calendar обновлено', {
-          rentalId,
-          eventId: calendarEvent.googleEventId,
-        });
-      }
-    } catch (error) {
-      this.logger.error('Ошибка обновления Google Calendar', {
-        rentalId,
-        error: error.message,
-      });
-    }
   }
 
   private async checkAvailabilityForExtension(
@@ -1803,11 +1752,57 @@ export class PaymentsService {
       metadata: payment.metadata,
     });
 
-    const { rentalId, newEndTime, newTimeStart, newTimeEnd } = payment.metadata;
+    const {
+      rentalId,
+      newEndTime,
+      newTimeStart,
+      newTimeEnd,
+      originalTimeStart,
+    } = payment.metadata;
+
     if (!rentalId) {
       this.logger.error('Некорректные метаданные для продления/объединения', {
         paymentId: payment.id,
       });
+      return;
+    }
+
+    const rental = await this.paymentRepository.findRentalWithDetails(rentalId);
+    if (!rental) {
+      this.logger.error('Аренда не найдена', { rentalId });
+      return;
+    }
+
+    const sortedPayments = rental.Payment.sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+    );
+    const latestPayment = sortedPayments[0];
+
+    if (latestPayment.id !== payment.id) {
+      this.logger.warn(
+        'Платёж не является последним для аренды, пропускаем обновление времени',
+        {
+          paymentId: payment.id,
+          latestPaymentId: latestPayment.id,
+          rentalId,
+        },
+      );
+
+      if (!payment.receiptId) {
+        try {
+          const receipt = await this.createYookassaReceipt(payment.paymentId);
+          await this.paymentRepository.updateReceiptId(payment.id, receipt.id);
+          this.logger.info('Чек создан', {
+            paymentId: payment.id,
+            receiptId: receipt.id,
+          });
+        } catch (receiptError) {
+          this.logger.error('Ошибка создания чека', {
+            paymentId: payment.id,
+            error: receiptError.message,
+          });
+        }
+      }
       return;
     }
 
@@ -1816,9 +1811,9 @@ export class PaymentsService {
       updatedStart = new Date(newTimeStart);
       updatedEnd = new Date(newTimeEnd);
     } else if (newEndTime) {
-      const rental =
-        await this.paymentRepository.findRentalWithDetails(rentalId);
-      updatedStart = rental.time_start;
+      updatedStart = originalTimeStart
+        ? new Date(originalTimeStart)
+        : rental.time_start;
       updatedEnd = new Date(newEndTime);
     } else {
       this.logger.error('Не указаны новые границы аренды', {
@@ -1833,26 +1828,31 @@ export class PaymentsService {
       updatedEnd,
     );
 
-    const rental = await this.paymentRepository.findRentalWithDetails(rentalId);
+    const updatedRental =
+      await this.paymentRepository.findRentalWithDetails(rentalId);
+    if (!updatedRental) {
+      this.logger.error('Не удалось найти обновленную аренду', { rentalId });
+      return;
+    }
 
-    const primaryPayment = rental.Payment.sort(
+    const primaryPayment = updatedRental.Payment.sort(
       (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
     )[0];
     if (primaryPayment) {
       const newAccessCode = this.qrCodeService.generateAccessCode(
         primaryPayment.paymentId,
         rentalId,
-        rental.time_start,
-        rental.time_end,
+        updatedRental.time_start,
+        updatedRental.time_end,
       );
       const newQrCodeData = this.qrCodeService.generateQRCodeData(
         primaryPayment.paymentId,
         rentalId,
-        rental.coworkingId,
-        rental.userId,
+        updatedRental.coworkingId,
+        updatedRental.userId,
         newAccessCode,
-        rental.time_start,
-        rental.time_end,
+        updatedRental.time_start,
+        updatedRental.time_end,
       );
       await this.paymentRepository.updateQRCodeData(
         primaryPayment.id,

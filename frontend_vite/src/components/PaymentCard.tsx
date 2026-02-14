@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, {useState} from 'react';
 import {
     Card,
     CardContent,
@@ -8,14 +8,14 @@ import {
     Snackbar,
     Alert,
     Box,
-    Chip,
+    Chip, MenuItem, Menu, LinearProgress
 } from '@mui/material';
-import { PaymentItem } from '../types/PaymentItem';
-import { cancelPayment, getCoworkingId, getReceipt } from '../api/rental';
-import { generateQRCode } from '../api/qrCode';
+import {PaymentItem} from '../types/PaymentItem';
+import {cancelPayment, getCoworkingId, getReceipt} from '../api/rental';
+import {generateQRCode} from '../api/qrCode';
 import ConfirmCancelDialog from './ConfirmCancelDialog';
 import QRCodeModal from './QRCodeModal';
-import { useNavigate } from 'react-router-dom';
+import {useNavigate} from 'react-router-dom';
 import QrCodeIcon from '@mui/icons-material/QrCode';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import RepeatIcon from '@mui/icons-material/Repeat';
@@ -42,7 +42,24 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
     const [loadingQR, setLoadingQR] = useState<boolean>(false);
     const navigate = useNavigate();
 
+    const [selectedPaymentId, setSelectedPaymentId] = useState<string | null>(null);
+    const [receiptAnchorEl, setReceiptAnchorEl] = useState<null | HTMLElement>(null);
+
     const hasPaymentId = !!payment.paymentId;
+
+    const handleReceiptMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+        setReceiptAnchorEl(event.currentTarget);
+    };
+
+    const handleReceiptMenuClose = () => {
+        setReceiptAnchorEl(null);
+    };
+
+    const handleReceiptSelect = (paymentId: string) => {
+        setSelectedPaymentId(paymentId);
+        handleReceiptMenuClose();
+        handleGetReceipt(paymentId);
+    };
 
     const handleGetQRCode = async () => {
         if (!hasPaymentId) {
@@ -81,13 +98,9 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
         if (confirm) handleCancel();
     };
 
-    const handleGetReceipt = async () => {
-        if (!hasPaymentId) {
-            setErrorMessage('Чек недоступен для этой аренды');
-            return;
-        }
+    const handleGetReceipt = async (paymentId: string) => {
         try {
-            const receiptData = await getReceipt(payment.paymentId!);
+            const receiptData = await getReceipt(paymentId);
             const extendedReceipt = {
                 ...receiptData,
                 dateOfRent: payment.dateOfRent,
@@ -120,47 +133,110 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
         payment.status !== 'refunded' &&
         new Date(payment.dateOfRent) > new Date(new Date().setHours(0, 0, 0, 0));
 
+    const formatDuration = (ms: number) => {
+        const hours = Math.floor(ms / 3600000);
+        const minutes = Math.floor((ms % 3600000) / 60000);
+        return `${hours} ч ${minutes} мин`;
+    };
+
     return (
         <>
-            <Card sx={{ mb: 2, borderRadius: 2, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
+            <Card sx={{mb: 2, borderRadius: 2, boxShadow: '0 4px 12px rgba(0,0,0,0.08)'}}>
                 <CardContent>
                     <Box display="flex" justifyContent="space-between" alignItems="flex-start">
                         <Typography variant="h6" gutterBottom fontWeight={600}>
                             {payment.coworkingName}
                         </Typography>
-                        {isCurrent && (
-                            <Chip label="Активна" color="success" size="small" sx={{ fontWeight: 600 }} />
-                        )}
                     </Box>
                     <Typography variant="body2" color="text.secondary">
                         Дата аренды: {payment.dateOfRent.toLocaleDateString('ru-RU')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                        Время: {payment.timeStart.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} –{' '}
-                        {payment.timeEnd.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                        Время: {payment.timeStart.toLocaleTimeString('ru-RU', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    })} –{' '}
+                        {payment.timeEnd.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'})}
                     </Typography>
-                    <Typography variant="body2" fontWeight="bold" sx={{ mt: 1 }}>
+                    <Typography variant="body2" fontWeight="bold" sx={{mt: 1}}>
                         Сумма: {payment.amount.toLocaleString('ru-RU')} ₽
                     </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                        Платежей: {payment.payments?.length || 1}
+                    </Typography>
+                    {isCurrent && (() => {
+                        const now = Date.now();
+                        const start = payment.timeStart.getTime();
+                        const end = payment.timeEnd.getTime();
+
+                        if (now < start) return null;
+
+                        const total = end - start;
+                        const elapsed = Math.max(0, now - start);
+                        const progress = Math.min(100, (elapsed / total) * 100);
+                        const remaining = end - now;
+
+                        if (remaining <= 0) return null;
+
+                        return (
+                            <Box sx={{ mt: 2 }}>
+                                <LinearProgress variant="determinate" value={progress} sx={{ height: 8, borderRadius: 4 }} />
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
+                                    <Typography variant="caption" color="text.secondary">
+                                        Осталось: {formatDuration(remaining)}
+                                    </Typography>
+                                    <Typography variant="caption" color="text.secondary">
+                                        {progress.toFixed(0)}%
+                                    </Typography>
+                                </Box>
+                            </Box>
+                        );
+                    })()}
                 </CardContent>
-                <CardActions sx={{ px: 2, pb: 2, flexWrap: 'wrap', gap: 1 }}>
-                    <Button
-                        variant="outlined"
-                        size="small"
-                        onClick={handleGetReceipt}
-                        disabled={!hasPaymentId}
-                    >
-                        Получить чек
-                    </Button>
-                    <Button
-                        variant="outlined"
-                        size="small"
-                        onClick={handleGetQRCode}
-                        disabled={loadingQR || !hasPaymentId}
-                        startIcon={<QrCodeIcon />}
-                    >
-                        {loadingQR ? '...' : 'QR-код'}
-                    </Button>
+                <CardActions sx={{px: 2, pb: 2, flexWrap: 'wrap', gap: 1}}>
+                    {payment.payments && payment.payments.length > 0 ? (
+                        <>
+                            <Button
+                                variant="outlined"
+                                size="small"
+                                onClick={handleReceiptMenuOpen}
+                                disabled={payment.payments.every(p => !p.receiptId)}
+                            >
+                                Чеки ({payment.payments.length})
+                            </Button>
+                            <Menu
+                                anchorEl={receiptAnchorEl}
+                                open={Boolean(receiptAnchorEl)}
+                                onClose={handleReceiptMenuClose}
+                            >
+                                {payment.payments.map((p, idx) => (
+                                    <MenuItem
+                                        key={p.paymentId}
+                                        onClick={() => handleReceiptSelect(p.paymentId)}
+                                        disabled={!p.receiptId}
+                                    >
+                                        Платёж {idx + 1} – {p.amount} ₽ ({new Date(p.createdAt).toLocaleDateString()})
+                                    </MenuItem>
+                                ))}
+                            </Menu>
+                        </>
+                    ) : (
+                        <Button variant="outlined" size="small" disabled>
+                            Чек недоступен
+                        </Button>
+                    )}
+
+                    {isCurrent && (
+                        <Button
+                            variant="outlined"
+                            size="small"
+                            onClick={handleGetQRCode}
+                            disabled={loadingQR || !hasPaymentId}
+                            startIcon={<QrCodeIcon/>}
+                        >
+                            {loadingQR ? '...' : 'QR-код'}
+                        </Button>
+                    )}
 
                     {isCurrent && onExtend && hasPaymentId && (
                         <Button
@@ -168,7 +244,7 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
                             color="primary"
                             size="small"
                             onClick={onExtend}
-                            startIcon={<AccessTimeIcon />}
+                            startIcon={<AccessTimeIcon/>}
                         >
                             Продлить
                         </Button>
@@ -180,7 +256,7 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
                             color="secondary"
                             size="small"
                             onClick={onRentAgain}
-                            startIcon={<RepeatIcon />}
+                            startIcon={<RepeatIcon/>}
                         >
                             Арендовать ещё раз
                         </Button>
@@ -210,7 +286,7 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
                 </CardActions>
             </Card>
 
-            <ConfirmCancelDialog open={openConfirm} onClose={handleConfirmClose} />
+            <ConfirmCancelDialog open={openConfirm} onClose={handleConfirmClose}/>
 
             {qrCodeData && hasPaymentId && (
                 <QRCodeModal
@@ -229,12 +305,12 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
             )}
 
             <Snackbar
-                anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+                anchorOrigin={{vertical: 'top', horizontal: 'left'}}
                 open={Boolean(errorMessage)}
                 autoHideDuration={4000}
                 onClose={() => setErrorMessage(null)}
             >
-                <Alert onClose={() => setErrorMessage(null)} severity="error" sx={{ width: '100%' }}>
+                <Alert onClose={() => setErrorMessage(null)} severity="error" sx={{width: '100%'}}>
                     {errorMessage}
                 </Alert>
             </Snackbar>

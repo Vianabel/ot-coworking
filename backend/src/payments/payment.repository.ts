@@ -24,7 +24,15 @@ export class PaymentRepository {
         return this.prisma.payment.findUnique({
           where: { paymentId },
           include: {
-            RentalRecord: { include: { User: true, Coworking: true } },
+            RentalRecord: {
+              include: {
+                User: true,
+                Coworking: true,
+                Payment: {
+                  orderBy: { createdAt: 'asc' },
+                },
+              },
+            },
           },
         });
       },
@@ -61,33 +69,6 @@ export class PaymentRepository {
           where: { id: paymentId },
           data: { receiptId },
         });
-      },
-    );
-  }
-
-  async updatePaymentAndRentalStatus(
-    paymentId: number,
-    rentalRecordId: number,
-    status: string,
-  ) {
-    return this.metricsService.trackDatabaseQuery<any>(
-      'payments',
-      'update_payment_and_rental_status',
-      'payment',
-      async () => {
-        this.logger.debug(
-          `Обновление статуса платежа и аренды: ${paymentId}, ${rentalRecordId} -> ${status}`,
-        );
-        await this.prisma.$transaction([
-          this.prisma.payment.update({
-            where: { id: paymentId },
-            data: { paymentStatus: status },
-          }),
-          this.prisma.rentalRecord.update({
-            where: { id: rentalRecordId },
-            data: { status },
-          }),
-        ]);
       },
     );
   }
@@ -190,23 +171,6 @@ export class PaymentRepository {
     );
   }
 
-  async deletePaymentAndRental(paymentId: number, rentalId: number) {
-    return this.metricsService.trackDatabaseQuery<any>(
-      'payments',
-      'delete_payment_and_rental',
-      'payment',
-      async () => {
-        this.logger.debug(
-          `Удаление платежа и аренды: paymentId=${paymentId}, rentalId=${rentalId}`,
-        );
-        await this.prisma.$transaction([
-          this.prisma.payment.delete({ where: { id: paymentId } }),
-          this.prisma.rentalRecord.delete({ where: { id: rentalId } }),
-        ]);
-      },
-    );
-  }
-
   async createRentalRecord(
     userId: string,
     coworkingId: number,
@@ -263,30 +227,6 @@ export class PaymentRepository {
               ? JSON.parse(JSON.stringify(metadata))
               : undefined,
           },
-        });
-      },
-    );
-  }
-
-  async findUserPayments(userId: string, page: number, pageSize: number) {
-    return this.metricsService.trackDatabaseQuery<any>(
-      'payments',
-      'find_user_payments',
-      'payment',
-      async () => {
-        this.logger.debug(
-          `Поиск платежей пользователя: userId=${userId}, page=${page}, pageSize=${pageSize}`,
-        );
-        return this.prisma.payment.findMany({
-          where: { paymentStatus: 'succeeded', RentalRecord: { userId } },
-          include: {
-            RentalRecord: {
-              include: { Coworking: { select: { name: true } } },
-            },
-          },
-          skip: (page - 1) * pageSize,
-          take: pageSize,
-          orderBy: { createdAt: 'desc' },
         });
       },
     );
@@ -435,23 +375,6 @@ export class PaymentRepository {
     );
   }
 
-  async countUserPayments(userId: string) {
-    return this.metricsService.trackDatabaseQuery<number>(
-      'payments',
-      'count_user_payments',
-      'payment',
-      async () => {
-        this.logger.debug(`Подсчёт платежей пользователя: userId=${userId}`);
-        return this.prisma.payment.count({
-          where: {
-            paymentStatus: 'succeeded',
-            RentalRecord: { userId },
-          },
-        });
-      },
-    );
-  }
-
   async findUserRentalsWithFilters(
     userId: string,
     page: number,
@@ -593,64 +516,6 @@ export class PaymentRepository {
     );
   }
 
-  async countUserRentals(
-    userId: string,
-    filters: {
-      isCurrent?: boolean;
-      search?: string;
-      dateFrom?: Date;
-      dateTo?: Date;
-    },
-  ): Promise<number> {
-    return this.metricsService.trackDatabaseQuery<number>(
-      'payments',
-      'count_user_rentals',
-      'rental_record',
-      async () => {
-        this.logger.debug(`Подсчёт аренд пользователя с фильтрами`, {
-          userId,
-          filters,
-        });
-
-        const where: any = {
-          userId,
-          Payment: { some: { paymentStatus: 'succeeded' } },
-        };
-
-        if (filters.isCurrent !== undefined) {
-          const now = new Date();
-          if (filters.isCurrent) {
-            where.time_end = { gte: now };
-            where.status = { notIn: ['canceled', 'refunded'] };
-          } else {
-            where.OR = [
-              { time_end: { lt: now } },
-              { status: { in: ['canceled', 'refunded'] } },
-            ];
-          }
-        } else {
-          where.status = {
-            in: ['succeeded', 'completed', 'refunded', 'canceled'],
-          };
-        }
-
-        if (filters.search) {
-          where.Coworking = {
-            name: { contains: filters.search, mode: 'insensitive' },
-          };
-        }
-
-        if (filters.dateFrom || filters.dateTo) {
-          where.time_start = {};
-          if (filters.dateFrom) where.time_start.gte = filters.dateFrom;
-          if (filters.dateTo) where.time_start.lte = filters.dateTo;
-        }
-
-        return this.prisma.rentalRecord.count({ where });
-      },
-    );
-  }
-
   async findActiveRentalsWithExclusion(
     coworkingId: number,
     start: Date,
@@ -740,12 +605,15 @@ export class PaymentRepository {
         this.logger.debug(
           `Обновление интервала аренды: rentalId=${rentalId}, newStart=${newStart.toISOString()}, newEnd=${newEnd.toISOString()}`,
         );
+        const rentalDate = new Date(newStart);
+        rentalDate.setHours(0, 0, 0, 0);
+
         await this.prisma.rentalRecord.update({
           where: { id: rentalId },
           data: {
             time_start: newStart,
             time_end: newEnd,
-            date_of_rent: new Date(newStart.setHours(0, 0, 0, 0)), // дата без времени
+            date_of_rent: rentalDate,
           },
         });
       },

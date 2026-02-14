@@ -8,6 +8,12 @@ export interface PaymentItem {
     timeEnd: Date;
     amount: number;
     paymentId: string | null;
+    payments: Array<{
+        paymentId: string;
+        amount: number;
+        createdAt: Date;
+        receiptId?: string | null;
+    }>;
     status: string;
     isCurrent: boolean;
 }

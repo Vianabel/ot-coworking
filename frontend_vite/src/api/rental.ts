@@ -67,7 +67,11 @@ export const getUserRentals = async (
         dateTo?: Date;
     }
 ): Promise<{ items: PaymentItem[]; totalCount: number }> => {
-    const params: any = { page, pageSize };
+    const params: any = {
+        page,
+        pageSize,
+        _t: Date.now()
+    };
     if (filters?.isCurrent !== undefined) params.isCurrent = filters.isCurrent;
     if (filters?.search) params.search = filters.search;
     if (filters?.dateFrom) params.dateFrom = filters.dateFrom.toISOString();
@@ -81,11 +85,12 @@ export const getUserRentals = async (
         coworkingId: item.coworkingId,
         coworkingName: item.coworkingName,
         pricePerHour: item.pricePerHour,
-        dateOfRent: item.dateOfRent ? new Date(item.dateOfRent) : new Date(0), // fallback
+        dateOfRent: item.dateOfRent ? new Date(item.dateOfRent) : new Date(0),
         timeStart: item.timeStart ? new Date(item.timeStart) : new Date(0),
         timeEnd: item.timeEnd ? new Date(item.timeEnd) : new Date(0),
         amount: item.amount ?? 0,
         paymentId: item.paymentId ?? null,
+        payments: item.payments || [],
         status: item.status ?? 'unknown',
         isCurrent: item.isCurrent ?? false,
     }));
