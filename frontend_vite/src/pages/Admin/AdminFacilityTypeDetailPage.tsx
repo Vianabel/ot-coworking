@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, {useEffect, useState} from 'react';
 import {
     Container,
     Typography,
@@ -12,13 +12,13 @@ import {
     CircularProgress,
     Grid
 } from '@mui/material';
-import { useParams, useNavigate } from 'react-router-dom';
-import { fetchFacilityTypeById } from '../../api/facilityType';
-import { fetchPropertiesByFacilityType, deleteFacilityProperty } from '../../api/facilityProperty';
-import { fetchFacilityCategoryById } from '../../api/facilityCategory';
-import { FacilityType } from '../../types/facilityType';
-import { FacilityProperty } from '../../types/facilityProperty';
-import { FacilityCategory } from '../../types/facilityCategory';
+import {useParams, useNavigate} from 'react-router-dom';
+import {fetchFacilityTypeById} from '../../api/facilityType';
+import {fetchPropertiesByFacilityType, deleteFacilityProperty} from '../../api/facilityProperty';
+import {fetchFacilityCategoryById} from '../../api/facilityCategory';
+import {FacilityType} from '../../types/facilityType';
+import {FacilityProperty} from '../../types/facilityProperty';
+import {FacilityCategory} from '../../types/facilityCategory';
 import AdminFacilityPropertyCard from '../../components/AdminFacilityPropertyCard';
 import ConfirmDeleteDialog from '../../components/ConfirmDeleteDialog';
 import FacilityPropertyModal from '../../components/FacilityPropertyModal';
@@ -28,7 +28,7 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import CategoryIcon from '@mui/icons-material/Category';
 
 const AdminFacilityTypeDetailPage: React.FC = () => {
-    const { id } = useParams<{ id: string }>();
+    const {id} = useParams<{ id: string }>();
     const facilityTypeId = Number(id);
     const navigate = useNavigate();
     const [facilityType, setFacilityType] = useState<FacilityType | null>(null);

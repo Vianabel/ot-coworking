@@ -40,7 +40,6 @@ export class AvailabilityService {
     availableSlots: Array<{ startHour: number; endHour: number }>;
     workHours: { open: number; close: number };
   }> {
-    // Проверка лимита
     this.validateDateLimit(start, 'checkAvailability start');
     this.validateDateLimit(end, 'checkAvailability end');
 

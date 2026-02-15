@@ -17,7 +17,7 @@ import { useNavigate } from 'react-router-dom';
 import { deleteCoworking, fetchFilteredCoworkings } from '../../api/coworking';
 import { fetchCitiesForFilter } from '../../api/location';
 import { fetchCategories } from '../../api/category';
-import {fetchAllFacilityTypes, fetchFacilityTypes} from '../../api/facilityType';
+import {fetchAllFacilityTypes} from '../../api/facilityType';
 import { Coworking } from '../../types/coworking';
 import { Category } from '../../types/category';
 import { Location } from '../../types/location';

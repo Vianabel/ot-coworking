@@ -31,9 +31,3 @@ export interface FeedbackPagination {
     page: number;
     totalPages: number;
 }
-
-export interface CreateFeedbackWithMediaDto extends FeedbackDto {
-    photos?: File[];
-    video?: File;
-    deletedMediaIds?: number[];
-}

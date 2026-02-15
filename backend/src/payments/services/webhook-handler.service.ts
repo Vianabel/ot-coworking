@@ -47,7 +47,6 @@ export class WebhookHandlerService {
       throw new NotFoundException('Платёж не найден');
     }
 
-    // Создаём чек возврата
     try {
       const receipt = await this.receiptService.createReceipt(
         refund.payment_id,

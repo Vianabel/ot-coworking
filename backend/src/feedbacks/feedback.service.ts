@@ -566,26 +566,6 @@ export class FeedbackService {
     );
   }
 
-  private convertProcessedPhotoToDto(
-    photo: ProcessedPhoto,
-  ): CreateFeedbackMediaDto {
-    return {
-      mediaType: photo.mediaType,
-      mediaUrl: photo.mediaUrl,
-      thumbnailUrl: photo.thumbnailUrl || undefined,
-    };
-  }
-
-  private convertProcessedVideoToDto(
-    video: ProcessedVideo,
-  ): CreateFeedbackMediaDto {
-    return {
-      mediaType: video.mediaType,
-      mediaUrl: video.mediaUrl,
-      thumbnailUrl: video.thumbnailUrl || undefined,
-    };
-  }
-
   async canLeaveFeedback(
     coworkingId: number,
     userId: string,

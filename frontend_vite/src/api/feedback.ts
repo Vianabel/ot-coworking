@@ -1,5 +1,5 @@
 import api from './api';
-import { Feedback, FeedbackDto, FeedbackPagination } from '../types/feedback';
+import { Feedback, FeedbackPagination } from '../types/feedback';
 
 export const fetchFeedbacks = async (
     coworkingId: number,

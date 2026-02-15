@@ -2,12 +2,9 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
-  IsInt,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
-  Min,
   ValidateNested,
 } from 'class-validator';
 import { CreateFeedbackMediaDto } from './feedback-media.dto';
@@ -20,7 +17,7 @@ export class CreateFeedbackWithMediaDto {
 
   @ApiProperty()
   @IsString()
-  rating: string; // Оставляем как string
+  rating: string;
 
   @ApiProperty({ type: [CreateFeedbackMediaDto], required: false })
   @IsOptional()
@@ -53,7 +50,7 @@ export class UpdateFeedbackWithMediaDto {
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
-  rating?: string; // Оставляем как string
+  rating?: string;
 
   @ApiProperty({ type: [CreateFeedbackMediaDto], required: false })
   @IsOptional()

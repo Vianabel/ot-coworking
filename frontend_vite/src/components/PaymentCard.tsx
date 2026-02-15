@@ -8,7 +8,7 @@ import {
     Snackbar,
     Alert,
     Box,
-    Chip, MenuItem, Menu, LinearProgress
+    MenuItem, Menu, LinearProgress
 } from '@mui/material';
 import {PaymentItem} from '../types/PaymentItem';
 import {cancelPayment, getCoworkingId, getReceipt} from '../api/rental';

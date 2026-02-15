@@ -257,7 +257,6 @@ export class FeedbackController {
       },
     );
 
-    // Преобразуем DTO
     const parsedDto: CreateFeedbackWithMediaDto = {
       feedbackText: dto.feedbackText,
       rating: dto.rating,
@@ -315,10 +314,9 @@ export class FeedbackController {
     const userId: string = req.user.id;
     const userRoleFromReq: string = req.user.role;
 
-    // Преобразуем DTO
     const parsedDto: UpdateFeedbackWithMediaDto = {
       feedbackText: dto.feedbackText,
-      rating: dto.rating, // Оставляем как string
+      rating: dto.rating,
       deletedMediaIds: dto.deletedMediaIds,
     };
 

@@ -29,27 +29,6 @@ export interface CoworkingFacility {
     };
 }
 
-export interface ApiCoworkingFacility {
-    id: number;
-    quantity: number;
-    coworkingId: number;
-    facilityTypeId: number;
-    FacilityType: {
-        id: number;
-        facilityCategoryId: number;
-        FacilityCategory?: {
-            id: number;
-            name: string;
-        };
-        Properties?: Array<{
-            id: number;
-            name: string;
-            value: string;
-            facilityTypeId: number;
-        }>;
-    };
-}
-
 export interface CreateFacilityTypeDto {
     facilityCategoryId: number;
 }

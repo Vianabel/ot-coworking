@@ -44,7 +44,6 @@ export const FeedbackReactions = ({
     const [showLoginPrompt, setShowLoginPrompt] = useState(false);
     const navigate = useNavigate();
 
-    // Флаг для предотвращения повторных кликов во время отправки запроса
     const [isProcessing, setIsProcessing] = useState(false);
 
     useEffect(() => {
@@ -64,54 +63,45 @@ export const FeedbackReactions = ({
             return;
         }
 
-        if (isProcessing) return; // Предотвращаем повторные клики
+        if (isProcessing) return;
 
         setError(null);
         setIsProcessing(true);
 
-        // Сохраняем предыдущее состояние для возможного отката
         const prevUserReaction = userReaction;
         const prevLikes = likes;
         const prevDislikes = dislikes;
 
-        // Рассчитываем новое состояние
         let newUserReaction: 'LIKE' | 'DISLIKE' | null = null;
         let newLikes = likes;
         let newDislikes = dislikes;
 
         if (reactionType === 'LIKE') {
             if (userReaction === 'LIKE') {
-                // Убираем лайк
                 newUserReaction = null;
                 newLikes = likes - 1;
             } else if (userReaction === 'DISLIKE') {
-                // Меняем дизлайк на лайк
                 newUserReaction = 'LIKE';
                 newLikes = likes + 1;
                 newDislikes = dislikes - 1;
             } else {
-                // Ставим лайк
                 newUserReaction = 'LIKE';
                 newLikes = likes + 1;
             }
         } else {
             if (userReaction === 'DISLIKE') {
-                // Убираем дизлайк
                 newUserReaction = null;
                 newDislikes = dislikes - 1;
             } else if (userReaction === 'LIKE') {
-                // Меняем лайк на дизлайк
                 newUserReaction = 'DISLIKE';
                 newDislikes = dislikes + 1;
                 newLikes = likes - 1;
             } else {
-                // Ставим дизлайк
                 newUserReaction = 'DISLIKE';
                 newDislikes = dislikes + 1;
             }
         }
 
-        // Немедленно обновляем UI (оптимистичное обновление)
         setUserReaction(newUserReaction);
         setLikes(newLikes);
         setDislikes(newDislikes);
@@ -121,14 +111,12 @@ export const FeedbackReactions = ({
         }
 
         try {
-            // Отправляем запрос на сервер
             if (reactionType === 'LIKE') {
                 await toggleLike(feedbackId);
             } else {
                 await toggleDislike(feedbackId);
             }
         } catch (error: any) {
-            // Откатываем состояние при ошибке
             setUserReaction(prevUserReaction);
             setLikes(prevLikes);
             setDislikes(prevDislikes);
@@ -299,7 +287,7 @@ export const FeedbackReactions = ({
                                     opacity: 1
                                 }
                             }}
-                            disabled={!isAuthenticated} // Отключаем только для неавторизованных
+                            disabled={!isAuthenticated}
                         >
                             {userReaction === 'LIKE' ? (
                                 <ThumbUp fontSize="small" />
@@ -349,13 +337,12 @@ export const FeedbackReactions = ({
                                         : 'inherit'
                                 },
                                 opacity: isAuthenticated ? 1 : 0.7,
-                                // Убираем стандартное поведение disabled
                                 '&.Mui-disabled': {
                                     color: userReaction === 'DISLIKE' ? 'error.main' : 'inherit',
                                     opacity: 1
                                 }
                             }}
-                            disabled={!isAuthenticated} // Отключаем только для неавторизованных
+                            disabled={!isAuthenticated}
                         >
                             {userReaction === 'DISLIKE' ? (
                                 <ThumbDown fontSize="small" />

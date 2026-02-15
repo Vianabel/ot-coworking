@@ -1,10 +1,5 @@
 import api from './api';
-import {
-    Picture,
-    CreatePictureDto,
-    UpdatePictureDto,
-    DeletePictureDto,
-} from '../types/picture';
+import { Picture } from '../types/picture';
 
 export const fetchPictureById = async (id: number): Promise<Picture> => {
     const response = await api.get(`/pictures/${id}`);

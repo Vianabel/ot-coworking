@@ -9,9 +9,6 @@ export class SafeLogger {
     logger.setContext(context);
   }
 
-  /**
-   * Логирование начала метода
-   */
   start(method: string, args?: any) {
     this.logger.debug(
       {
@@ -24,9 +21,6 @@ export class SafeLogger {
     );
   }
 
-  /**
-   * Логирование успешного завершения метода
-   */
   success(method: string, result?: any, startTime?: number) {
     const duration = startTime ? Date.now() - startTime : 0;
     this.logger.debug(
@@ -41,9 +35,6 @@ export class SafeLogger {
     );
   }
 
-  /**
-   * Логирование ошибки метода
-   */
   error(method: string, error: Error, startTime?: number) {
     const duration = startTime ? Date.now() - startTime : 0;
     this.logger.error(
@@ -59,9 +50,6 @@ export class SafeLogger {
     );
   }
 
-  /**
-   * Логирование информации
-   */
   info(message: string, data?: any) {
     this.logger.info(
       {
@@ -73,9 +61,6 @@ export class SafeLogger {
     );
   }
 
-  /**
-   * Логирование предупреждения
-   */
   warn(message: string, data?: any) {
     this.logger.warn(
       {
@@ -87,9 +72,6 @@ export class SafeLogger {
     );
   }
 
-  /**
-   * Логирование отладки
-   */
   debug(message: string, data?: any) {
     this.logger.debug(
       {
@@ -101,54 +83,9 @@ export class SafeLogger {
     );
   }
 
-  /**
-   * Создание дочернего логгера с новым контекстом
-   */
   child(childContext: string): SafeLogger {
     return new SafeLogger(this.logger, `${this.context}.${childContext}`);
   }
-
-  /**
-   * Хелпер для безопасного логирования метода
-   */
-  async wrapMethod<T>(
-    methodName: string,
-    method: () => Promise<T>,
-    args?: any,
-  ): Promise<T> {
-    const startTime = Date.now();
-
-    try {
-      this.start(methodName, args);
-      const result = await method();
-      this.success(methodName, result, startTime);
-      return result;
-    } catch (error) {
-      this.error(methodName, error as Error, startTime);
-      throw error;
-    }
-  }
-
-  /**
-   * Хелпер для безопасного логирования метода без возврата значения
-   */
-  async wrapVoidMethod(
-    methodName: string,
-    method: () => Promise<void>,
-    args?: any,
-  ): Promise<void> {
-    const startTime = Date.now();
-
-    try {
-      this.start(methodName, args);
-      await method();
-      this.success(methodName, undefined, startTime);
-    } catch (error) {
-      this.error(methodName, error as Error, startTime);
-      throw error;
-    }
-  }
-
   private sanitizeArgs(args: any): any {
     if (args === undefined || args === null) return args;
 
@@ -162,7 +99,6 @@ export class SafeLogger {
   private sanitizeResult(result: any): any {
     if (result === undefined || result === null) return result;
 
-    // Не логируем большие объекты
     if (typeof result === 'object') {
       if (Buffer.isBuffer(result)) return '[Buffer]';
       if (result.constructor?.name === 'Stream') return '[Stream]';
@@ -181,12 +117,4 @@ export class SafeLogger {
       return '[Error sanitizing data]';
     }
   }
-}
-
-// Фабрика для создания логгеров
-export function createSafeLogger(
-  logger: PinoLogger,
-  context: string,
-): SafeLogger {
-  return new SafeLogger(logger, context);
 }

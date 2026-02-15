@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Container, TextField, Button, Typography, Paper, CircularProgress } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { fetchLocationById, addLocation, updateLocation } from '../../api/location';
-import { CreateLocationDto, UpdateLocationDto } from '../../types/location';
+import { CreateLocationDto } from '../../types/location';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';

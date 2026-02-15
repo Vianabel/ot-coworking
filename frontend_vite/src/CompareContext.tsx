@@ -1,4 +1,3 @@
-// CompareContext.tsx
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Coworking } from './types/coworking';
 import { fetchCoworkingById } from './api/coworking';
@@ -28,19 +27,17 @@ export const CompareProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const [items, setItems] = useState<Coworking[]>([]);
     const [open, setOpen] = useState(false);
 
-    // Загружаем данные для всех ids при инициализации
     useEffect(() => {
         const loadInitialItems = async () => {
             const results = await Promise.all(ids.map(id => fetchCoworkingById(id)));
-            setItems(results.filter(Boolean)); // Фильтруем возможные null/undefined
+            setItems(results.filter(Boolean));
         };
 
         if (ids.length > 0) {
             loadInitialItems();
         }
-    }, []); // Только при монтировании
+    }, []);
 
-    // Сохраняем ids в localStorage
     useEffect(() => {
         localStorage.setItem('compareIds', JSON.stringify(ids));
     }, [ids]);
@@ -50,7 +47,6 @@ export const CompareProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
         setIds(prev => [...prev, id]);
 
-        // Загружаем данные для нового коворкинга
         try {
             const coworking = await fetchCoworkingById(id);
             setItems(prev => [...prev, coworking]);

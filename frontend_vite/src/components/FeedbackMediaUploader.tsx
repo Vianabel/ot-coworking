@@ -113,29 +113,24 @@ export const FeedbackMediaUploader: React.FC<FeedbackMediaUploaderProps> = ({
         [existingMedia, deletedMediaIds]
     );
 
-    // Общее количество фото (существующие не удаленные + новые)
     const totalPhotos = activeExistingPhotos.length + photos.length;
 
-    // Флаг, есть ли видео (существующее не удаленное или новое)
     const hasVideo = !!activeExistingVideo || !!video;
 
     const handlePhotoUpload = useCallback((files: FileList) => {
         const newPhotos = Array.from(files);
 
-        // Проверяем общее количество фото
         if (totalPhotos + newPhotos.length > maxPhotos) {
             setErrors([`Максимум ${maxPhotos} фотографий можно загрузить. У вас уже ${totalPhotos} фото`]);
             return;
         }
 
-        // Проверка размера файлов
         const oversizedPhotos = newPhotos.filter(file => file.size > 2 * 1024 * 1024);
         if (oversizedPhotos.length > 0) {
             setErrors(['Размер фотографий не должен превышать 2 МБ']);
             return;
         }
 
-        // Проверка типа файлов
         const invalidPhotos = newPhotos.filter(file => !file.type.startsWith('image/'));
         if (invalidPhotos.length > 0) {
             setErrors(['Пожалуйста, загружайте только изображения']);
@@ -154,19 +149,16 @@ export const FeedbackMediaUploader: React.FC<FeedbackMediaUploaderProps> = ({
             return;
         }
 
-        // Проверка размера видео
         if (file.size > 100 * 1024 * 1024) {
             setErrors(['Размер видео не должен превышать 100 МБ']);
             return;
         }
 
-        // Проверка типа файла
         if (!file.type.startsWith('video/')) {
             setErrors(['Пожалуйста, загружайте только видео файлы']);
             return;
         }
 
-        // Проверка длительности видео (предварительная)
         const videoElement = document.createElement('video');
         videoElement.preload = 'metadata';
 
@@ -202,7 +194,6 @@ export const FeedbackMediaUploader: React.FC<FeedbackMediaUploaderProps> = ({
         onMediaChange(photos, video || undefined, [...deletedMediaIds, mediaId]);
     };
 
-    // Функция для восстановления удаленного медиа
     const handleRestoreExistingMedia = (mediaId: number) => {
         setDeletedMediaIds(prev => prev.filter(id => id !== mediaId));
         onMediaChange(photos, video || undefined, deletedMediaIds.filter(id => id !== mediaId));

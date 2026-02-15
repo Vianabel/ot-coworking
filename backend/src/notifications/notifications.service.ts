@@ -59,7 +59,6 @@ export class NotificationService {
     }
   }
 
-  @Cron('*/10 * * * * *')
   @Cron(CronExpression.EVERY_5_MINUTES)
   async sendPush30MinutesBeforeEnd() {
     const now = new Date();

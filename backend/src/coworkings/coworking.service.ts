@@ -131,7 +131,6 @@ export class CoworkingService {
           totalPages: Math.ceil(total / limit),
         });
 
-        // Записываем специфичные метрики для коворкингов
         this.metricsService.recordCoworkingOperation(
           'get_filtered',
           'success',
@@ -171,7 +170,6 @@ export class CoworkingService {
 
         this.logger.debug(`Коворкинг найден: ${coworking.name}`, { userRole });
 
-        // Записываем специфичные метрики для коворкингов
         this.metricsService.recordCoworkingOperation(
           'get_by_id',
           'success',
@@ -208,7 +206,6 @@ export class CoworkingService {
           userRole,
         });
 
-        // Записываем специфичные метрики для коворкингов
         this.metricsService.recordCoworkingOperation(
           'create',
           'success',
@@ -302,7 +299,6 @@ export class CoworkingService {
           { userRole },
         );
 
-        // Записываем специфичные метрики для коворкингов
         this.metricsService.recordCoworkingOperation(
           'copy',
           'success',
@@ -349,7 +345,6 @@ export class CoworkingService {
         const result = await this.coworkingRepository.updateCoworking(id, dto);
         this.logger.info(`Коворкинг ID: ${id} успешно обновлен`, { userRole });
 
-        // Записываем специфичные метрики для коворкингов
         this.metricsService.recordCoworkingOperation(
           'update',
           'success',
@@ -385,7 +380,6 @@ export class CoworkingService {
         await this.coworkingRepository.deleteCoworking(id);
         this.logger.info(`Коворкинг ID: ${id} успешно удален`, { userRole });
 
-        // Записываем специфичные метрики для коворкингов
         this.metricsService.recordCoworkingOperation(
           'delete',
           'success',

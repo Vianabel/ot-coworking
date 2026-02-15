@@ -8,7 +8,6 @@ export const SENSITIVE_FIELDS = [
   'email',
 ];
 
-// Вспомогательная функция для детекции циклических ссылок
 function isCyclic(obj: any): boolean {
   const seenObjects = new WeakSet();
 
@@ -37,12 +36,10 @@ export function sanitizeObject<T>(obj: T, seen = new WeakSet()): T {
     return obj;
   }
 
-  // Если это циклическая ссылка, возвращаем строку
   if (seen.has(obj)) {
     return '[Circular Reference]' as any;
   }
 
-  // Для объектов с циклическими ссылками возвращаем упрощенное представление
   if (isCyclic(obj)) {
     if (obj.constructor && obj.constructor.name) {
       return `[Cyclic ${obj.constructor.name}]` as any;
@@ -52,7 +49,6 @@ export function sanitizeObject<T>(obj: T, seen = new WeakSet()): T {
 
   seen.add(obj);
 
-  // Обработка специальных случаев
   if (obj instanceof Date) {
     return obj;
   }
@@ -63,12 +59,10 @@ export function sanitizeObject<T>(obj: T, seen = new WeakSet()): T {
     return result;
   }
 
-  // Для обычных объектов
   const result: any = {};
 
   for (const key in obj) {
     if (Object.prototype.hasOwnProperty.call(obj, key)) {
-      // Пропускаем технические поля Express
       if (
         key === 'socket' ||
         key === 'res' ||

@@ -506,7 +506,6 @@ const AdminFeedbacksPage: React.FC = () => {
     );
 };
 
-// Новый компонент диалога редактирования с поддержкой медиа
 interface EditFeedbackDialogProps {
     open: boolean;
     feedback: Feedback;
@@ -549,17 +548,14 @@ const EditFeedbackDialog: React.FC<EditFeedbackDialogProps> = ({
         formData.append('feedbackText', feedbackText);
         formData.append('rating', rating.toString());
 
-        // Добавляем новые фото
         photos.forEach(photo => {
             formData.append('photos', photo);
         });
 
-        // Добавляем новое видео
         if (video) {
             formData.append('video', video);
         }
 
-        // Добавляем удаленные медиа
         if (deletedMediaIds.length > 0) {
             formData.append('deletedMediaIds', JSON.stringify(deletedMediaIds));
         }

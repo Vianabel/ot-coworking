@@ -28,7 +28,6 @@ import {CompareProvider} from "./CompareContext";
 import { ComparePanel } from './components/ComparePanel';
 import FavoritePage from "./pages/Client/FavoritePage";
 import AdminFeedbacksPage from "./pages/Admin/AdminFeedbacksPage";
-import {GoogleSuccessHandler} from "./components/GoogleSuccessHandler";
 import StatisticsMainPage from "./pages/Admin/statistics/StatisticsMainPage";
 import FinanceStatisticsPage from "./pages/Admin/statistics/FinanceStatisticsPage";
 import BookingsStatisticsPage from "./pages/Admin/statistics/BookingsStatisticsPage";

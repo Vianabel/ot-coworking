@@ -20,8 +20,7 @@ import {
     Fade,
     Zoom,
     CircularProgress,
-    Paper,
-    Divider
+    Paper
 } from '@mui/material';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Pagination, Autoplay } from 'swiper/modules';
@@ -63,8 +62,6 @@ import CloseIcon from "@mui/icons-material/Close";
 import L from "leaflet";
 import {FeedbackMediaUploader} from "../../components/FeedbackMediaUploader";
 import {FeedbackMediaViewer} from "../../components/FeedbackMediaViewer";
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3408';
 
 const DetailItem = styled(Paper)(({ theme }) => ({
     display: 'flex',

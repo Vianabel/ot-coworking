@@ -19,9 +19,6 @@ export interface OperationMetrics {
 export class MetricsService implements OnModuleInit {
   private registry = new Registry();
 
-  // ========== УНИВЕРСАЛЬНЫЕ МЕТРИКИ ==========
-
-  // Метрики для всех сущностей
   public entityOperations = new Counter({
     name: 'coworking_entity_operations_total',
     help: 'Total operations on all entities',
@@ -29,7 +26,6 @@ export class MetricsService implements OnModuleInit {
     registers: [this.registry],
   });
 
-  // Время выполнения операций по сущностям
   public entityOperationDuration = new Histogram({
     name: 'coworking_entity_operation_duration_seconds',
     help: 'Entity operation duration in seconds',
@@ -38,15 +34,12 @@ export class MetricsService implements OnModuleInit {
     registers: [this.registry],
   });
 
-  // Активность пользователей
   public userActivities = new Counter({
     name: 'coworking_user_activities_total',
     help: 'Total user activities by type',
     labelNames: ['entity', 'operation', 'user_role', 'action_type'],
     registers: [this.registry],
   });
-
-  // ========== ТЕХНИЧЕСКИЕ МЕТРИКИ ==========
 
   public httpRequestDuration = new Histogram({
     name: 'coworking_http_request_duration_seconds',
@@ -64,9 +57,6 @@ export class MetricsService implements OnModuleInit {
     registers: [this.registry],
   });
 
-  // ========== БИЗНЕС-МЕТРИКИ ДЛЯ КОНКРЕТНЫХ СУЩНОСТЕЙ ==========
-
-  // Метрики для категорий
   public categoryMetrics = new Counter({
     name: 'coworking_category_metrics_total',
     help: 'Category specific metrics',
@@ -74,7 +64,6 @@ export class MetricsService implements OnModuleInit {
     registers: [this.registry],
   });
 
-  // Метрики для коворкингов
   public coworkingMetrics = new Counter({
     name: 'coworking_coworking_metrics_total',
     help: 'Coworking specific metrics',
@@ -82,7 +71,6 @@ export class MetricsService implements OnModuleInit {
     registers: [this.registry],
   });
 
-  // Метрики для платежей
   public paymentMetrics = new Counter({
     name: 'coworking_payment_metrics_total',
     help: 'Payment specific metrics',
@@ -90,15 +78,12 @@ export class MetricsService implements OnModuleInit {
     registers: [this.registry],
   });
 
-  // Метрики для пользователей
   public userMetrics = new Counter({
     name: 'coworking_user_metrics_total',
     help: 'User specific metrics',
     labelNames: ['operation', 'status', 'user_role', 'action'],
     registers: [this.registry],
   });
-
-  // ========== СИСТЕМНЫЕ МЕТРИКИ ==========
 
   public memoryUsage = new Gauge({
     name: 'coworking_memory_usage_bytes',
@@ -113,10 +98,6 @@ export class MetricsService implements OnModuleInit {
     labelNames: ['entity', 'operation', 'error_type', 'user_role'],
     registers: [this.registry],
   });
-
-  // ========== ХЕЛПЕРЫ ==========
-
-  private operationTimers = new Map<string, number>();
 
   constructor() {
     collectDefaultMetrics({ register: this.registry });
@@ -136,11 +117,6 @@ export class MetricsService implements OnModuleInit {
     }, 15000);
   }
 
-  // ========== ОСНОВНЫЕ МЕТОДЫ ДЛЯ СЕРВИСОВ ==========
-
-  /**
-   * Универсальный метод для отслеживания операций
-   */
   async trackOperation<T>(
     entity: string,
     operation: string,
@@ -153,7 +129,6 @@ export class MetricsService implements OnModuleInit {
       const result = await action();
       const duration = Date.now() - startTime;
 
-      // Записываем универсальные метрики
       this.entityOperations.inc({
         entity,
         operation,
@@ -207,28 +182,6 @@ export class MetricsService implements OnModuleInit {
     }
   }
 
-  /**
-   * Метод для специфичных метрик категорий
-   */
-  recordCategoryOperation(
-    operation: string,
-    status: 'success' | 'error',
-    userRole: string,
-    additionalLabels?: Record<string, string>,
-  ) {
-    const labels = {
-      operation,
-      status,
-      user_role: userRole,
-      ...additionalLabels,
-    };
-
-    this.categoryMetrics.inc(labels);
-  }
-
-  /**
-   * Метод для специфичных метрик коворкингов
-   */
   recordCoworkingOperation(
     operation: string,
     status: 'success' | 'error',
@@ -245,28 +198,6 @@ export class MetricsService implements OnModuleInit {
     this.coworkingMetrics.inc(labels);
   }
 
-  /**
-   * Метод для специфичных метрик платежей
-   */
-  recordPaymentOperation(
-    operation: string,
-    status: 'success' | 'error',
-    userRole: string,
-    additionalLabels?: Record<string, string>,
-  ) {
-    const labels = {
-      operation,
-      status,
-      user_role: userRole,
-      ...additionalLabels,
-    };
-
-    this.paymentMetrics.inc(labels);
-  }
-
-  /**
-   * Метод для запросов к БД
-   */
   async trackDatabaseQuery<T>(
     entity: string,
     operation: string,
@@ -314,8 +245,6 @@ export class MetricsService implements OnModuleInit {
     }
   }
 
-  // ========== СУЩЕСТВУЮЩИЕ МЕТОДЫ ==========
-
   recordHttpRequest(
     method: string,
     route: string,
@@ -347,8 +276,6 @@ export class MetricsService implements OnModuleInit {
       user_role: userRole || 'anonymous',
     });
   }
-
-  // ========== ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ==========
 
   private normalizeRoute(route: string): string {
     if (!route) return 'unknown';

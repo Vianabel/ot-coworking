@@ -9,7 +9,6 @@ import {
 } from '@mui/material';
 import { useParams, useNavigate } from 'react-router-dom';
 import { addPicture, updatePicture, fetchPictureById } from '../../api/picture';
-import { CreatePictureDto } from '../../types/picture';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { styled } from '@mui/material/styles';

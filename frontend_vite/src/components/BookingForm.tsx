@@ -21,8 +21,8 @@ import {
 import {LocalizationProvider} from '@mui/x-date-pickers';
 import {AdapterDateFns} from '@mui/x-date-pickers/AdapterDateFns';
 import {ru} from 'date-fns/locale/ru';
-import {format, addDays, isSameDay, isToday, isPast, startOfWeek, endOfWeek, eachDayOfInterval} from 'date-fns';
-import {createRental, checkAvailability, getAvailableDates} from '../api/rental';
+import {format, isSameDay, isToday, isPast, startOfWeek, eachDayOfInterval} from 'date-fns';
+import {createRental, getAvailableDates} from '../api/rental';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import PaymentIcon from '@mui/icons-material/Payment';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
@@ -277,24 +277,12 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
         setSelectedDate(today);
     };
 
-    // Форматируем временные слоты для отображения в tooltip
-    const formatTimeSlots = (slots: TimeSlot[]): string => {
-        if (!slots || slots.length === 0) return 'Нет временных промежутков';
-
-        return slots
-            .map(slot => `${slot.startHour}:00-${slot.endHour}:00`)
-            .join(', ');
-    };
-
-    // Сокращенный формат для отображения в ячейке
     const formatShortTimeSlots = (slots: TimeSlot[]): string => {
         if (!slots || slots.length === 0) return '';
 
-        // Если есть хотя бы один слот, покажем первый
         const firstSlot = slots[0];
         let result = `${firstSlot.startHour}:00-${firstSlot.endHour}:00`;
 
-        // Если слотов больше 1, добавим "+N"
         if (slots.length > 1) {
             result = `${firstSlot.startHour}:00...+${slots.length}`;
         }
@@ -302,19 +290,17 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
         return result;
     };
 
-    // Генерируем массив дат на 2 недели
     const generateCalendarDates = () => {
         const start = new Date(calendarStart);
         start.setHours(0, 0, 0, 0);
 
         const end = new Date(start);
-        end.setDate(end.getDate() + 13); // 2 недели
+        end.setDate(end.getDate() + 13);
 
         return eachDayOfInterval({start, end});
     };
 
     const dates = generateCalendarDates();
-    // Разбиваем на 2 строки по 7 дней
     const firstWeekDates = dates.slice(0, 7);
     const secondWeekDates = dates.slice(7, 14);
 
@@ -363,7 +349,7 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
         const disabled = !available || past;
         const slots = info?.availableSlots || [];
         const dayNumber = format(date, 'd');
-        const dayOfWeek = format(date, 'EEEEEE', {locale: ru}); // 2 буквы для дня недели
+        const dayOfWeek = format(date, 'EEEEEE', {locale: ru});
 
         return (
             <div key={index} style={{ display: 'flex', justifyContent: 'center', flex: 1 }}>
@@ -407,8 +393,8 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
                 >
                     <Box
                         sx={{
-                            width: 56, // Фиксированная ширина
-                            height: 72, // Фиксированная высота
+                            width: 56,
+                            height: 72,
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
@@ -567,7 +553,7 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
                                     borderRadius: 2,
                                     backgroundColor: 'background.paper',
                                     position: 'relative',
-                                    minHeight: 320, // Фиксированная высота для всего календаря
+                                    minHeight: 320,
                                 }}
                             >
                                 {/* Заголовок и кнопки навигации */}
@@ -597,13 +583,11 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
                                     </Box>
                                 </Box>
 
-                                {/* Контейнер календаря с фиксированной высотой */}
                                 <Box sx={{
                                     position: 'relative',
-                                    minHeight: 250, // Фиксированная высота для сетки календаря
+                                    minHeight: 250,
                                     transition: 'all 0.3s ease',
                                 }}>
-                                    {/* Индикатор загрузки */}
                                     {loadingDates && (
                                         <Box
                                             sx={{

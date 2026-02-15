@@ -9,10 +9,9 @@ export const prometheusConfig: PrometheusOptions = {
   defaultMetrics: {
     enabled: true,
     config: {
-      // Сбор стандартных метрик Node.js
-      gcDurationBuckets: [0.001, 0.01, 0.1, 1, 2, 5], // Бакеты для GC
+      gcDurationBuckets: [0.001, 0.01, 0.1, 1, 2, 5],
     },
   },
-  path: '/metrics', // Эндпоинт для получения метрик
-  customMetricPrefix: 'coworking_', // Префикс для кастомных метрик
+  path: '/metrics',
+  customMetricPrefix: 'coworking_',
 };

@@ -53,7 +53,6 @@ const ClientPaymentsPage: React.FC = () => {
     const [filterType, setFilterType] = useState<'current' | 'past'>('current');
     const [searchTerm, setSearchTerm] = useState('');
 
-    // Даты всегда в состоянии, инициализируем 30 днями
     const [dateFrom, setDateFrom] = useState<Date | null>(null);
     const [dateTo, setDateTo] = useState<Date | null>(null);
     const [presetPeriod, setPresetPeriod] = useState<PresetPeriod>('30days');
@@ -198,28 +197,12 @@ const ClientPaymentsPage: React.FC = () => {
         setPagination(prev => ({ ...prev, page: value }));
     };
 
-    const handleCancelSuccess = () => {
-        loadPayments(pagination.page);
-    };
-
     const handleReceiptSuccess = (receiptData: any) => {
         setSelectedReceipt(receiptData);
     };
 
     const handleCloseReceipt = () => {
         setSelectedReceipt(null);
-    };
-
-    const handleExtendClick = (rental: PaymentItem) => {
-        setSelectedRental({
-            rentalId: rental.rentalId,
-            paymentId: rental.paymentId,
-            coworkingName: rental.coworkingName,
-            coworkingId: rental.coworkingId,
-            timeEnd: rental.timeEnd,
-            pricePerHour: rental.pricePerHour,
-        });
-        setExtendModalOpen(true);
     };
 
     const handleRentAgain = (rental: PaymentItem) => {

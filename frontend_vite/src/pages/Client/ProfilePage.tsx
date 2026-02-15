@@ -200,7 +200,7 @@ const ProfilePage: React.FC = () => {
             setSuccess('Настройки синхронизации обновлены');
         } catch {
             setError('Не удалось изменить настройки');
-            setCalendarAutoAdd(!checked); // откат
+            setCalendarAutoAdd(!checked);
         }
     };
 

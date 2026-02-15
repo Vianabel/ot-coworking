@@ -16,11 +16,6 @@ export const checkIsFavorite = async (coworkingId: number): Promise<{ isFavorite
     return response.data;
 };
 
-export const getFavoriteCount = async (coworkingId: number): Promise<{ count: number }> => {
-    const response = await api.get(`/favorites/count/${coworkingId}`);
-    return response.data;
-};
-
 export const addFavorite = async (dto: CreateFavoriteDto): Promise<Favorite> => {
     const response = await api.post('/favorites', dto);
     return response.data;

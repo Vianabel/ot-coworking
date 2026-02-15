@@ -1,5 +1,3 @@
-// feedback.repository.ts
-
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { MetricsService } from '../metrics/metrics.service';
@@ -368,7 +366,6 @@ export class FeedbackRepository {
       'update_with_media',
       'feedback',
       async () => {
-        // Удаляем медиа если есть
         if (deletedMediaIds.length > 0) {
           await this.prisma.feedbackMedia.deleteMany({
             where: {
@@ -378,7 +375,6 @@ export class FeedbackRepository {
           });
         }
 
-        // Обновляем отзыв
         const feedback = await this.prisma.feedback.update({
           where: { id: feedbackId },
           data: {
@@ -387,7 +383,6 @@ export class FeedbackRepository {
           },
         });
 
-        // Добавляем новые медиа
         if (media && media.length > 0) {
           await this.prisma.feedbackMedia.createMany({
             data: media.map((item) => ({
@@ -434,25 +429,6 @@ export class FeedbackRepository {
         return feedback;
       },
     );
-  }
-
-  async deleteFeedbackMedia(id: number) {
-    return this.metricsService.trackDatabaseQuery<any>(
-      'feedback',
-      'delete_media',
-      'feedback',
-      async () => {
-        return this.prisma.feedbackMedia.delete({
-          where: { id },
-        });
-      },
-    );
-  }
-
-  async countFeedbackMediaByFeedbackId(feedbackId: number) {
-    return this.prisma.feedbackMedia.count({
-      where: { feedbackId },
-    });
   }
 
   private async updateCoworkingRating(coworkingId: number) {

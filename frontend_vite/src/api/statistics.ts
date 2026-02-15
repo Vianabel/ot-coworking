@@ -8,7 +8,6 @@ import {
 } from "types/statistics"
 import api from "./api"
 
-// Финансовая статистика
 export const fetchRevenueOverview = async (params: PeriodDto) => {
     const response = await api.get("/statistics/revenue/overview", { params })
     return response.data
@@ -144,11 +143,6 @@ export const fetchCoworkingsSummary = async (params: PeriodDto) => {
     return response.data
 }
 
-export const fetchCoworkingDetailedStats = async (coworkingId: number, params: PeriodDto) => {
-    const response = await api.get(`/statistics/coworkings/${coworkingId}/detailed`, { params })
-    return response.data
-}
-
 export const fetchAverageRating = async (params: FeedbackStatsDto) => {
     const response = await api.get("/statistics/feedbacks/average-rating", { params })
     return response.data
@@ -176,11 +170,6 @@ export const fetchTextAnalytics = async (params: FeedbackStatsDto & { topWords?:
 
 export const fetchFeedbackSummary = async (params: FeedbackStatsDto) => {
     const response = await api.get("/statistics/feedbacks/summary", { params })
-    return response.data
-}
-
-export const fetchCoworkingFeedbackAnalysis = async (coworkingId: number, params: PeriodDto) => {
-    const response = await api.get(`/statistics/feedbacks/coworking/${coworkingId}/analysis`, { params })
     return response.data
 }
 

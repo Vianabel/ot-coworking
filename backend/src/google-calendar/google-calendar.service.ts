@@ -194,7 +194,7 @@ export class GoogleCalendarService {
       const calendar = google.calendar({ version: 'v3', auth });
 
       await calendar.events.delete({
-        calendarId: 'primary', // или token.calendarId, но primary – безопасно
+        calendarId: 'primary',
         eventId,
       });
 
