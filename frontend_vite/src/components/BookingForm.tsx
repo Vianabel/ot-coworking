@@ -63,10 +63,18 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
     const [calendarStart, setCalendarStart] = useState<Date>(startOfWeek(new Date(), {weekStartsOn: 1}));
 
     const MAX_DAYS_AHEAD = 30;
+    const MIN_DAYS_BACK = 7;
 
     const maxAllowedDate = useMemo(() => {
         const date = new Date();
         date.setDate(date.getDate() + MAX_DAYS_AHEAD);
+        date.setHours(0, 0, 0, 0);
+        return date;
+    }, []);
+
+    const minAllowedDate = useMemo(() => {
+        const date = new Date();
+        date.setDate(date.getDate() - MIN_DAYS_BACK);
         date.setHours(0, 0, 0, 0);
         return date;
     }, []);
@@ -248,7 +256,10 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
     const handlePrevWeek = () => {
         const newDate = new Date(calendarStart);
         newDate.setDate(newDate.getDate() - 7);
-        setCalendarStart(startOfWeek(newDate, {weekStartsOn: 1}));
+        if (newDate < minAllowedDate) {
+            return;
+        }
+        setCalendarStart(startOfWeek(newDate, { weekStartsOn: 1 }));
     };
 
     const handleNextWeek = () => {
@@ -313,12 +324,17 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
     };
 
     const isDateAvailable = (date: Date): boolean => {
+        if (date < minAllowedDate) return false;
         if (date > maxAllowedDate) return false;
         const info = getDateInfo(date);
         return info ? info.hasSlots : false;
     };
 
     const handleDateSelect = (date: Date) => {
+        if (date < minAllowedDate) {
+            setError(`Нельзя выбрать дату раньше ${format(minAllowedDate, 'd MMMM yyyy', { locale: ru })}`);
+            return;
+        }
         if (date > maxAllowedDate) {
             setError(`Нельзя выбрать дату более чем через ${MAX_DAYS_AHEAD} дней`);
             return;
@@ -565,7 +581,11 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
                                         Выберите дату
                                     </Typography>
                                     <Box sx={{ display: 'flex', gap: 1 }}>
-                                        <IconButton onClick={handlePrevWeek} size="small" disabled={loadingDates}>
+                                        <IconButton
+                                            onClick={handlePrevWeek}
+                                            size="small"
+                                            disabled={loadingDates || calendarStart <= minAllowedDate}
+                                        >
                                             <ChevronLeftIcon/>
                                         </IconButton>
                                         <IconButton onClick={handleToday} size="small" color="primary">

@@ -57,6 +57,12 @@ export class AvailabilityService {
       );
     }
 
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (start < today) {
+      throw new BadRequestException('Нельзя арендовать на прошедшую дату');
+    }
+
     const coworking =
       await this.coworkingRepository.getCoworkingByIdTime(coworkingId);
     if (!coworking) {
@@ -117,13 +123,29 @@ export class AvailabilityService {
       isToday: boolean;
     }>
   > {
+    const MAX_DAYS_AHEAD = 30;
+    const MIN_DAYS_BACK = 7;
+
     const maxDate = new Date();
-    maxDate.setDate(maxDate.getDate() + 30);
+    maxDate.setDate(maxDate.getDate() + MAX_DAYS_AHEAD);
     maxDate.setHours(0, 0, 0, 0);
+
+    const minDate = new Date();
+    minDate.setDate(minDate.getDate() - MIN_DAYS_BACK);
+    minDate.setHours(0, 0, 0, 0);
+
     if (start > maxDate) {
       this.logger.warn(
         'Запрос дат за пределами 30 дней, возвращаем пустой массив',
         { start, maxDate },
+      );
+      return [];
+    }
+
+    if (start < minDate) {
+      this.logger.warn(
+        'Запрос дат слишком далеко в прошлое, возвращаем пустой массив',
+        { start, minDate },
       );
       return [];
     }
