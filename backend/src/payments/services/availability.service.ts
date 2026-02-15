@@ -20,6 +20,17 @@ export class AvailabilityService {
     this.logger.setContext(AvailabilityService.name);
   }
 
+  private validateDateLimit(date: Date, context: string) {
+    const maxDate = new Date();
+    maxDate.setDate(maxDate.getDate() + 30);
+    maxDate.setHours(0, 0, 0, 0);
+    if (date > maxDate) {
+      throw new BadRequestException(
+        `Нельзя арендовать более чем на 30 дней вперёд. Запрошенная дата: ${date.toISOString()}`,
+      );
+    }
+  }
+
   async checkAvailability(
     coworkingId: number,
     start: Date,
@@ -29,6 +40,10 @@ export class AvailabilityService {
     availableSlots: Array<{ startHour: number; endHour: number }>;
     workHours: { open: number; close: number };
   }> {
+    // Проверка лимита
+    this.validateDateLimit(start, 'checkAvailability start');
+    this.validateDateLimit(end, 'checkAvailability end');
+
     this.logger.debug('Проверка доступности', {
       coworkingId,
       start,
@@ -102,13 +117,30 @@ export class AvailabilityService {
       isToday: boolean;
     }>
   > {
-    const cacheKey = `available_dates_${coworkingId}_${start.toISOString().split('T')[0]}_${end.toISOString().split('T')[0]}`;
+    const maxDate = new Date();
+    maxDate.setDate(maxDate.getDate() + 30);
+    maxDate.setHours(0, 0, 0, 0);
+    if (start > maxDate) {
+      this.logger.warn(
+        'Запрос дат за пределами 30 дней, возвращаем пустой массив',
+        { start, maxDate },
+      );
+      return [];
+    }
+
+    const effectiveEnd = end > maxDate ? maxDate : end;
+
+    const cacheKey = `available_dates_${coworkingId}_${start.toISOString().split('T')[0]}_${effectiveEnd.toISOString().split('T')[0]}`;
     const cached = await this.cacheManager.get(cacheKey);
     if (cached) {
       return cached as any;
     }
 
-    this.logger.info('Получение доступных дат', { coworkingId, start, end });
+    this.logger.info('Получение доступных дат', {
+      coworkingId,
+      start,
+      end: effectiveEnd,
+    });
 
     const coworking =
       await this.coworkingRepository.getCoworkingByIdTime(coworkingId);
@@ -119,7 +151,7 @@ export class AvailabilityService {
     const rentals = await this.rentalRepository.findActiveRentals(
       coworkingId,
       start,
-      end,
+      effectiveEnd,
     );
 
     const rentalsByDay = this.groupRentalsByDay(rentals);
@@ -135,7 +167,7 @@ export class AvailabilityService {
     }> = [];
 
     const currentDate = new Date(start);
-    const lastDate = new Date(end);
+    const lastDate = new Date(effectiveEnd);
     const todayStr = new Date().toISOString().split('T')[0];
 
     while (currentDate <= lastDate) {

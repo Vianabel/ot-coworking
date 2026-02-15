@@ -1,4 +1,4 @@
-import React, {useState, useEffect} from 'react';
+import React, {useState, useEffect, useMemo} from 'react';
 import {
     Button,
     Typography,
@@ -62,6 +62,15 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
     const [availableDates, setAvailableDates] = useState<AvailableDate[]>([]);
     const [calendarStart, setCalendarStart] = useState<Date>(startOfWeek(new Date(), {weekStartsOn: 1}));
 
+    const MAX_DAYS_AHEAD = 30;
+
+    const maxAllowedDate = useMemo(() => {
+        const date = new Date();
+        date.setDate(date.getDate() + MAX_DAYS_AHEAD);
+        date.setHours(0, 0, 0, 0);
+        return date;
+    }, []);
+
     const getWorkHoursFromAvailableDates = (dates: AvailableDate[]): { open: number; close: number } => {
         if (dates.length === 0) return { open: 0, close: 24 };
 
@@ -86,6 +95,9 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
 
                 const end = new Date(start);
                 end.setDate(end.getDate() + 30);
+                if (end > maxAllowedDate) {
+                    end.setTime(maxAllowedDate.getTime());
+                }
 
                 const dates: AvailableDate[] = await getAvailableDates(coworkingId, start, end);
                 setAvailableDates(dates);
@@ -120,7 +132,7 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
         };
 
         loadAvailableDates();
-    }, [coworkingId, calendarStart, selectedDate]);
+    }, [coworkingId, calendarStart, selectedDate, maxAllowedDate]);
 
     const getHoursWord = (hoursCount: number): string => {
         if (hoursCount === 1) return 'час';
@@ -240,9 +252,12 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
     };
 
     const handleNextWeek = () => {
-        const newDate = new Date(calendarStart);
-        newDate.setDate(newDate.getDate() + 7);
-        setCalendarStart(startOfWeek(newDate, {weekStartsOn: 1}));
+        const newStart = new Date(calendarStart);
+        newStart.setDate(newStart.getDate() + 7);
+        if (newStart > maxAllowedDate) {
+            return;
+        }
+        setCalendarStart(startOfWeek(newStart, { weekStartsOn: 1 }));
     };
 
     const handleToday = () => {
@@ -298,11 +313,16 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
     };
 
     const isDateAvailable = (date: Date): boolean => {
+        if (date > maxAllowedDate) return false;
         const info = getDateInfo(date);
         return info ? info.hasSlots : false;
     };
 
     const handleDateSelect = (date: Date) => {
+        if (date > maxAllowedDate) {
+            setError(`Нельзя выбрать дату более чем через ${MAX_DAYS_AHEAD} дней`);
+            return;
+        }
         if (!isPast(date) && isDateAvailable(date)) {
             setSelectedDate(date);
             setStartHour(null);

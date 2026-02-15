@@ -44,6 +44,20 @@ export class PaymentOrchestratorService {
     dto: CreatePaymentDto,
     coworkingId: number,
   ): Promise<{ confirmationUrl?: string; paymentId: string }> {
+    const maxDate = new Date();
+    maxDate.setDate(maxDate.getDate() + 30);
+    maxDate.setHours(0, 0, 0, 0);
+    if (new Date(dto.timeStart) > maxDate) {
+      throw new BadRequestException(
+        'Нельзя арендовать более чем на 30 дней вперёд',
+      );
+    }
+    if (new Date(dto.timeEnd) > maxDate) {
+      throw new BadRequestException(
+        'Нельзя арендовать более чем на 30 дней вперёд',
+      );
+    }
+
     this.logger.info('Создание платежа', {
       userId,
       coworkingId,
