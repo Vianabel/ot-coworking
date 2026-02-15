@@ -16,7 +16,11 @@ import { AvailabilityService } from './services/availability.service';
 import { WebhookHandlerService } from './services/webhook-handler.service';
 import { ReceiptService } from './services/receipt.service';
 import { RentalOrchestratorService } from './services/rental-orchestrator.service';
-import { CreatePaymentDto, ExtendRentalDto } from '../dto/payments.dto';
+import {
+  CreatePaymentDto,
+  ExpandBackwardRentalDto,
+  ExtendRentalDto,
+} from '../dto/payments.dto';
 import { ApiOperation } from '@nestjs/swagger';
 import { PinoLogger } from 'nestjs-pino';
 import { SimpleLog } from '../decorators/log.decorator';
@@ -210,5 +214,27 @@ export class PaymentsController {
       userRole,
     });
     return this.paymentOrchestrator.extendRental(req.user.id, paymentId, dto);
+  }
+
+  @Post('/:id/expand-backward')
+  @UsePipes(new ValidationPipe())
+  @SimpleLog()
+  @ApiOperation({ summary: 'Расширить аренду назад (начать раньше)' })
+  async expandBackwardRental(
+    @Param('id') paymentId: string,
+    @Body() dto: ExpandBackwardRentalDto,
+    @Req() req: any,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('Расширение аренды назад', {
+      paymentId,
+      userId: req.user?.id,
+      userRole,
+    });
+    return this.paymentOrchestrator.expandBackwardRental(
+      req.user.id,
+      paymentId,
+      dto,
+    );
   }
 }

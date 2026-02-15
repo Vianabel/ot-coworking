@@ -57,6 +57,11 @@ export const extendRental = async (paymentId: string, newEndTime: Date) => {
     return response.data;
 };
 
+export const expandBackwardRental = async (paymentId: string, newStartTime: Date) => {
+    const response = await api.post(`/payments/${paymentId}/expand-backward`, { newStartTime });
+    return response.data;
+};
+
 export const getUserRentals = async (
     page: number = 1,
     pageSize: number = 6,

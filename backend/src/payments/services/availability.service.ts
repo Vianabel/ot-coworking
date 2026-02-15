@@ -102,12 +102,26 @@ export class AvailabilityService {
     end: Date,
     excludeRentalId: number,
   ): Promise<boolean> {
+    this.logger.info('checkAvailabilityForExtension вызван', {
+      coworkingId,
+      start,
+      end,
+      excludeRentalId,
+    });
     const overlapping = await this.rentalRepository.findActiveRentals(
       coworkingId,
       start,
       end,
       excludeRentalId,
     );
+    this.logger.info('Найдены пересекающиеся аренды', {
+      count: overlapping.length,
+      overlapping: overlapping.map((r) => ({
+        id: r.id,
+        start: r.time_start,
+        end: r.time_end,
+      })),
+    });
     return overlapping.length === 0;
   }
 

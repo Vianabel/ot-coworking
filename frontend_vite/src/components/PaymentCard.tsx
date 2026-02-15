@@ -24,7 +24,7 @@ interface PaymentCardProps {
     payment: PaymentItem;
     onCancelSuccess?: () => void;
     onReceiptSuccess?: (receiptData: any) => void;
-    onExtend?: () => void;
+    onAdjust?: () => void;
     onRentAgain?: () => void;
 }
 
@@ -32,7 +32,7 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
                                                      payment,
                                                      onCancelSuccess,
                                                      onReceiptSuccess,
-                                                     onExtend,
+                                                     onAdjust,
                                                      onRentAgain,
                                                  }) => {
     const [openConfirm, setOpenConfirm] = useState<boolean>(false);
@@ -238,15 +238,15 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
                         </Button>
                     )}
 
-                    {isCurrent && onExtend && hasPaymentId && (
+                    {isCurrent && onAdjust && hasPaymentId && (
                         <Button
-                            variant="contained"
-                            color="primary"
+                            variant="outlined"
+                            color="secondary"
                             size="small"
-                            onClick={onExtend}
-                            startIcon={<AccessTimeIcon/>}
+                            onClick={onAdjust}
+                            startIcon={<AccessTimeIcon />}
                         >
-                            Продлить
+                            Изменить время
                         </Button>
                     )}
 

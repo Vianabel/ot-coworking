@@ -18,7 +18,11 @@ import { GoogleCalendarIntegrationService } from './google-calendar-integration.
 import { NotificationOrchestratorService } from './notification-orchestrator.service';
 import { GoogleCalendarEventRepository } from '../../google-calendar/google-calendar-event.repository';
 import { PinoLogger } from 'nestjs-pino';
-import { CreatePaymentDto, ExtendRentalDto } from '../../dto/payments.dto';
+import {
+  CreatePaymentDto,
+  ExpandBackwardRentalDto,
+  ExtendRentalDto,
+} from '../../dto/payments.dto';
 
 @Injectable()
 export class PaymentOrchestratorService {
@@ -173,7 +177,7 @@ export class PaymentOrchestratorService {
             previousTimeEnd: existingRental.time_end,
           }
         : undefined,
-      returnUrl: frontendUrl + '/coworkings',
+      returnUrl: frontendUrl + '/rentals',
     });
 
     const accessCode = this.qrCodeService.generateAccessCode(
@@ -395,7 +399,7 @@ export class PaymentOrchestratorService {
         newEndTime: dto.newEndTime,
         originalTimeStart: rental.time_start,
       },
-      returnUrl: frontendUrl + '/coworkings',
+      returnUrl: frontendUrl + '/rentals',
     });
 
     const accessCode = this.qrCodeService.generateAccessCode(
@@ -445,6 +449,208 @@ export class PaymentOrchestratorService {
     };
   }
 
+  async expandBackwardRental(
+    userId: string,
+    paymentId: string,
+    dto: ExpandBackwardRentalDto,
+  ): Promise<{ confirmationUrl?: string; paymentId: string }> {
+    this.logger.info('Расширение аренды назад', {
+      userId,
+      paymentId,
+      newStartTime: dto.newStartTime,
+    });
+
+    const frontendUrl = process.env.FRONTEND_URL;
+    if (!frontendUrl) {
+      throw new InternalServerErrorException('FRONTEND_URL is not configured');
+    }
+
+    const rental = await this.rentalRepository.findRentalByPaymentId(
+      paymentId,
+      userId,
+    );
+    if (!rental) throw new NotFoundException('Аренда не найдена');
+
+    if (['canceled', 'refunded'].includes(rental.status)) {
+      throw new BadRequestException('Нельзя расширить отменённую аренду');
+    }
+    if (rental.status !== 'completed') {
+      throw new BadRequestException('Аренда не активна');
+    }
+
+    const now = new Date();
+    this.logger.debug('Проверка времени начала', {
+      timeStart: rental.time_start,
+      now,
+    });
+    if (rental.time_start <= now) {
+      this.logger.warn('Попытка расширить уже начавшуюся аренду', {
+        timeStart: rental.time_start,
+        now,
+      });
+      throw new BadRequestException(
+        'Нельзя расширить назад уже начавшуюся аренду',
+      );
+    }
+
+    const newStart = new Date(dto.newStartTime);
+    const currentStart = rental.time_start;
+    const currentEnd = rental.time_end;
+
+    this.logger.debug('Сравнение newStart и currentStart', {
+      newStart,
+      currentStart,
+    });
+    if (newStart >= currentStart) {
+      throw new BadRequestException(
+        'Новое время начала должно быть раньше текущего',
+      );
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    this.logger.debug('Проверка newStart < today', { newStart, today });
+    if (newStart < today) {
+      throw new BadRequestException('Нельзя установить время начала в прошлом');
+    }
+
+    const coworking = await this.coworkingRepository.getCoworkingByIdTime(
+      rental.coworkingId,
+    );
+    if (!coworking) {
+      throw new NotFoundException('Коворкинг не найден');
+    }
+    const openingHour = this.extractHour(coworking.openingTime);
+    const newStartHour = newStart.getHours() + newStart.getMinutes() / 60;
+    this.logger.debug('Проверка часа открытия', { newStartHour, openingHour });
+    if (newStartHour < openingHour) {
+      throw new BadRequestException(
+        `Время начала не может быть раньше открытия коворкинга (${openingHour}:00)`,
+      );
+    }
+
+    this.logger.debug('Проверка доступности интервала', {
+      newStart,
+      currentStart,
+      excludeRentalId: rental.id,
+    });
+    const isAvailable =
+      await this.availabilityService.checkAvailabilityForExtension(
+        rental.coworkingId,
+        newStart,
+        currentStart,
+        rental.id,
+      );
+    this.logger.debug('Результат checkAvailabilityForExtension', {
+      isAvailable,
+    });
+    if (!isAvailable) {
+      throw new BadRequestException('Выбранное время недоступно');
+    }
+
+    const additionalHours =
+      (currentStart.getTime() - newStart.getTime()) / 3_600_000;
+    const additionalAmount = parseFloat(
+      (additionalHours * rental.Coworking.price).toFixed(2),
+    );
+
+    if (additionalAmount <= 0) {
+      throw new BadRequestException(
+        'Сумма дополнительной оплаты должна быть больше нуля. Возможно, выбран слишком маленький интервал.',
+      );
+    }
+
+    let paymentResponse;
+    try {
+      paymentResponse = await this.paymentGateway.createPayment({
+        amount: additionalAmount,
+        description: `Расширение аренды "${coworking.name}" с ${newStart.toLocaleString('ru-RU')}`,
+        customerEmail: rental.User.email,
+        metadata: {
+          type: 'expand_backward',
+          rentalId: rental.id,
+          newStartTime: newStart,
+          originalStartTime: currentStart,
+          originalEndTime: currentEnd,
+        },
+        returnUrl: frontendUrl + '/rentals',
+      });
+    } catch (error) {
+      this.logger.error({
+        msg: 'Payment gateway error in expandBackwardRental',
+        requestData: {
+          amount: additionalAmount,
+          description: `Расширение аренды "${coworking.name}" с ${newStart.toLocaleString('ru-RU')}`,
+          customerEmail: rental.User.email,
+          metadata: {
+            type: 'expand_backward',
+            rentalId: rental.id,
+            newStartTime: newStart,
+            originalStartTime: currentStart,
+            originalEndTime: currentEnd,
+          },
+          returnUrl: frontendUrl + '/rentals',
+        },
+        error: {
+          message: error.message,
+          responseData: error.response?.data,
+          status: error.response?.status,
+          headers: error.response?.headers,
+        },
+      });
+      throw new InternalServerErrorException(
+        `Ошибка платежного шлюза: ${error.response?.data?.description || error.message}`,
+      );
+    }
+
+    const accessCode = this.qrCodeService.generateAccessCode(
+      paymentResponse.id,
+      rental.id,
+      newStart,
+      currentEnd,
+    );
+    const qrCodeData = this.qrCodeService.generateQRCodeData(
+      paymentResponse.id,
+      rental.id,
+      rental.coworkingId,
+      userId,
+      accessCode,
+      newStart,
+      currentEnd,
+    );
+
+    const createdPayment = await this.paymentRepository.createPaymentRecord(
+      rental.id,
+      paymentResponse.id,
+      paymentResponse.status,
+      additionalAmount,
+      qrCodeData,
+      accessCode,
+      {
+        type: 'expand_backward',
+        rentalId: rental.id,
+        newStartTime: newStart,
+        originalStartTime: currentStart,
+        originalEndTime: currentEnd,
+      },
+    );
+
+    if (paymentResponse.status === 'succeeded') {
+      await this.handleExpandBackwardPayment(createdPayment);
+      await this.receiptService.createReceipt(paymentResponse.id).catch((err) =>
+        this.logger.error('Ошибка создания чека', {
+          paymentId: paymentResponse.id,
+          error: err.message,
+        }),
+      );
+    }
+
+    return {
+      confirmationUrl: paymentResponse.confirmationUrl,
+      paymentId: paymentResponse.id,
+    };
+  }
+
   async processPaymentStatus(payment: any, status: string): Promise<void> {
     this.logger.debug('Обработка статуса платежа', {
       paymentId: payment.id,
@@ -453,7 +659,16 @@ export class PaymentOrchestratorService {
 
     switch (status) {
       case 'succeeded':
-        await this.handleSuccessfulPayment(payment);
+        if (payment.metadata?.type === 'expand_backward') {
+          await this.handleExpandBackwardPayment(payment);
+        } else if (
+          payment.metadata?.type === 'extension' ||
+          payment.metadata?.type === 'merge'
+        ) {
+          await this.handleExtensionPayment(payment);
+        } else {
+          await this.handleSuccessfulPayment(payment);
+        }
         break;
       case 'canceled':
       case 'failed':
@@ -591,6 +806,103 @@ export class PaymentOrchestratorService {
       rentalId,
       updatedStart,
       updatedEnd,
+    );
+
+    const updatedRental = await this.rentalRepository.findById(rentalId);
+    const primaryPayment = updatedRental.Payment.sort(
+      (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
+    )[0];
+    if (primaryPayment) {
+      const newAccessCode = this.qrCodeService.generateAccessCode(
+        primaryPayment.paymentId,
+        rentalId,
+        updatedRental.time_start,
+        updatedRental.time_end,
+      );
+      const newQrCodeData = this.qrCodeService.generateQRCodeData(
+        primaryPayment.paymentId,
+        rentalId,
+        updatedRental.coworkingId,
+        updatedRental.userId,
+        newAccessCode,
+        updatedRental.time_start,
+        updatedRental.time_end,
+      );
+      await this.paymentRepository.updateQRCodeData(
+        primaryPayment.id,
+        newQrCodeData,
+        newAccessCode,
+      );
+    }
+
+    const calendarEvent =
+      await this.googleCalendarEventRepo.findByRentalRecordId(rentalId);
+    if (calendarEvent) {
+      await this.googleCalendarIntegration.updateEventForRental(
+        rentalId,
+        rental.userId,
+        calendarEvent.googleEventId,
+        updatedRental.time_start,
+        updatedRental.time_end,
+      );
+    }
+
+    if (!payment.receiptId) {
+      await this.receiptService.createReceipt(payment.paymentId).catch((err) =>
+        this.logger.error('Ошибка создания чека', {
+          paymentId: payment.id,
+          error: err.message,
+        }),
+      );
+    }
+
+    await this.notificationOrchestrator.sendImmediateIfNeeded(rental);
+  }
+
+  private async handleExpandBackwardPayment(payment: any): Promise<void> {
+    this.logger.info('Обработка успешного платежа расширения назад', {
+      paymentId: payment.id,
+      metadata: payment.metadata,
+    });
+
+    const { rentalId, newStartTime, originalStartTime, originalEndTime } =
+      payment.metadata;
+    if (!rentalId) {
+      this.logger.error('Некорректные метаданные', { paymentId: payment.id });
+      return;
+    }
+
+    const rental = await this.rentalRepository.findById(rentalId);
+    if (!rental) {
+      this.logger.error('Аренда не найдена', { rentalId });
+      return;
+    }
+
+    const sortedPayments = rental.Payment.sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+    );
+    const latestPayment = sortedPayments[0];
+    if (latestPayment.id !== payment.id) {
+      this.logger.warn('Платёж не последний, пропускаем обновление времени', {
+        paymentId: payment.id,
+      });
+      if (!payment.receiptId) {
+        await this.receiptService
+          .createReceipt(payment.paymentId)
+          .catch((err) =>
+            this.logger.error('Ошибка создания чека', {
+              paymentId: payment.id,
+              error: err.message,
+            }),
+          );
+      }
+      return;
+    }
+
+    await this.rentalRepository.updateTimeRange(
+      rentalId,
+      newStartTime,
+      originalEndTime,
     );
 
     const updatedRental = await this.rentalRepository.findById(rentalId);

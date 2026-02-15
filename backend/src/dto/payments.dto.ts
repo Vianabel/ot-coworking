@@ -25,3 +25,10 @@ export class ExtendRentalDto {
   @ApiProperty({ example: '2025-03-25T12:00:00.000Z' })
   newEndTime: Date;
 }
+
+export class ExpandBackwardRentalDto {
+  @IsDate({ message: 'Новое время начала должно быть корректной датой' })
+  @Type(() => Date)
+  @ApiProperty({ example: '2025-03-25T08:00:00.000Z' })
+  newStartTime: Date;
+}

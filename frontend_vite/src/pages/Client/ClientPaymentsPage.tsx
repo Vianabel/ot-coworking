@@ -36,8 +36,8 @@ import {
 } from 'date-fns';
 import PaymentCard from '../../components/PaymentCard';
 import ReceiptDownloader from '../../components/ReceiptDownloader';
-import { ExtendRentalModal } from '../../components/ExtendRentalModal';
 import { PaymentItem } from '../../types/PaymentItem';
+import { AdjustRentalModal } from '../../components/AdjustRentalModal';
 import { getUserRentals } from '../../api/rental';
 import CloseIcon from '@mui/icons-material/Close';
 import { useNavigate } from 'react-router-dom';
@@ -61,6 +61,25 @@ const ClientPaymentsPage: React.FC = () => {
     const [selectedReceipt, setSelectedReceipt] = useState<any>(null);
     const [extendModalOpen, setExtendModalOpen] = useState(false);
     const [selectedRental, setSelectedRental] = useState<any>(null);
+    const [adjustRental, setAdjustRental] = useState<any>(null);
+    const [adjustModalOpen, setAdjustModalOpen] = useState(false);
+
+    const fetchRentals = () => {
+        loadPayments(pagination.page);
+    };
+
+    const handleAdjustClick = (rental: PaymentItem) => {
+        setAdjustRental({
+            rentalId: rental.rentalId,
+            paymentId: rental.paymentId,
+            coworkingName: rental.coworkingName,
+            coworkingId: rental.coworkingId,
+            timeStart: rental.timeStart,
+            timeEnd: rental.timeEnd,
+            pricePerHour: rental.pricePerHour,
+        });
+        setAdjustModalOpen(true);
+    };
 
     const navigate = useNavigate();
 
@@ -427,10 +446,10 @@ const ClientPaymentsPage: React.FC = () => {
                                                 <Box>
                                                     <PaymentCard
                                                         payment={payment}
-                                                        onCancelSuccess={handleCancelSuccess}
+                                                        onCancelSuccess={fetchRentals}
                                                         onReceiptSuccess={handleReceiptSuccess}
-                                                        onExtend={payment.isCurrent ? () => handleExtendClick(payment) : undefined}
-                                                        onRentAgain={!payment.isCurrent ? () => handleRentAgain(payment) : undefined}
+                                                        onAdjust={() => handleAdjustClick(payment)}
+                                                        onRentAgain={() => handleRentAgain(payment)}
                                                     />
                                                 </Box>
                                             </Zoom>
@@ -507,15 +526,12 @@ const ClientPaymentsPage: React.FC = () => {
                 </DialogContent>
             </Dialog>
 
-            {selectedRental && (
-                <ExtendRentalModal
-                    open={extendModalOpen}
-                    onClose={() => setExtendModalOpen(false)}
-                    rental={{
-                        ...selectedRental,
-                        coworkingId: selectedRental.coworkingId,
-                    }}
-                    onSuccess={() => loadPayments(pagination.page)}
+            {adjustRental && (
+                <AdjustRentalModal
+                    open={adjustModalOpen}
+                    onClose={() => setAdjustModalOpen(false)}
+                    rental={adjustRental}
+                    onSuccess={fetchRentals}
                 />
             )}
         </Container>
