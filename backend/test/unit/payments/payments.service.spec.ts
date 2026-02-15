@@ -1,10 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PaymentsService } from '../../../src/payments/payments.service';
-import { PaymentRepository } from '../../../src/payments/payment.repository';
+import { PaymentRepository } from '../../../src/payments/repositories/payment.repository';
 import { CoworkingRepository } from '../../../src/coworkings/coworking.repository';
 import { UserRepository } from '../../../src/repositories/user.repository';
 import { QrCodeService } from '../../../src/qr-codes/qr-code.service';
-import { NotificationService } from '../../../src/payments/notifications/notifications.service';
+import { NotificationService } from '../../../src/notifications/notifications.service';
 import { HttpService } from '@nestjs/axios';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import {

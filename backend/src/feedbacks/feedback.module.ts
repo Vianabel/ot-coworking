@@ -4,7 +4,7 @@ import { FeedbackController } from './feedback.controller';
 import { PrismaService } from '../prisma.service';
 import { FeedbackRepository } from './feedback.repository';
 import { UserRepository } from '../repositories/user.repository';
-import { RentalRepository } from '../repositories/rental.repository';
+import { RentalRepository } from '../payments/repositories/rental.repository';
 import { MetricsModule } from '../metrics/metrics.module';
 import { FeedbackMediaService } from './feedback-media.service';
 import { S3Service } from '../pictures/s3.service';

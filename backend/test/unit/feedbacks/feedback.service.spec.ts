@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { FeedbackService } from '../../../src/feedbacks/feedback.service';
 import { FeedbackRepository } from '../../../src/feedbacks/feedback.repository';
 import { UserRepository } from '../../../src/repositories/user.repository';
-import { RentalRepository } from '../../../src/repositories/rental.repository';
+import { RentalRepository } from '../../../src/payments/repositories/rental.repository';
 import {
   BadRequestException,
   ConflictException,

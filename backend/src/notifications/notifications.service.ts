@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { PrismaService } from '../../prisma.service';
-import { EmailService } from '../../email/email.service';
-import { PushService } from '../../push/push.service';
+import { PrismaService } from '../prisma.service';
+import { EmailService } from '../email/email.service';
+import { PushService } from '../push/push.service';
 
 @Injectable()
 export class NotificationService {

@@ -7,7 +7,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
-import { PaymentRepository } from '../payments/payment.repository';
+import { PaymentRepository } from '../payments/repositories/payment.repository';
+import { RentalRepository } from '../payments/repositories/rental.repository';
 import { PinoLogger } from 'nestjs-pino';
 import { MetricsService } from '../metrics/metrics.service';
 
@@ -15,6 +16,7 @@ import { MetricsService } from '../metrics/metrics.service';
 export class QrCodeService {
   constructor(
     private readonly paymentRepository: PaymentRepository,
+    private readonly rentalRepository: RentalRepository,
     private readonly logger: PinoLogger,
     private readonly metricsService: MetricsService,
   ) {
@@ -114,7 +116,7 @@ export class QrCodeService {
             throw new UnauthorizedException('Неверная подпись');
           }
 
-          const rental = await this.paymentRepository.findRentalWithDetails(
+          const rental = await this.rentalRepository.findRentalWithDetails(
             data.rentalRecordId,
           );
 
@@ -178,7 +180,7 @@ export class QrCodeService {
 
         try {
           const activeRentals =
-            await this.paymentRepository.findActiveRentalsWithDetails();
+            await this.rentalRepository.findActiveRentalsWithDetails();
 
           this.logger.debug('Найдены активные аренды', {
             count: activeRentals.length,

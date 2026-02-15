@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { QrCodeService } from '../../../src/qr-codes/qr-code.service';
-import { PaymentRepository } from '../../../src/payments/payment.repository';
+import { PaymentRepository } from '../../../src/payments/repositories/payment.repository';
 import {
   ForbiddenException,
   InternalServerErrorException,

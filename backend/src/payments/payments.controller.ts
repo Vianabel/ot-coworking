@@ -11,7 +11,11 @@ import {
   UsePipes,
   Query,
 } from '@nestjs/common';
-import { PaymentsService } from './payments.service';
+import { PaymentOrchestratorService } from './services/payment-orchestrator.service';
+import { AvailabilityService } from './services/availability.service';
+import { WebhookHandlerService } from './services/webhook-handler.service';
+import { ReceiptService } from './services/receipt.service';
+import { RentalOrchestratorService } from './services/rental-orchestrator.service';
 import { CreatePaymentDto, ExtendRentalDto } from '../dto/payments.dto';
 import { ApiOperation } from '@nestjs/swagger';
 import { PinoLogger } from 'nestjs-pino';
@@ -21,7 +25,11 @@ import { UserRole } from '../decorators/user-role.decorator';
 @Controller('/payments')
 export class PaymentsController {
   constructor(
-    private readonly paymentsService: PaymentsService,
+    private readonly paymentOrchestrator: PaymentOrchestratorService,
+    private readonly availabilityService: AvailabilityService,
+    private readonly webhookHandler: WebhookHandlerService,
+    private readonly receiptService: ReceiptService,
+    private readonly rentalOrchestrator: RentalOrchestratorService,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(PaymentsController.name);
@@ -46,9 +54,8 @@ export class PaymentsController {
     if (dateFrom) filters.dateFrom = new Date(dateFrom);
     if (dateTo) filters.dateTo = new Date(dateTo);
 
-    return this.paymentsService.getUserPayments(
+    return this.rentalOrchestrator.getUserRentals(
       req.user.id,
-      userRole,
       page,
       pageSize,
       filters,
@@ -64,13 +71,11 @@ export class PaymentsController {
     @UserRole() userRole: string,
   ) {
     this.logger.info('Получение чека', {
-      method: 'GET',
-      endpoint: `/payments/${paymentId}/receipt`,
       paymentId,
       userId: req.user?.id,
       userRole,
     });
-    return this.paymentsService.getReceipt(paymentId, req.user.id, userRole);
+    return this.receiptService.getReceipt(paymentId, req.user.id);
   }
 
   @Get('/:id/coworking')
@@ -82,16 +87,13 @@ export class PaymentsController {
     @UserRole() userRole: string,
   ) {
     this.logger.info('Получение коворкинга по платежу', {
-      method: 'GET',
-      endpoint: `/payments/${paymentId}/coworking`,
       paymentId,
       userId: req.user?.id,
       userRole,
     });
-    return this.paymentsService.getCoworkingByPayment(
+    return this.rentalOrchestrator.getCoworkingByPayment(
       paymentId,
       req.user.id,
-      userRole,
     );
   }
 
@@ -106,19 +108,14 @@ export class PaymentsController {
     @UserRole() userRole: string,
   ) {
     this.logger.info('Создание платежа', {
-      method: 'POST',
-      endpoint: `/payments/${coworkingId}`,
       coworkingId,
       userId: req.user?.id,
       userRole,
-      timeStart: dto.timeStart,
-      timeEnd: dto.timeEnd,
     });
-    return this.paymentsService.createPayment(
+    return this.paymentOrchestrator.createPayment(
       req.user.id,
       dto,
       coworkingId,
-      userRole,
     );
   }
 
@@ -126,13 +123,11 @@ export class PaymentsController {
   @SimpleLog()
   async handleWebhook(@Body() webhookData: any, @UserRole() userRole: string) {
     this.logger.info('Обработка вебхука', {
-      method: 'POST',
-      endpoint: '/payments/webhook/receive',
       event: webhookData.event,
       objectId: webhookData.object?.id,
       userRole,
     });
-    return this.paymentsService.handleWebhook(webhookData, userRole);
+    return this.webhookHandler.handleWebhook(webhookData);
   }
 
   @Patch('/:id/cancel')
@@ -145,13 +140,11 @@ export class PaymentsController {
     @UserRole() userRole: string,
   ) {
     this.logger.info('Отмена платежа', {
-      method: 'PATCH',
-      endpoint: `/payments/${paymentId}/cancel`,
       paymentId,
       userId: req.user?.id,
       userRole,
     });
-    return this.paymentsService.cancelPayment(req.user.id, paymentId, userRole);
+    return this.paymentOrchestrator.cancelPayment(req.user.id, paymentId);
   }
 
   @Get('/availability/:id')
@@ -165,19 +158,16 @@ export class PaymentsController {
     @Query('excludeRentalId') excludeRentalId?: string,
   ) {
     this.logger.info('Проверка доступности коворкинга', {
-      method: 'GET',
-      endpoint: `/payments/availability/${coworkingId}`,
       coworkingId,
       start,
       end,
       excludeRentalId,
       userRole,
     });
-    return this.paymentsService.checkAvailability(
+    return this.availabilityService.checkAvailability(
       coworkingId,
       new Date(start),
       new Date(end),
-      userRole,
       excludeRentalId ? parseInt(excludeRentalId, 10) : undefined,
     );
   }
@@ -192,18 +182,15 @@ export class PaymentsController {
     @UserRole() userRole: string,
   ) {
     this.logger.info('Получение доступных дат', {
-      method: 'GET',
-      endpoint: `/payments/availability-dates/${coworkingId}`,
       coworkingId,
       start,
       end,
       userRole,
     });
-    return this.paymentsService.getAvailableDates(
+    return this.availabilityService.getAvailableDates(
       coworkingId,
       new Date(start),
       new Date(end),
-      userRole,
     );
   }
 
@@ -218,18 +205,10 @@ export class PaymentsController {
     @UserRole() userRole: string,
   ) {
     this.logger.info('Продление аренды', {
-      method: 'POST',
-      endpoint: `/payments/${paymentId}/extend`,
       paymentId,
       userId: req.user?.id,
       userRole,
-      newEndTime: dto.newEndTime,
     });
-    return this.paymentsService.extendRental(
-      req.user.id,
-      paymentId,
-      dto,
-      userRole,
-    );
+    return this.paymentOrchestrator.extendRental(req.user.id, paymentId, dto);
   }
 }

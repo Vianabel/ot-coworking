@@ -8,7 +8,7 @@ import {
 import { FeedbackDto } from '../dto/feedback.dto';
 import { FeedbackRepository } from './feedback.repository';
 import { UserRepository } from '../repositories/user.repository';
-import { RentalRepository } from '../repositories/rental.repository';
+import { RentalRepository } from '../payments/repositories/rental.repository';
 import { MediaType, ReactionType, Role } from '@prisma/client';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';

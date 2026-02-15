@@ -23,7 +23,7 @@ import { GoogleStrategy } from './auth/google.strategy';
 import { Role } from '@prisma/client';
 import { authMiddleware } from './middlewares/jwt-auth.middleware';
 import { FavoriteModule } from './favorite/favorite.module';
-import { NotificationModule } from './payments/notifications/notifications.module';
+import { NotificationModule } from './notifications/notifications.module';
 import { S3Service } from './pictures/s3.service';
 import { QrCodeModule } from './qr-codes/qr-code.module';
 import { StatisticsModule } from './statistics/statistics.module';
