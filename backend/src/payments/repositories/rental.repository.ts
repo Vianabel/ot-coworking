@@ -339,4 +339,13 @@ export class RentalRepository {
       },
     );
   }
+
+  async findByUserAndCoworking(userId: string, coworkingId: number) {
+    return this.prisma.rentalRecord.findMany({
+      where: {
+        userId,
+        coworkingId,
+      },
+    });
+  }
 }

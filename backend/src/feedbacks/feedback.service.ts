@@ -340,62 +340,14 @@ export class FeedbackService {
           hasVideo: !!files.video,
         });
 
-        // Преобразуем рейтинг
         const rating = parseInt(dto.rating, 10);
         if (isNaN(rating) || rating < 1 || rating > 5) {
           throw new BadRequestException('Рейтинг должен быть числом от 1 до 5');
         }
 
         const user = await this.userRepository.getUserById(userId);
-
         if (!user) {
-          this.logger.warn(`Пользователь с ID ${userId} не найден`);
           throw new NotFoundException('Пользователь не найден');
-        }
-
-        const rentalRecord =
-          await this.rentalRepository.getCompletedByUserAndCoworking(
-            userId,
-            coworkingId,
-          );
-
-        if (!rentalRecord) {
-          this.logger.warn(
-            `Запись об аренде не найдена для пользователя ${userId} и коворкинга ${coworkingId}`,
-          );
-          throw new NotFoundException('Запись об аренде не найдена');
-        }
-
-        const rentalDate = new Date(rentalRecord.date_of_rent);
-        const today = new Date();
-
-        const rentalDateOnly = new Date(
-          rentalDate.getFullYear(),
-          rentalDate.getMonth(),
-          rentalDate.getDate(),
-        );
-        const todayOnly = new Date(
-          today.getFullYear(),
-          today.getMonth(),
-          today.getDate(),
-        );
-
-        if (rentalDateOnly >= todayOnly) {
-          this.logger.warn(
-            `Пользователь ${userId} пытается оставить отзыв в день аренды коворкинга ${coworkingId}`,
-          );
-          throw new BadRequestException(
-            'Вы можете оставить отзыв на следующий день после аренды',
-          );
-        }
-
-        if (!rentalRecord) {
-          this.logger.warn(
-            `Пользователь ${userId} не арендовал коворкинг ${coworkingId}`,
-          );
-          throw new ForbiddenException(
-            'Вы можете оставить отзыв только если вы арендовали данный коворкинг',
-          );
         }
 
         const existingFeedback =
@@ -403,19 +355,25 @@ export class FeedbackService {
             userId,
             coworkingId,
           );
-
         if (existingFeedback) {
-          this.logger.warn(
-            `Пользователь ${userId} уже оставлял отзыв для коворкинга ${coworkingId}`,
-          );
           throw new ConflictException(
             'Вы можете оставить только 1 отзыв на коворкинг',
           );
         }
 
+        const allRentals = await this.rentalRepository.findByUserAndCoworking(
+          userId,
+          coworkingId,
+        );
+
+        if (!this.canLeaveFeedbackBasedOnRentals(allRentals)) {
+          throw new BadRequestException(
+            'Отзыв можно оставить за час до окончания аренды или после её завершения',
+          );
+        }
+
         const media: CreateFeedbackMediaDto[] = [];
 
-        // Обработка фото
         if (files.photos && files.photos.length > 0) {
           const processedPhotos = await this.feedbackMediaService.processPhotos(
             files.photos,
@@ -424,12 +382,11 @@ export class FeedbackService {
             ...processedPhotos.map((photo) => ({
               mediaType: photo.mediaType,
               mediaUrl: photo.mediaUrl,
-              thumbnailUrl: photo.thumbnailUrl ?? undefined, // Преобразуем null в undefined
+              thumbnailUrl: photo.thumbnailUrl ?? undefined,
             })),
           );
         }
 
-        // Обработка видео
         if (files.video && files.video.length > 0) {
           const processedVideo = await this.feedbackMediaService.processVideo(
             files.video[0],
@@ -438,12 +395,11 @@ export class FeedbackService {
             media.push({
               mediaType: processedVideo.mediaType,
               mediaUrl: processedVideo.mediaUrl,
-              thumbnailUrl: processedVideo.thumbnailUrl ?? undefined, // Преобразуем null в undefined
+              thumbnailUrl: processedVideo.thumbnailUrl ?? undefined,
             });
           }
         }
 
-        // Создание отзыва с медиа
         const result = await this.feedbackRepository.createFeedbackWithMedia(
           userId,
           coworkingId,
@@ -487,13 +443,11 @@ export class FeedbackService {
           hasVideo: !!files.video,
         });
 
-        // Проверка пользователя
         const user = await this.userRepository.getUserById(userId);
         if (!user) {
           throw new NotFoundException('Пользователь не найден');
         }
 
-        // Проверка отзыва и прав
         const existingFeedback =
           await this.feedbackRepository.getFeedbackWithMediaById(feedbackId);
         if (!existingFeedback) {
@@ -507,7 +461,6 @@ export class FeedbackService {
           throw new ForbiddenException('Вы можете изменять только свои отзывы');
         }
 
-        // Преобразуем рейтинг если он передан
         let rating: number | undefined;
         if (dto.rating) {
           const parsedRating = parseInt(dto.rating, 10);
@@ -519,7 +472,6 @@ export class FeedbackService {
           rating = parsedRating;
         }
 
-        // Проверка лимита медиа
         const currentMediaCount = existingFeedback.media?.length || 0;
         const newPhotosCount = files.photos?.length || 0;
         const newVideoCount = files.video ? 1 : 0;
@@ -531,13 +483,11 @@ export class FeedbackService {
           currentMediaCount - deletedCount + newPhotosCount + newVideoCount;
 
         if (totalAfterUpdate > 6) {
-          // 5 фото + 1 видео
           throw new BadRequestException(
             'Максимум 5 фото и 1 видео можно прикрепить к отзыву',
           );
         }
 
-        // Обработка удаленных медиа
         const deletedMediaIds: number[] = dto.deletedMediaIds
           ? JSON.parse(dto.deletedMediaIds)
           : [];
@@ -555,10 +505,8 @@ export class FeedbackService {
           }
         }
 
-        // Обработка новых медиа
         const newMedia: CreateFeedbackMediaDto[] = [];
 
-        // Обработка новых фото
         if (files.photos && files.photos.length > 0) {
           const processedPhotos = await this.feedbackMediaService.processPhotos(
             files.photos,
@@ -567,14 +515,12 @@ export class FeedbackService {
             ...processedPhotos.map((photo) => ({
               mediaType: photo.mediaType,
               mediaUrl: photo.mediaUrl,
-              thumbnailUrl: photo.thumbnailUrl ?? undefined, // Преобразуем null в undefined
+              thumbnailUrl: photo.thumbnailUrl ?? undefined,
             })),
           );
         }
 
-        // Обработка нового видео
         if (files.video && files.video.length > 0) {
-          // Удаляем старое видео если есть
           const oldVideo = existingFeedback.media?.find(
             (m) => m.mediaType === MediaType.VIDEO,
           );
@@ -595,12 +541,11 @@ export class FeedbackService {
             newMedia.push({
               mediaType: processedVideo.mediaType,
               mediaUrl: processedVideo.mediaUrl,
-              thumbnailUrl: processedVideo.thumbnailUrl ?? undefined, // Преобразуем null в undefined
+              thumbnailUrl: processedVideo.thumbnailUrl ?? undefined,
             });
           }
         }
 
-        // Обновление отзыва с медиа
         const result = await this.feedbackRepository.updateFeedbackWithMedia(
           feedbackId,
           dto.feedbackText || existingFeedback.feedbackText,
@@ -646,13 +591,19 @@ export class FeedbackService {
     userId: string,
   ): Promise<boolean> {
     try {
-      const feedback =
+      const existingFeedback =
         await this.feedbackRepository.findFeedbackByUserIdAndCoworkingId(
           coworkingId,
           userId,
         );
+      if (existingFeedback) return false;
 
-      return !feedback;
+      const allRentals = await this.rentalRepository.findByUserAndCoworking(
+        userId,
+        coworkingId,
+      );
+
+      return this.canLeaveFeedbackBasedOnRentals(allRentals);
     } catch (error) {
       this.logger.error('Ошибка при проверке возможности оставить отзыв:', {
         error,
@@ -663,5 +614,36 @@ export class FeedbackService {
         'Не удалось проверить возможность оставить отзыв',
       );
     }
+  }
+
+  private canLeaveFeedbackBasedOnRentals(rentals: any[]): boolean {
+    const now = new Date();
+    const oneHourMs = 60 * 60 * 1000;
+
+    const validRentals = rentals.filter(
+      (record) =>
+        record.status !== 'refunded' && record.status !== 'pending_payment',
+    );
+
+    if (validRentals.length === 0) return false;
+
+    return validRentals.some((record) => {
+      const timeStart = new Date(record.time_start);
+      const timeEnd = new Date(record.time_end);
+      const durationMs = timeEnd.getTime() - timeStart.getTime();
+
+      if (timeEnd <= now) return true;
+
+      if (timeStart <= now && now <= timeEnd) {
+        if (durationMs <= oneHourMs) {
+          return false;
+        } else {
+          const oneHourBeforeEnd = new Date(timeEnd.getTime() - oneHourMs);
+          return now >= oneHourBeforeEnd;
+        }
+      }
+
+      return false;
+    });
   }
 }
