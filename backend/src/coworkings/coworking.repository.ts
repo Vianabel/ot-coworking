@@ -227,4 +227,24 @@ export class CoworkingRepository {
       },
     );
   }
+
+  async getNearbyCoworkingIds(
+    lat: number,
+    lng: number,
+    radiusKm: number,
+  ): Promise<number[]> {
+    const result = await this.prisma.$queryRaw<{ id: number }[]>`
+      SELECT c.id
+      FROM "Coworking" c
+             JOIN "Location" l ON c."locationId" = l.id
+      WHERE (6371 * acos(
+        cos(radians(${lat}))
+          * cos(radians(l.latitude))
+          * cos(radians(l.longitude) - radians(${lng}))
+          + sin(radians(${lat}))
+          * sin(radians(l.latitude))
+                    )) <= ${radiusKm}
+    `;
+    return result.map((r) => r.id);
+  }
 }

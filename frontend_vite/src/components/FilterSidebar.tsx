@@ -14,12 +14,14 @@ import {
     Accordion,
     AccordionSummary,
     AccordionDetails,
-    Chip
+    Chip, IconButton, TextField
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { Category } from '../types/category';
 import { FacilityType } from '../types/facilityType';
 import { Location } from '../types/location';
+import MapPickerModal from './MapPickerModal';
+import {Close, Place} from "@mui/icons-material";
 
 interface FilterSidebarProps {
     categories: Category[];
@@ -27,6 +29,12 @@ interface FilterSidebarProps {
     facilityTypes: FacilityType[];
     onFilterChange: (filters: any) => void;
     onReset: () => void;
+}
+
+interface SelectedPoint {
+    lat: number;
+    lng: number;
+    address: string;
 }
 
 const FilterSidebar: React.FC<FilterSidebarProps> = ({
@@ -45,6 +53,17 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
     const [showClosed, setShowClosed] = useState<boolean>(false);
     const cities = Array.from(new Set(locations.map(l => l.city))).filter(Boolean);
 
+    const [nearbyLat, setNearbyLat] = useState<number | null>(null);
+    const [nearbyLng, setNearbyLng] = useState<number | null>(null);
+    const [nearbyRadius, setNearbyRadius] = useState<number>(5);
+    const [mapPickerOpen, setMapPickerOpen] = useState(false);
+    const [selectedPoint, setSelectedPoint] = useState<SelectedPoint | null>(null);
+    const [equipmentExpanded, setEquipmentExpanded] = useState(false);
+
+    const handleMapPick = (lat: number, lng: number, address: string) => {
+        setSelectedPoint({ lat, lng, address });
+    };
+
     const groupedFacilities = facilityTypes.reduce((acc, facility) => {
         const categoryName = facility.FacilityCategory?.name || 'Без категории';
         if (!acc[categoryName]) {
@@ -56,10 +75,8 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
 
     const handleApplyFilters = () => {
         let status: boolean | undefined = undefined;
-        if (showOpen && !showClosed)
-            status = true;
-        else if (!showOpen && showClosed)
-            status = false;
+        if (showOpen && !showClosed) status = true;
+        else if (!showOpen && showClosed) status = false;
 
         onFilterChange({
             capacity,
@@ -69,6 +86,9 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
             categoryId: selectedCategory,
             facilityTypeIds: selectedFacilities,
             status,
+            lat: nearbyLat,
+            lng: nearbyLng,
+            radius: nearbyLat && nearbyLng ? nearbyRadius : undefined,
         });
     };
 
@@ -80,6 +100,9 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
         setSelectedFacilities([]);
         setShowOpen(false);
         setShowClosed(false);
+        setNearbyLat(null);
+        setNearbyLng(null);
+        setNearbyRadius(5);
         onReset();
     };
 
@@ -173,89 +196,131 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 </Select>
             </FormControl>
 
-            {/* Оборудование с группировкой по категориям */}
             <Box sx={{ mb: 3 }}>
-                <Typography component="legend" gutterBottom>
-                    Оборудование {selectedFacilities.length > 0 &&
-                    <Chip
-                        label={selectedFacilities.length}
-                        size="small"
-                        color="primary"
-                        sx={{ ml: 1 }}
-                    />
-                }
-                </Typography>
-
-                {Object.entries(groupedFacilities).map(([categoryName, facilities]) => {
-                    const categorySelected = isCategorySelected(categoryName);
-                    const categoryPartial = isCategoryPartial(categoryName);
-
-                    return (
-                        <Accordion key={categoryName} sx={{ mb: 1 }}>
-                            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                                <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                                    <Checkbox
-                                        checked={categorySelected}
-                                        indeterminate={categoryPartial}
-                                        onChange={(e) => handleCategorySelect(categoryName, e.target.checked)}
-                                        onClick={(e) => e.stopPropagation()}
-                                        sx={{ mr: 1 }}
-                                    />
-                                    <Typography variant="subtitle2">
-                                        {categoryName}
-                                    </Typography>
-                                    <Chip
-                                        label={facilities.length}
-                                        size="small"
-                                        variant="outlined"
-                                        sx={{ ml: 'auto', mr: 1 }}
-                                    />
-                                </Box>
-                            </AccordionSummary>
-                            <AccordionDetails>
-                                <FormGroup>
-                                    {facilities.map(facility => (
-                                        <FormControlLabel
-                                            key={facility.id}
-                                            control={
-                                                <Checkbox
-                                                    checked={selectedFacilities.includes(facility.id)}
-                                                    onChange={(e) => {
-                                                        const newValue = e.target.checked
-                                                            ? [...selectedFacilities, facility.id]
-                                                            : selectedFacilities.filter(id => id !== facility.id);
-                                                        setSelectedFacilities(newValue);
-                                                    }}
-                                                />
-                                            }
-                                            label={
-                                                <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                                                    <Typography variant="body2">
-                                                        {facility.FacilityCategory?.name}
-                                                    </Typography>
-                                                    {facility.Properties && facility.Properties.length > 0 && (
-                                                        <Typography variant="caption" color="text.secondary">
-                                                            {facility.Properties.map(prop =>
-                                                                `${prop.name}: ${prop.value}`
-                                                            ).join(', ')}
-                                                        </Typography>
-                                                    )}
-                                                </Box>
-                                            }
-                                            sx={{
-                                                mb: 0.5,
-                                                '& .MuiFormControlLabel-label': {
-                                                    flex: 1
-                                                }
-                                            }}
-                                        />
-                                    ))}
-                                </FormGroup>
-                            </AccordionDetails>
-                        </Accordion>
-                    );
-                })}
+                <Typography gutterBottom>Поиск рядом с точкой</Typography>
+                <Button
+                    variant="outlined"
+                    fullWidth
+                    startIcon={<Place />}
+                    onClick={() => setMapPickerOpen(true)}
+                >
+                    {selectedPoint ? 'Изменить точку' : 'Указать на карте'}
+                </Button>
+                {selectedPoint && (
+                    <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Typography
+                            variant="body2"
+                            sx={{
+                                maxWidth: 200,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap'
+                            }}
+                        >
+                            {selectedPoint.address}
+                        </Typography>
+                        <IconButton size="small" onClick={() => setSelectedPoint(null)}>
+                            <Close fontSize="small" />
+                        </IconButton>
+                    </Box>
+                )}
+                <TextField
+                    label="Радиус (км)"
+                    type="number"
+                    value={nearbyRadius}
+                    onChange={(e) => setNearbyRadius(Number(e.target.value))}
+                    fullWidth
+                    margin="dense"
+                    inputProps={{ min: 0.1, step: 0.1 }}
+                    disabled={!selectedPoint}
+                />
             </Box>
+
+            <MapPickerModal
+                open={mapPickerOpen}
+                initialLat={selectedPoint?.lat || 53.9}
+                initialLng={selectedPoint?.lng || 27.56}
+                onClose={() => setMapPickerOpen(false)}
+                onConfirm={handleMapPick}
+            />
+
+            <Accordion
+                expanded={equipmentExpanded}
+                onChange={() => setEquipmentExpanded(!equipmentExpanded)}
+                sx={{ mb: 3, border: 'none', boxShadow: 'none', '&:before': { display: 'none' } }}
+            >
+                <AccordionSummary
+                    expandIcon={<ExpandMoreIcon />}
+                    sx={{ px: 0 }}
+                >
+                    <Typography component="legend" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        Оборудование
+                        {selectedFacilities.length > 0 && (
+                            <Chip label={selectedFacilities.length} size="small" color="primary" />
+                        )}
+                    </Typography>
+                </AccordionSummary>
+                <AccordionDetails sx={{ px: 0 }}>
+                    {Object.entries(groupedFacilities).map(([categoryName, facilities]) => {
+                        const categorySelected = isCategorySelected(categoryName);
+                        const categoryPartial = isCategoryPartial(categoryName);
+
+                        return (
+                            <Accordion key={categoryName} sx={{ mb: 1 }}>
+                                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                                        <Checkbox
+                                            checked={categorySelected}
+                                            indeterminate={categoryPartial}
+                                            onChange={(e) => handleCategorySelect(categoryName, e.target.checked)}
+                                            onClick={(e) => e.stopPropagation()}
+                                            sx={{ mr: 1 }}
+                                        />
+                                        <Typography variant="subtitle2">{categoryName}</Typography>
+                                        <Chip label={facilities.length} size="small" variant="outlined" sx={{ ml: 'auto', mr: 1 }} />
+                                    </Box>
+                                </AccordionSummary>
+                                <AccordionDetails>
+                                    <FormGroup>
+                                        {facilities.map(facility => (
+                                            <FormControlLabel
+                                                key={facility.id}
+                                                control={
+                                                    <Checkbox
+                                                        checked={selectedFacilities.includes(facility.id)}
+                                                        onChange={(e) => {
+                                                            const newValue = e.target.checked
+                                                                ? [...selectedFacilities, facility.id]
+                                                                : selectedFacilities.filter(id => id !== facility.id);
+                                                            setSelectedFacilities(newValue);
+                                                        }}
+                                                    />
+                                                }
+                                                label={
+                                                    <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                                                        <Typography variant="body2">
+                                                            {facility.FacilityCategory?.name}
+                                                        </Typography>
+                                                        {facility.Properties && facility.Properties.length > 0 && (
+                                                            <Typography variant="caption" color="text.secondary">
+                                                                {facility.Properties.map(prop => `${prop.name}: ${prop.value}`).join(', ')}
+                                                            </Typography>
+                                                        )}
+                                                    </Box>
+                                                }
+                                                sx={{
+                                                    mb: 0.5,
+                                                    '& .MuiFormControlLabel-label': { flex: 1 }
+                                                }}
+                                            />
+                                        ))}
+                                    </FormGroup>
+                                </AccordionDetails>
+                            </Accordion>
+                        );
+                    })}
+                </AccordionDetails>
+            </Accordion>
 
             <FormControl component="fieldset" fullWidth sx={{ mb: 3 }}>
                 <Typography component="legend">Статус</Typography>

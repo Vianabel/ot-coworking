@@ -27,6 +27,12 @@ export const fetchFilteredCoworkings = async (filters: any, page: number, limit:
         params.status = filters.status.toString();
     }
 
+    if (filters.lat !== undefined && filters.lng !== undefined && filters.radius !== undefined) {
+        params.lat = filters.lat.toString();
+        params.lng = filters.lng.toString();
+        params.radius = filters.radius.toString();
+    }
+
     if (filters.sort) {
         params.sort = filters.sort;
     }

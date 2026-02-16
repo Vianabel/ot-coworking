@@ -32,6 +32,9 @@ export class CoworkingService {
       categoryId?: number;
       facilityTypeIds?: number[];
       status?: boolean;
+      lat?: number;
+      lng?: number;
+      radius?: number;
       sort?: string;
       takeImages?: number;
     },
@@ -91,6 +94,24 @@ export class CoworkingService {
 
         if (filters.status !== undefined) {
           where.status = filters.status;
+        }
+
+        if (
+          filters.lat != null &&
+          filters.lng != null &&
+          filters.radius != null &&
+          filters.radius > 0
+        ) {
+          const nearbyIds =
+            await this.coworkingRepository.getNearbyCoworkingIds(
+              filters.lat,
+              filters.lng,
+              filters.radius,
+            );
+          if (nearbyIds.length === 0) {
+            return { data: [], total: 0, page, totalPages: 0 };
+          }
+          where.id = { in: nearbyIds };
         }
 
         let orderBy: any = {};
