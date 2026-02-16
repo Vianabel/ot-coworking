@@ -16,7 +16,7 @@ import {
     CircularProgress,
 } from '@mui/material';
 import { getProfile, editProfile } from '../../api/profile';
-import { submitPassword } from '../../api/profile';
+import { submitPassword, forgotPassword } from '../../api/profile';
 import { Profile } from '../../types/profile';
 import { useNavigate } from 'react-router-dom';
 import { ArrowBack, Person, Save, Security } from '@mui/icons-material';
@@ -24,6 +24,7 @@ import { ArrowBack, Person, Save, Security } from '@mui/icons-material';
 import { Google, CheckCircle, Cancel } from '@mui/icons-material';
 import { Divider, Chip, FormControlLabel, Checkbox, Link } from '@mui/material';
 import { getGoogleCalendarStatus, setGoogleCalendarAutoAdd, disconnectGoogleCalendar } from '../../api/google-calendar';
+import LockResetIcon from '@mui/icons-material/LockReset';
 
 const ProfilePage: React.FC = () => {
     const [profile, setProfile] = useState<Profile | null>(null);
@@ -41,6 +42,8 @@ const ProfilePage: React.FC = () => {
     const [calendarConnected, setCalendarConnected] = useState(false);
     const [calendarAutoAdd, setCalendarAutoAdd] = useState(false);
     const [loadingCalendar, setLoadingCalendar] = useState(false);
+    const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+    const [resetLoading, setResetLoading] = useState(false);
 
     const loadProfile = async () => {
         setLoading(true);
@@ -155,6 +158,21 @@ const ProfilePage: React.FC = () => {
 
     const handleBack = () => {
         navigate('/coworkings');
+    };
+
+    const handleResetPassword = async () => {
+        setResetConfirmOpen(false);
+        setResetLoading(true);
+        setError('');
+        setSuccess('');
+        try {
+            await forgotPassword(profile!.email);
+            setSuccess('Ссылка для сброса пароля отправлена на ваш email');
+        } catch (err: any) {
+            setError(err.response?.data?.message || 'Ошибка при запросе сброса пароля');
+        } finally {
+            setResetLoading(false);
+        }
     };
 
     const handleConnectCalendar = () => {
@@ -346,7 +364,7 @@ const ProfilePage: React.FC = () => {
                             }}
                         />
 
-                        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' }}>
                             <Button
                                 variant="contained"
                                 onClick={handleSave}
@@ -361,6 +379,17 @@ const ProfilePage: React.FC = () => {
                                 }}
                             >
                                 {saving ? 'Сохранение...' : 'Сохранить изменения'}
+                            </Button>
+                            <Button
+                                variant="outlined"
+                                color="error"
+                                size="small"
+                                onClick={() => setResetConfirmOpen(true)}
+                                disabled={saving}
+                                startIcon={<LockResetIcon />}
+                                sx={{ borderRadius: 2 }}
+                            >
+                                Сбросить пароль
                             </Button>
                         </Box>
                     </Box>
@@ -528,6 +557,26 @@ const ProfilePage: React.FC = () => {
                         }}
                     >
                         {checkingPassword ? 'Проверка...' : 'Подтвердить'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+            <Dialog
+                open={resetConfirmOpen}
+                onClose={() => setResetConfirmOpen(false)}
+                PaperProps={{ sx: { borderRadius: 3 } }}
+            >
+                <DialogTitle>Сброс пароля</DialogTitle>
+                <DialogContent>
+                    <Typography>
+                        На ваш email <strong>{profile?.email}</strong> будет отправлена ссылка для сброса пароля. Продолжить?
+                    </Typography>
+                </DialogContent>
+                <DialogActions sx={{ p: 3 }}>
+                    <Button onClick={() => setResetConfirmOpen(false)} variant="outlined" sx={{ borderRadius: 2 }}>
+                        Отмена
+                    </Button>
+                    <Button onClick={handleResetPassword} variant="contained" color={"error"} disabled={resetLoading} sx={{ borderRadius: 2 }}>
+                        {resetLoading ? 'Отправка...' : 'Отправить'}
                     </Button>
                 </DialogActions>
             </Dialog>

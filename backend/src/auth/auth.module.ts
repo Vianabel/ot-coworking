@@ -8,6 +8,7 @@ import { EmailModule } from '../email/email.module';
 import { UserRepository } from '../repositories/user.repository';
 import { AuthService } from './auth.service';
 import { MetricsModule } from '../metrics/metrics.module';
+import { PasswordResetTokenRepository } from './password-reset-token.repository';
 
 @Module({
   imports: [
@@ -17,7 +18,13 @@ import { MetricsModule } from '../metrics/metrics.module';
     MetricsModule,
   ],
   controllers: [AuthController],
-  providers: [GoogleStrategy, UserRepository, PrismaService, AuthService],
+  providers: [
+    GoogleStrategy,
+    UserRepository,
+    PrismaService,
+    AuthService,
+    PasswordResetTokenRepository,
+  ],
   exports: [AuthService],
 })
 export class AuthModule {}

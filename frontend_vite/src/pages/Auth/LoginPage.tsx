@@ -21,6 +21,8 @@ import LoginIcon from '@mui/icons-material/Login';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import LockIcon from '@mui/icons-material/Lock';
 import EmailIcon from '@mui/icons-material/Email';
+import { Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
+import { forgotPassword } from '../../api/profile';
 
 interface DecodedToken {
     role?: string;
@@ -36,6 +38,12 @@ export const LoginPage = () => {
     const location = useLocation();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { googleLogin } = useAuth();
+
+    const [resetDialogOpen, setResetDialogOpen] = useState(false);
+    const [resetEmail, setResetEmail] = useState('');
+    const [resetLoading, setResetLoading] = useState(false);
+    const [resetSuccess, setResetSuccess] = useState(false);
+    const [resetError, setResetError] = useState('');
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -63,6 +71,31 @@ export const LoginPage = () => {
         } finally {
             setIsSubmitting(false);
         }
+    };
+
+    const handleForgotPassword = async () => {
+        if (!resetEmail) {
+            setResetError('Введите email');
+            return;
+        }
+        setResetLoading(true);
+        setResetError('');
+        setResetSuccess(false);
+        try {
+            await forgotPassword(resetEmail);
+            setResetSuccess(true);
+        } catch (err: any) {
+            setResetError(err.response?.data?.message || 'Ошибка при отправке');
+        } finally {
+            setResetLoading(false);
+        }
+    };
+
+    const handleCloseResetDialog = () => {
+        setResetDialogOpen(false);
+        setResetEmail('');
+        setResetError('');
+        setResetSuccess(false);
     };
 
     const handleBack = () => {
@@ -189,6 +222,16 @@ export const LoginPage = () => {
                                     />
                                 </Zoom>
 
+                                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: -1 }}>
+                                    <Button
+                                        variant="text"
+                                        onClick={() => setResetDialogOpen(true)}
+                                        sx={{ textTransform: 'none', fontSize: '0.9rem' }}
+                                    >
+                                        Забыли пароль?
+                                    </Button>
+                                </Box>
+
                                 {/* Кнопка входа */}
                                 <Zoom in={true} timeout={1800}>
                                     <Button
@@ -278,6 +321,43 @@ export const LoginPage = () => {
                             </Box>
                         </Fade>
                     </Paper>
+
+                    <Dialog open={resetDialogOpen} onClose={handleCloseResetDialog} maxWidth="xs" fullWidth>
+                        <DialogTitle>Сброс пароля</DialogTitle>
+                        <DialogContent>
+                            <Typography variant="body2" sx={{ mb: 2 }}>
+                                Введите ваш email, и мы отправим ссылку для сброса пароля.
+                            </Typography>
+                            <TextField
+                                autoFocus
+                                label="Email"
+                                type="email"
+                                fullWidth
+                                value={resetEmail}
+                                onChange={(e) => setResetEmail(e.target.value)}
+                                disabled={resetLoading || resetSuccess}
+                                sx={{ mb: 2 }}
+                            />
+                            {resetError && <Alert severity="error" sx={{ mb: 2 }}>{resetError}</Alert>}
+                            {resetSuccess && (
+                                <Alert severity="success" sx={{ mb: 2 }}>
+                                    Ссылка для сброса пароля отправлена на указанный email.
+                                </Alert>
+                            )}
+                        </DialogContent>
+                        <DialogActions>
+                            <Button onClick={handleCloseResetDialog} disabled={resetLoading}>
+                                Закрыть
+                            </Button>
+                            <Button
+                                onClick={handleForgotPassword}
+                                variant="contained"
+                                disabled={resetLoading || resetSuccess}
+                            >
+                                {resetLoading ? 'Отправка...' : 'Отправить'}
+                            </Button>
+                        </DialogActions>
+                    </Dialog>
                 </Box>
             </Fade>
         </Container>

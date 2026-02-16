@@ -133,4 +133,18 @@ export class UserRepository {
       },
     );
   }
+
+  async updatePassword(userId: string, hashedPassword: string): Promise<void> {
+    return this.metricsService.trackDatabaseQuery(
+      'user',
+      'update_password',
+      'user',
+      async () => {
+        await this.prisma.user.update({
+          where: { id: userId },
+          data: { password: hashedPassword },
+        });
+      },
+    );
+  }
 }

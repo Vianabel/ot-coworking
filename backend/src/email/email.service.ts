@@ -151,6 +151,30 @@ export class EmailService {
     );
   }
 
+  async sendPasswordResetEmail(
+    to: string,
+    resetLink: string,
+  ): Promise<boolean> {
+    return this.metricsService.trackOperation<boolean>(
+      'email',
+      'send_password_reset',
+      'system',
+      async () => {
+        const subject = 'Сброс пароля на сайте коворкинга';
+        const html = `
+        <div>
+          <h1>Сброс пароля</h1>
+          <p>Для сброса пароля перейдите по ссылке:</p>
+          <a href="${resetLink}">${resetLink}</a>
+          <p>Ссылка действительна в течение 1 часа.</p>
+          <p>Если вы не запрашивали сброс пароля, просто проигнорируйте это письмо.</p>
+        </div>
+      `;
+        return this.sendEmail(to, subject, html);
+      },
+    );
+  }
+
   @LogExecution()
   private async sendEmail(to: string, subject: string, html: string) {
     const fromEmail = process.env.SENDGRID_FROM_EMAIL || process.env.SMTP_USER;

@@ -37,6 +37,7 @@ model User {
   googleCalendarToken  GoogleCalendarToken?
   googleCalendarEvents GoogleCalendarEvent[]
   pushSubscriptions    PushSubscription[]
+  passwordResetTokens  PasswordResetToken[]
 }
 
 model AuthToken {
@@ -279,4 +280,13 @@ model PushSubscription {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 }

@@ -18,6 +18,8 @@ import express from 'express';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { MetricsService } from '../metrics/metrics.service';
+import * as crypto from 'crypto';
+import { PasswordResetTokenRepository } from './password-reset-token.repository';
 
 dotenv.config();
 
@@ -29,6 +31,7 @@ export class AuthService {
     private userRepository: UserRepository,
     private readonly logger: PinoLogger,
     private readonly metricsService: MetricsService,
+    private readonly passwordResetTokenRepository: PasswordResetTokenRepository,
   ) {
     logger.setContext(AuthService.name);
   }
@@ -348,6 +351,76 @@ export class AuthService {
           email: newUser.email,
         });
         return newUser;
+      },
+    );
+  }
+
+  async forgotPassword(email: string, userRole: string = 'anonymous') {
+    return this.metricsService.trackOperation<any>(
+      'auth',
+      'forgot_password',
+      userRole,
+      async () => {
+        const user = await this.userRepository.getUserByEmail(email);
+        if (!user) {
+          this.logger.warn(
+            `Попытка сброса пароля для несуществующего email: ${email}`,
+            { userRole },
+          );
+          return {
+            message:
+              'Если пользователь с таким email существует, ему отправлено письмо',
+          };
+        }
+
+        const token = crypto.randomBytes(32).toString('hex');
+        const expiresAt = new Date();
+        expiresAt.setHours(expiresAt.getHours() + 1);
+
+        await this.passwordResetTokenRepository.create({
+          userId: user.id,
+          token,
+          expiresAt,
+        });
+
+        const resetLink = `${process.env.CLIENT_URL}/reset-password?token=${token}`;
+        await this.emailService.sendPasswordResetEmail(user.email, resetLink);
+
+        return {
+          message:
+            'Если пользователь с таким email существует, ему отправлено письмо',
+        };
+      },
+    );
+  }
+
+  async resetPassword(
+    token: string,
+    newPassword: string,
+    userRole: string = 'anonymous',
+  ) {
+    return this.metricsService.trackOperation<any>(
+      'auth',
+      'reset_password',
+      userRole,
+      async () => {
+        const resetToken =
+          await this.passwordResetTokenRepository.findValidToken(token);
+        if (!resetToken) {
+          throw new BadRequestException('Недействительный или истекший токен');
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 3);
+        await this.userRepository.updatePassword(
+          resetToken.userId,
+          hashedPassword,
+        );
+
+        await this.passwordResetTokenRepository.deleteByUserId(
+          resetToken.userId,
+        );
+
+        return { message: 'Пароль успешно изменён' };
       },
     );
   }

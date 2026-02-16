@@ -100,6 +100,7 @@ export class AppModule implements NestModule {
       { path: 'coworkings/:id', method: RequestMethod.DELETE },
 
       { path: 'pictures', method: RequestMethod.POST },
+      { path: 'pictures/bulk', method: RequestMethod.POST },
       { path: 'pictures/:id', method: RequestMethod.PUT },
       { path: 'pictures/:id', method: RequestMethod.DELETE },
 
@@ -167,6 +168,8 @@ export class AppModule implements NestModule {
 
       { path: 'auth/logout', method: RequestMethod.POST },
       { path: 'auth/submit-password', method: RequestMethod.POST },
+      { path: 'auth/forgot-password', method: RequestMethod.POST },
+      { path: 'auth/reset-password', method: RequestMethod.POST },
 
       { path: 'google-calendar/auth', method: RequestMethod.GET },
       { path: 'google-calendar/status', method: RequestMethod.GET },

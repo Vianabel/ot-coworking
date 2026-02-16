@@ -268,4 +268,29 @@ export class AuthController {
     });
     return { isValid };
   }
+
+  @Post('/forgot-password')
+  @LogExecution()
+  @ApiOperation({ summary: 'Запрос сброса пароля' })
+  async forgotPassword(
+    @Body('email') email: string,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('POST /auth/forgot-password - запрос сброса пароля', {
+      email,
+      userRole,
+    });
+    return this.authService.forgotPassword(email, userRole);
+  }
+
+  @Post('/reset-password')
+  @LogExecution()
+  @ApiOperation({ summary: 'Сброс пароля по токену' })
+  async resetPassword(
+    @Body() dto: { token: string; password: string },
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('POST /auth/reset-password - сброс пароля', { userRole });
+    return this.authService.resetPassword(dto.token, dto.password, userRole);
+  }
 }

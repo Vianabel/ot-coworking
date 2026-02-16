@@ -37,6 +37,7 @@ import CoworkingsStatisticsPage from "./pages/Admin/statistics/CoworkingsStatist
 import {GoogleCallbackPage} from "./pages/Auth/GoogleCallbackPage";
 import RawDataExportPage from "./pages/Admin/statistics/RawDataExportPage";
 import {usePushNotifications} from "./hooks/usePushNotifications";
+import ResetPasswordPage from "./pages/Auth/ResetPasswordPage";
 
 const AppRoutes = () => {
     usePushNotifications();
@@ -51,6 +52,7 @@ const AppRoutes = () => {
                 <Route path="/rentals" element={<ClientPaymentsPage/>}/>
                 <Route path="/favorites" element={<FavoritePage />} />
                 <Route path="/login/success" element={<GoogleCallbackPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route
                     path=""
                     element={
