@@ -21,7 +21,10 @@ import { AuthModule } from './auth/auth.module';
 import { AuthController } from './auth/auth.controller';
 import { GoogleStrategy } from './auth/google.strategy';
 import { Role } from '@prisma/client';
-import { authMiddleware } from './middlewares/jwt-auth.middleware';
+import {
+  authMiddleware,
+  optionalAuthMiddleware,
+} from './middlewares/jwt-auth.middleware';
 import { FavoriteModule } from './favorite/favorite.module';
 import { NotificationModule } from './notifications/notifications.module';
 import { S3Service } from './pictures/s3.service';
@@ -181,6 +184,10 @@ export class AppModule implements NestModule {
     ];
 
     consumer.apply(MetricsMiddleware).forRoutes('*');
+
+    consumer
+      .apply(optionalAuthMiddleware())
+      .forRoutes({ path: 'feedback/coworking/:id', method: RequestMethod.GET });
 
     consumer
       .apply(authMiddleware([Role.administrator]))

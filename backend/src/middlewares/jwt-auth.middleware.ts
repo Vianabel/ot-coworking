@@ -12,6 +12,31 @@ dotenv.config();
 
 type JwtAny = Record<string, any>;
 
+export function optionalAuthMiddleware() {
+  return (req: Request, res: Response, next: () => void) => {
+    const authHeader = req.headers.authorization;
+
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.substring(7);
+      const accessSecret = process.env.JWT_ACCESS_SECRET_KEY;
+      
+      if (accessSecret) {
+        try {
+          const user = jwt.verify(token, accessSecret) as JwtAny;
+          const userData = typeof user.user === 'object' && user.user !== null
+            ? user.user
+            : user;
+          req.user = userData;
+        } catch (err) {
+          console.error('Invalid token:', err.message);
+        }
+      }
+    }
+    
+    return next();
+  };
+}
+
 export function authMiddleware(requiredRoles: Role[]) {
   return (req: Request, res: Response, next: () => void) => {
     try {
@@ -24,18 +49,6 @@ export function authMiddleware(requiredRoles: Role[]) {
       }
 
       if (req.path.startsWith('/google-calendar/auth')) {
-        return next();
-      }
-
-      const feedbackCoworkingPattern = /^\/feedback\/coworking\/\d+$/;
-      if (req.method === 'GET' && feedbackCoworkingPattern.test(req.path)) {
-        const authHeader = req.headers.authorization;
-
-        if (authHeader && authHeader.startsWith('Bearer ')) {
-          const token = authHeader.substring(7);
-          const user = this.jwtService.verify(token);
-          req.user = user;
-        }
         return next();
       }
 
