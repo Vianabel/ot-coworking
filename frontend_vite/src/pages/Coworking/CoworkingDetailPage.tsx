@@ -34,6 +34,8 @@ import { Location as AppLocation } from '../../types/location';
 import { useNavigate } from "react-router-dom";
 import BookingForm from "../../components/BookingForm";
 import { ShareButtons } from '../../components/ShareButtons';
+import 'leaflet-routing-machine/dist/leaflet-routing-machine.css';
+import 'leaflet-routing-machine';
 
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -57,11 +59,55 @@ import {CompareButton} from "../../components/CompareButton";
 import {CompareToggleBtn} from "../../components/CompareToggleBtn";
 import ConfirmDeleteDialog from "../../components/ConfirmDeleteDialog";
 import { FeedbackReactions } from "../../components/FeedbackReactions";
-import {LayersControl, MapContainer, Marker, Popup, TileLayer} from "react-leaflet";
+import {LayersControl, MapContainer, Marker, Popup, TileLayer, useMap} from "react-leaflet";
 import CloseIcon from "@mui/icons-material/Close";
 import L from "leaflet";
 import {FeedbackMediaUploader} from "../../components/FeedbackMediaUploader";
 import {FeedbackMediaViewer} from "../../components/FeedbackMediaViewer";
+
+import OpenInFullIcon from '@mui/icons-material/OpenInFull';
+import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen';
+
+interface RoutingProps {
+    from: { lat: number; lng: number };
+    to: { lat: number; lng: number };
+}
+
+const Routing: React.FC<RoutingProps> = ({ from, to }) => {
+    const map = useMap();
+
+    useEffect(() => {
+        if (!from || !to) return;
+
+        const routingControl = L.Routing.control({
+            waypoints: [
+                L.latLng(from.lat, from.lng),
+                L.latLng(to.lat, to.lng)
+            ],
+            router: L.Routing.osrmv1({
+                serviceUrl: 'https://router.project-osrm.org/route/v1',
+                profile: 'foot',
+                language: 'ru'
+            }),
+            lineOptions: {
+                styles: [{ color: '#1976d2', weight: 6 }],
+                extendToWaypoints: false,
+                missingRouteTolerance: 0
+            },
+            show: true,
+            addWaypoints: false,
+            routeWhileDragging: false,
+            fitSelectedRoutes: true,
+            showAlternatives: false
+        }).addTo(map);
+
+        return () => {
+            map.removeControl(routingControl);
+        };
+    }, [from, to, map]);
+
+    return null;
+};
 
 const DetailItem = styled(Paper)(({ theme }) => ({
     display: 'flex',
@@ -129,6 +175,34 @@ const CoworkingDetailPage: React.FC = () => {
     const [deletedMediaIds, setDeletedMediaIds] = useState<number[]>([]);
 
     const [canLeaveFeedback, setCanLeaveFeedback] = useState<boolean>(false);
+
+    const [destinationAddress, setDestinationAddress] = useState('');
+    const [destinationCoords, setDestinationCoords] = useState<{ lat: number; lng: number } | null>(null);
+    const [transportMode, setTransportMode] = useState<'walking' | 'transit'>('walking');
+    const [isRoutingLoading, setIsRoutingLoading] = useState(false);
+
+    const [fullScreen, setFullScreen] = useState(false);
+
+    const geocodeAddress = async (address: string) => {
+        if (!address.trim()) return;
+        setIsRoutingLoading(true);
+        try {
+            const response = await fetch(
+                `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`
+            );
+            const data = await response.json();
+            if (data.length > 0) {
+                const { lat, lon } = data[0];
+                setDestinationCoords({ lat: parseFloat(lat), lng: parseFloat(lon) });
+            } else {
+                alert('Адрес не найден');
+            }
+        } catch (error) {
+            console.error('Geocoding error', error);
+        } finally {
+            setIsRoutingLoading(false);
+        }
+    };
 
     const loadFeedbacks = async (page: number = 1) => {
         if (!id) return;
@@ -351,6 +425,13 @@ const CoworkingDetailPage: React.FC = () => {
                     : feedback
             )
         }));
+    };
+
+    const handleCloseMap = () => {
+        setMapModalOpen(false);
+        setDestinationAddress('');
+        setDestinationCoords(null);
+        setTransportMode('walking');
     };
 
     return (
@@ -938,34 +1019,134 @@ const CoworkingDetailPage: React.FC = () => {
                 onClose={handleCloseDeleteDialog}
             />
 
-            {/* Модальное окно с картой */}
+            {/* Модальное окно с картой и построением маршрута */}
             {location && location.latitude && location.longitude && (
                 <Dialog
                     open={mapModalOpen}
-                    onClose={() => setMapModalOpen(false)}
+                    onClose={handleCloseMap}
                     maxWidth="lg"
                     fullWidth
+                    fullScreen={fullScreen}
                     TransitionComponent={Fade}
                     PaperProps={{
                         sx: {
-                            borderRadius: 3,
+                            borderRadius: fullScreen ? 0 : 3,
                             boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
-                            height: '80vh'
+                            height: fullScreen ? '100vh' : '80vh',
+                            transition: 'all 0.3s ease'
                         }
                     }}
                 >
-                    <DialogTitle sx={{ backgroundColor: 'primary.main', color: 'white', py: 3 }}>
+                    <DialogTitle sx={{ backgroundColor: 'primary.main', color: 'white', py: 2 }}>
                         <Box display="flex" justifyContent="space-between" alignItems="center">
                             <Typography variant="h5" fontWeight={600}>
-                                📍 {coworking.name} - расположение
+                                📍 {coworking.name} — расположение
                             </Typography>
-                            <IconButton onClick={() => setMapModalOpen(false)} sx={{ color: 'white' }}>
-                                <CloseIcon />
-                            </IconButton>
+                            <Box>
+                                <IconButton
+                                    onClick={() => setFullScreen(!fullScreen)}
+                                    sx={{ color: 'white', mr: 1 }}
+                                >
+                                    {fullScreen ? <CloseFullscreenIcon /> : <OpenInFullIcon />}
+                                </IconButton>
+                                <IconButton onClick={handleCloseMap} sx={{ color: 'white' }}>
+                                    <CloseIcon />
+                                </IconButton>
+                            </Box>
                         </Box>
                     </DialogTitle>
-                    <DialogContent sx={{ p: 0 }}>
-                        <Box sx={{ height: '100%', width: '100%', position: 'relative' }}>
+                    <DialogContent sx={{ p: 0, display: 'flex', flexDirection: 'column', height: '100%' }}>
+                        <Box sx={{ p: 2, backgroundColor: 'background.paper', borderBottom: '1px solid', borderColor: 'divider' }}>
+                            <Typography variant="subtitle1" gutterBottom>
+                                Построить маршрут от коворкинга
+                            </Typography>
+                            <Box sx={{ display: 'flex', gap: 1 }}>
+                                <TextField
+                                    label="Куда вы хотите доехать?"
+                                    value={destinationAddress}
+                                    onChange={(e) => setDestinationAddress(e.target.value)}
+                                    fullWidth
+                                    size="small"
+                                    onKeyPress={(e) => e.key === 'Enter' && geocodeAddress(destinationAddress)}
+                                    disabled={isRoutingLoading}
+                                    InputProps={{
+                                        endAdornment: isRoutingLoading ? (
+                                            <CircularProgress size={20} />
+                                        ) : null,
+                                    }}
+                                />
+                                <Button
+                                    variant="contained"
+                                    onClick={() => geocodeAddress(destinationAddress)}
+                                    disabled={isRoutingLoading || !destinationAddress.trim()}
+                                    sx={{ minWidth: 'auto', px: 3 }}
+                                >
+                                    Найти
+                                </Button>
+                            </Box>
+                            <Box sx={{ display: 'flex', gap: 1, mt: 2, flexWrap: 'wrap' }}>
+                                <Button
+                                    variant={transportMode === 'walking' ? 'contained' : 'outlined'}
+                                    onClick={() => setTransportMode('walking')}
+                                    disabled={!destinationCoords}
+                                >
+                                    Пешком
+                                </Button>
+                                <Button
+                                    variant={transportMode === 'transit' ? 'contained' : 'outlined'}
+                                    onClick={() => setTransportMode('transit')}
+                                    disabled={!destinationCoords}
+                                >
+                                    Общественный транспорт
+                                </Button>
+                            </Box>
+
+                            {transportMode === 'transit' && destinationCoords && (
+                                <Fade in>
+                                    <Alert severity="info" sx={{ mt: 2 }}>
+                                        <Typography variant="body2" gutterBottom>
+                                            Маршруты общественного транспорта доступны во внешних сервисах:
+                                        </Typography>
+                                        <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+                                            <Button
+                                                size="small"
+                                                variant="outlined"
+                                                href={`https://yandex.ru/maps/?rtext=${location.latitude},${location.longitude}~${destinationCoords.lat},${destinationCoords.lng}&rtt=mt`}
+                                                target="_blank"
+                                                rel="noopener"
+                                            >
+                                                Яндекс.Карты
+                                            </Button>
+                                            <Button
+                                                size="small"
+                                                variant="outlined"
+                                                href={`https://www.google.com/maps/dir/${location.latitude},${location.longitude}/${destinationCoords.lat},${destinationCoords.lng}/@data=!3m1!4b1!4m2!4m1!3e3`}
+                                                target="_blank"
+                                                rel="noopener"
+                                            >
+                                                Google Maps
+                                            </Button>
+                                        </Stack>
+                                    </Alert>
+                                </Fade>
+                            )}
+
+                            {destinationCoords && (
+                                <Button
+                                    sx={{ mt: 2 }}
+                                    fullWidth
+                                    variant="contained"
+                                    onClick={() => {
+                                        setDestinationAddress('');
+                                        setDestinationCoords(null);
+                                    }}
+                                >
+                                    Сбросить маршрут
+                                </Button>
+                            )}
+                        </Box>
+
+                        <Box sx={{ flex: 1, position: 'relative' }}>
                             <MapContainer
                                 center={[location.latitude, location.longitude]}
                                 zoom={15}
@@ -992,20 +1173,20 @@ const CoworkingDetailPage: React.FC = () => {
                                     position={[location.latitude, location.longitude]}
                                     icon={L.divIcon({
                                         html: `
-                                            <div style="
-                                                background-color: #1976d2;
-                                                color: white;
-                                                padding: 8px 12px;
-                                                border-radius: 20px;
-                                                font-weight: bold;
-                                                font-size: 14px;
-                                                border: 3px solid white;
-                                                box-shadow: 0 2px 10px rgba(0,0,0,0.3);
-                                                white-space: nowrap;
-                                            ">
-                                                🏢 ${coworking.name}
-                                            </div>
-                                        `,
+                <div style="
+                  background-color: #1976d2;
+                  color: white;
+                  padding: 8px 12px;
+                  border-radius: 20px;
+                  font-weight: bold;
+                  font-size: 14px;
+                  border: 3px solid white;
+                  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+                  white-space: nowrap;
+                ">
+                  🏢 ${coworking.name}
+                </div>
+              `,
                                         className: 'custom-div-icon',
                                         iconSize: [100, 40],
                                         iconAnchor: [50, 40]
@@ -1031,6 +1212,13 @@ const CoworkingDetailPage: React.FC = () => {
                                         </Box>
                                     </Popup>
                                 </Marker>
+
+                                {destinationCoords && transportMode === 'walking' && (
+                                    <Routing
+                                        from={{ lat: location.latitude, lng: location.longitude }}
+                                        to={destinationCoords}
+                                    />
+                                )}
                             </MapContainer>
                         </Box>
                     </DialogContent>
