@@ -216,4 +216,66 @@ export class PictureService {
       },
     );
   }
+
+  async addPictures(
+    files: Express.Multer.File[],
+    coworkingId: number,
+    userRole: string = 'anonymous',
+  ): Promise<any[]> {
+    return this.metricsService.trackOperation<any[]>(
+      'picture',
+      'add_bulk',
+      userRole,
+      async () => {
+        const existingCoworking =
+          await this.coworkingRepository.coworkingExists(coworkingId);
+        if (!existingCoworking) {
+          throw new NotFoundException('Коворкинг не найден');
+        }
+
+        const currentCount =
+          await this.pictureRepository.getPictureCountByCoworkingId(
+            coworkingId,
+          );
+        if (currentCount + files.length > 10) {
+          throw new BadRequestException(
+            `Максимум 10 изображений на коворкинг. Сейчас ${currentCount}, вы пытаетесь добавить ${files.length}.`,
+          );
+        }
+
+        for (const file of files) {
+          if (file.size > 2 * 1024 * 1024) {
+            throw new BadRequestException(
+              `Файл ${file.originalname} превышает 2 МБ`,
+            );
+          }
+          if (!file.mimetype.startsWith('image/')) {
+            throw new BadRequestException(
+              `Файл ${file.originalname} не является изображением`,
+            );
+          }
+        }
+
+        const uploadPromises = files.map(async (file) => {
+          const fileName = this.s3Service.generateFileName(file.originalname);
+          const fileUrl = await this.s3Service.uploadFile(
+            file.buffer,
+            fileName,
+            file.mimetype,
+          );
+          return { linkToPicture: fileUrl, coworkingId };
+        });
+
+        const pictureData = await Promise.all(uploadPromises);
+
+        const createdPictures =
+          await this.pictureRepository.createPictures(pictureData);
+
+        this.logger.info(
+          `Добавлено ${createdPictures.length} изображений для коворкинга ${coworkingId}`,
+        );
+        return createdPictures;
+      },
+    );
+  }
 }

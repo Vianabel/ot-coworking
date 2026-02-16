@@ -27,6 +27,7 @@ import ConfirmDeleteDialog from './ConfirmDeleteDialog';
 import {copyCoworking} from "../api/coworking";
 import LocationSelectDialog from "../components/LocationSelectDialog";
 import CoworkingPictureModal from './CoworkingPictureModal';
+import { CoworkingPicturesUploader } from '../components/CoworkingPicturesUploader';
 
 interface AdminCoworkingCardProps {
     coworking: Coworking;
@@ -47,9 +48,14 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({coworking, onDel
 
     const [pictureModalOpen, setPictureModalOpen] = useState(false);
     const [error, setError] = useState('');
+    const [uploaderOpen, setUploaderOpen] = useState(false);
 
-    const handleAddPicture = () => {
-        setPictureModalOpen(true);
+    const handleOpenUploader = () => setUploaderOpen(true);
+
+    const handleUploadSuccess = (newPictures: Picture[]) => {
+        setPictures(prev => [...prev, ...newPictures]);
+        setSuccess('Изображения успешно добавлены!');
+        setTimeout(() => setSuccess(''), 3000);
     };
 
     const handlePictureModalClose = () => {
@@ -303,7 +309,7 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({coworking, onDel
                                 <Button
                                     size="small"
                                     startIcon={<PhotoCamera />}
-                                    onClick={handleAddPicture}
+                                    onClick={handleOpenUploader}
                                     sx={{ mt: 1 }}
                                     fullWidth
                                     variant="outlined"
@@ -415,12 +421,14 @@ const AdminCoworkingCard: React.FC<AdminCoworkingCardProps> = ({coworking, onDel
             </Fade>
 
             {/* Модальное окно добавления изображения */}
-            <CoworkingPictureModal
-                open={pictureModalOpen}
+            <CoworkingPicturesUploader
+                open={uploaderOpen}
                 coworkingId={coworking.id}
-                onClose={handlePictureModalClose}
-                onSuccess={handlePictureSuccess}
+                onClose={() => setUploaderOpen(false)}
+                onSuccess={handleUploadSuccess}
                 onError={setError}
+                currentCount={pictures.length}
+                maxPhotos={10}
             />
 
             <LocationSelectDialog

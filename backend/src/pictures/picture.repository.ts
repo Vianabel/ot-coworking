@@ -89,4 +89,24 @@ export class PictureRepository {
       },
     );
   }
+
+  async createPictures(
+    data: { linkToPicture: string; coworkingId: number }[],
+  ): Promise<any[]> {
+    return this.metricsService.trackDatabaseQuery(
+      'picture',
+      'create_many',
+      'picture',
+      async () => {
+        return this.prisma.$transaction(async (prisma) => {
+          const results: any[] = [];
+          for (const item of data) {
+            const picture = await prisma.picture.create({ data: item });
+            results.push(picture);
+          }
+          return results;
+        });
+      },
+    );
+  }
 }

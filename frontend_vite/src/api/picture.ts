@@ -19,6 +19,17 @@ export const addPicture = async (file: File, coworkingId: number): Promise<Pictu
     return response.data;
 };
 
+export const addPictures = async (files: File[], coworkingId: number): Promise<Picture[]> => {
+    const formData = new FormData();
+    files.forEach(file => formData.append('images', file));
+    formData.append('coworkingId', coworkingId.toString());
+
+    const response = await api.post('/pictures/bulk', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+};
+
 export const updatePicture = async (
     id: number,
     file: File,

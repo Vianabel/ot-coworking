@@ -14,6 +14,7 @@ import {
   UsePipes,
   MaxFileSizeValidator,
   ParseFilePipe,
+  UploadedFiles,
 } from '@nestjs/common';
 import { PictureService } from './picture.service';
 import {
@@ -28,7 +29,7 @@ import {
   ApiResponse,
   ApiBody,
 } from '@nestjs/swagger';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { PinoLogger } from 'nestjs-pino';
 import { LogExecution } from '../decorators/log.decorator';
 import { sanitizeDto } from '../utils/sanitize.util';
@@ -153,5 +154,34 @@ export class PictureController {
       userRole,
     });
     return this.pictureService.deletePicture(id, userRole);
+  }
+
+  @Post('bulk')
+  @UseInterceptors(FilesInterceptor('images', 10))
+  @ApiOperation({ summary: 'Добавить несколько изображений для коворкинга' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        coworkingId: { type: 'number' },
+        images: {
+          type: 'array',
+          items: { type: 'string', format: 'binary' },
+          maxItems: 10,
+        },
+      },
+    },
+  })
+  async addPictures(
+    @UploadedFiles() files: Express.Multer.File[],
+    @Body('coworkingId') coworkingId: string,
+    @UserRole() userRole: string,
+  ) {
+    const coworkingIdNum = parseInt(coworkingId, 10);
+    if (isNaN(coworkingIdNum)) {
+      throw new BadRequestException('Invalid coworkingId');
+    }
+    return this.pictureService.addPictures(files, coworkingIdNum, userRole);
   }
 }
