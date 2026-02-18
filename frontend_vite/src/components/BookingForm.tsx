@@ -21,7 +21,7 @@ import {
 import {LocalizationProvider} from '@mui/x-date-pickers';
 import {AdapterDateFns} from '@mui/x-date-pickers/AdapterDateFns';
 import {ru} from 'date-fns/locale/ru';
-import {format, isSameDay, isToday, isPast, startOfWeek, eachDayOfInterval} from 'date-fns';
+import {format, isSameDay, isToday, isPast, startOfWeek, eachDayOfInterval, startOfDay} from 'date-fns';
 import {createRental, getAvailableDates} from '../api/rental';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import PaymentIcon from '@mui/icons-material/Payment';
@@ -309,9 +309,16 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
         return availableDates.find(d => d.date === dateStr);
     };
 
+    const isYesterdayOrPast = (date: Date): boolean => {
+        const today = startOfDay(new Date());
+        const checkDate = startOfDay(date);
+        return checkDate < today;
+    };
+
     const isDateAvailable = (date: Date): boolean => {
         if (date < minAllowedDate) return false;
         if (date > maxAllowedDate) return false;
+        if (isYesterdayOrPast(date)) return false;
         const info = getDateInfo(date);
         return info ? info.hasSlots : false;
     };
@@ -325,7 +332,7 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
             setError(`Нельзя выбрать дату более чем через ${MAX_DAYS_AHEAD} дней`);
             return;
         }
-        if (!isPast(date) && isDateAvailable(date)) {
+        if (!isYesterdayOrPast(date) && isDateAvailable(date)) {
             setSelectedDate(date);
             setStartHour(null);
             setEndHour(null);
@@ -343,7 +350,7 @@ const BookingForm: React.FC<BookingFormProps> = ({coworkingId, price}) => {
     const renderCalendarDay = (date: Date, index: number) => {
         const info = getDateInfo(date);
         const available = info?.hasSlots || false;
-        const past = isPast(date);
+        const past = isYesterdayOrPast(date);
         const selected = selectedDate && isSameDay(date, selectedDate);
         const today = isToday(date);
         const disabled = !available || past;
