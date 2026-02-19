@@ -8,6 +8,7 @@ import { google } from 'googleapis';
 import { OAuth2Client } from 'google-auth-library';
 import { GoogleCalendarRepository } from './google-calendar.repository';
 import { RentalRecord } from '@prisma/client';
+import { PinoLogger } from 'nestjs-pino';
 
 @Injectable()
 export class GoogleCalendarService {
@@ -15,7 +16,9 @@ export class GoogleCalendarService {
 
   constructor(
     private readonly googleCalendarRepository: GoogleCalendarRepository,
+    private readonly logger: PinoLogger,
   ) {
+    this.logger.setContext(GoogleCalendarService.name);
     this.oauthClient = new google.auth.OAuth2(
       process.env.GOOGLE_CLIENT_ID,
       process.env.GOOGLE_CLIENT_SECRET,
@@ -72,15 +75,28 @@ export class GoogleCalendarService {
     });
 
     if (tokenData.expiryDate <= new Date()) {
+      this.logger.warn('Токен Google Calendar истёк, пытаемся обновить', {
+        userId,
+        expiryDate: tokenData.expiryDate,
+        now: new Date(),
+      });
+      
       try {
         const { credentials } = await client.refreshAccessToken();
 
         if (!credentials.access_token) {
+          this.logger.error('Google не вернул access_token', {
+            userId,
+            credentials: JSON.stringify(credentials),
+          });
           throw new InternalServerErrorException(
             'Не удалось обновить access_token',
           );
         }
         if (!credentials.expiry_date) {
+          this.logger.error('Google не вернул expiry_date', {
+            userId,
+          });
           throw new InternalServerErrorException(
             'Не удалось получить expiry_date при обновлении',
           );
@@ -93,8 +109,18 @@ export class GoogleCalendarService {
           calendarId: tokenData.calendarId,
         });
 
+        this.logger.info('Токен Google Calendar успешно обновлён', {
+          userId,
+          newExpiryDate: new Date(credentials.expiry_date),
+        });
+
         client.setCredentials(credentials);
-      } catch (error) {
+      } catch (error: any) {
+        this.logger.error('Не удалось обновить токен Google Calendar', {
+          userId,
+          error: error.message,
+          response: error.response?.data,
+        });
         throw new UnauthorizedException('Не удалось обновить токен Google');
       }
     }
@@ -125,7 +151,16 @@ export class GoogleCalendarService {
     },
   ): Promise<string | null> {
     const token = await this.googleCalendarRepository.findByUserId(userId);
-    if (!token || !token.autoAdd) return null;
+    
+    if (!token) {
+      this.logger.warn('Google Calendar token не найден', { userId });
+      return null;
+    }
+    
+    if (!token.autoAdd) {
+      this.logger.debug('autoAdd отключён', { userId });
+      return null;
+    }
 
     try {
       const auth = await this.getAuthenticatedClient(userId);
@@ -147,9 +182,20 @@ export class GoogleCalendarService {
         },
       });
 
+      this.logger.info('Событие Google Calendar создано', {
+        userId,
+        eventId: response.data.id,
+        rentalId: rental.id,
+      });
+
       return response.data.id ?? null;
-    } catch (error) {
-      console.error('Ошибка создания события в Google Calendar:', error);
+    } catch (error: any) {
+      this.logger.error('Ошибка создания события в Google Calendar', {
+        userId,
+        rentalId: rental.id,
+        error: error.message,
+        response: error.response?.data,
+      });
       return null;
     }
   }

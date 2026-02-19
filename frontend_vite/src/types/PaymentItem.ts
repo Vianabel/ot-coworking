@@ -16,4 +16,5 @@ export interface PaymentItem {
     }>;
     status: string;
     isCurrent: boolean;
+    userId?: string;
 }

@@ -29,17 +29,36 @@ export class NotificationService {
       },
       include: {
         User: true,
-        Coworking: true,
+        Coworking: {
+          include: {
+            Location: true,
+          },
+        },
       },
     });
 
     for (const rental of upcomingRentals) {
+      const coworkingAddress = rental.Coworking.Location 
+        ? `${rental.Coworking.Location.country}, ${rental.Coworking.Location.city}, ${rental.Coworking.Location.street}`
+        : 'Адрес не указан';
+      
+      // Проверяем, есть ли аренда на завтра (для мульти-дневной)
+      const tomorrow = new Date(now);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(0, 0, 0, 0);
+      
+      const hasTomorrowRental = rental.isMultiDay && 
+        new Date(rental.time_end).setHours(0, 0, 0, 0) >= tomorrow.getTime();
+
       const success = await this.emailService.sendRentalStartNotification(
         rental.User.email,
         rental.User.name || 'Пользователь',
         rental.Coworking.name,
+        coworkingAddress,
         rental.time_start,
         rental.time_end,
+        rental.isMultiDay,
+        hasTomorrowRental,
       );
 
       await this.prisma.rentalRecord.update({
@@ -82,8 +101,11 @@ export class NotificationService {
     });
 
     for (const rental of rentals) {
-      const title = 'Аренда скоро закончится';
-      const body = `${rental.Coworking.name} — осталось 30 минут. Продлите при необходимости.`;
+      const isMultiDay = rental.isMultiDay || false;
+      const title = isMultiDay ? '🕐 30 мин до конца' : '⏰ 30 минут до конца';
+      const body = isMultiDay 
+        ? `${rental.Coworking.name} — 30 мин. Завтра ждём снова!`
+        : `${rental.Coworking.name} — 30 мин. Продлите при необходимости.`;
       const url = '/rentals';
 
       let success = false;
@@ -123,8 +145,11 @@ export class NotificationService {
     });
 
     for (const rental of rentals) {
-      const title = 'Аренда заканчивается через 15 минут';
-      const body = `${rental.Coworking.name}. Не забудьте освободить помещение вовремя.`;
+      const isMultiDay = rental.isMultiDay || false;
+      const title = isMultiDay ? '🔔 15 мин до конца' : '⏰ 15 минут до конца';
+      const body = isMultiDay
+        ? `${rental.Coworking.name} — 15 мин. Освободите помещение.`
+        : `${rental.Coworking.name} — 15 мин. Освободите помещение.`;
       const url = '/rentals';
 
       let success = false;
@@ -157,17 +182,27 @@ export class NotificationService {
       },
       include: {
         User: true,
-        Coworking: true,
+        Coworking: {
+          include: {
+            Location: true,
+          },
+        },
       },
     });
 
     for (const rental of completedRentals) {
+      const coworkingAddress = rental.Coworking.Location 
+        ? `${rental.Coworking.Location.country}, ${rental.Coworking.Location.city}, ${rental.Coworking.Location.street}`
+        : 'Адрес не указан';
+
       const success = await this.emailService.sendRentalEndNotification(
         rental.User.email,
         rental.User.name || 'Пользователь',
         rental.Coworking.name,
+        coworkingAddress,
         rental.time_start,
         rental.time_end,
+        rental.isMultiDay,
       );
 
       await this.prisma.rentalRecord.update({
@@ -192,7 +227,11 @@ export class NotificationService {
       where: { id: rentalRecordId },
       include: {
         User: true,
-        Coworking: true,
+        Coworking: {
+          include: {
+            Location: true,
+          },
+        },
       },
     });
 
@@ -200,12 +239,28 @@ export class NotificationService {
       return false;
     }
 
+    const coworkingAddress = rental.Coworking.Location 
+      ? `${rental.Coworking.Location.country}, ${rental.Coworking.Location.city}, ${rental.Coworking.Location.street}`
+      : 'Адрес не указан';
+    
+    // Проверяем, есть ли аренда на завтра (для мульти-дневной)
+    const now = new Date();
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(0, 0, 0, 0);
+    
+    const hasTomorrowRental = rental.isMultiDay && 
+      new Date(rental.time_end).setHours(0, 0, 0, 0) >= tomorrow.getTime();
+
     const success = await this.emailService.sendRentalStartNotification(
       rental.User.email,
       rental.User.name || 'Пользователь',
       rental.Coworking.name,
+      coworkingAddress,
       rental.time_start,
       rental.time_end,
+      rental.isMultiDay,
+      hasTomorrowRental,
     );
 
     if (success) {

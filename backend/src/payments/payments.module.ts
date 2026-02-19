@@ -7,6 +7,7 @@ import { ReceiptService } from './services/receipt.service';
 import { WebhookHandlerService } from './services/webhook-handler.service';
 import { GoogleCalendarIntegrationService } from './services/google-calendar-integration.service';
 import { NotificationOrchestratorService } from './services/notification-orchestrator.service';
+import { RefundService } from './services/refund.service';
 import { PaymentRepository } from './repositories/payment.repository';
 import { RentalRepository } from './repositories/rental.repository';
 import { YooKassaGateway } from './gateways/yookassa.gateway';
@@ -37,6 +38,7 @@ import { RentalOrchestratorService } from './services/rental-orchestrator.servic
     WebhookHandlerService,
     GoogleCalendarIntegrationService,
     NotificationOrchestratorService,
+    RefundService,
     RentalOrchestratorService,
     PaymentRepository,
     RentalRepository,

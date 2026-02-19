@@ -37,4 +37,5 @@ export interface ReceiptData {
     dateOfRent?: string;
     timeStart?: string;
     timeEnd?: string;
+    userId?: string;
 }

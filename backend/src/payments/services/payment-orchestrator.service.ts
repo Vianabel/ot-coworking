@@ -20,6 +20,7 @@ import { GoogleCalendarEventRepository } from '../../google-calendar/google-cale
 import { PinoLogger } from 'nestjs-pino';
 import {
   CreatePaymentDto,
+  CreateMultiDayRentalDto,
   ExpandBackwardRentalDto,
   ExtendRentalDto,
 } from '../../dto/payments.dto';
@@ -74,7 +75,7 @@ export class PaymentOrchestratorService {
       throw new InternalServerErrorException('FRONTEND_URL is not configured');
     }
 
-    await this.cleanupPendingPayment(userId, coworkingId);
+    await this.cleanupPendingRental(userId, coworkingId);
 
     const [coworking, user] = await Promise.all([
       this.coworkingRepository.getCoworkingByIdWithPicture(coworkingId),
@@ -165,7 +166,7 @@ export class PaymentOrchestratorService {
 
     const paymentResponse = await this.paymentGateway.createPayment({
       amount,
-      description: `Аренда коворкинга ${coworking.name}`,
+      description: `Аренда коворкинга "${coworking.name}" ${dto.dateOfRent.toLocaleDateString('ru-RU')} (${dto.timeStart.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} - ${dto.timeEnd.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}), User: ${userId}`,
       customerEmail: user.email,
       metadata: isMerge
         ? {
@@ -176,7 +177,12 @@ export class PaymentOrchestratorService {
             previousTimeStart: existingRental.time_start,
             previousTimeEnd: existingRental.time_end,
           }
-        : undefined,
+        : {
+            userId,
+            dateOfRent: dto.dateOfRent,
+            timeStart: dto.timeStart,
+            timeEnd: dto.timeEnd,
+          },
       returnUrl: frontendUrl + '/rentals',
     });
 
@@ -248,7 +254,7 @@ export class PaymentOrchestratorService {
         );
       }
 
-      await this.googleCalendarIntegration.findAndDeleteEvent(
+      await this.googleCalendarIntegration.findAndDeleteAllEvents(
         rentalRecordId,
         userId,
       );
@@ -273,6 +279,241 @@ export class PaymentOrchestratorService {
       confirmationUrl: paymentResponse.confirmationUrl,
       paymentId: paymentResponse.id,
     };
+  }
+
+  async createMultiDayRental(
+    userId: string,
+    dto: CreateMultiDayRentalDto,
+    coworkingId: number,
+  ): Promise<{ confirmationUrl?: string; paymentId: string }> {
+    const MAX_MULTI_DAY_RENTAL = 14;
+    const CANCELLATION_FEE_PERCENT = 10;
+
+    if (dto.dates.length > MAX_MULTI_DAY_RENTAL) {
+      throw new BadRequestException(
+        `Максимальная длительность аренды — ${MAX_MULTI_DAY_RENTAL} дней`,
+      );
+    }
+
+    if (dto.dates.length === 0) {
+      throw new BadRequestException('Массив дат не может быть пустым');
+    }
+
+    if (dto.timeStart >= dto.timeEnd) {
+      throw new BadRequestException(
+        'Время начала должно быть раньше времени окончания',
+      );
+    }
+
+    const maxDate = new Date();
+    maxDate.setDate(maxDate.getDate() + 30);
+    maxDate.setHours(0, 0, 0, 0);
+
+    for (const date of dto.dates) {
+      if (new Date(date) > maxDate) {
+        throw new BadRequestException(
+          'Нельзя арендовать более чем на 30 дней вперёд',
+        );
+      }
+    }
+
+    this.logger.info('Создание мульти-дневной аренды', {
+      userId,
+      coworkingId,
+      datesCount: dto.dates.length,
+      timeStart: dto.timeStart,
+      timeEnd: dto.timeEnd,
+    });
+
+    const frontendUrl = process.env.FRONTEND_URL;
+    if (!frontendUrl) {
+      throw new InternalServerErrorException('FRONTEND_URL is not configured');
+    }
+
+    await this.cleanupPendingRental(userId, coworkingId);
+
+    const [coworking, user] = await Promise.all([
+      this.coworkingRepository.getCoworkingByIdWithPicture(coworkingId),
+      this.userRepository.getUserById(userId),
+    ]);
+
+    if (!coworking) throw new NotFoundException('Коворкинг не найден');
+    if (coworking.status !== true)
+      throw new ForbiddenException('Коворкинг закрыт на текущий момент');
+    if (!user) throw new NotFoundException('Пользователь не найден');
+    if (!user.isActivated)
+      throw new ForbiddenException('Почта не активирована');
+
+    const availability = await this.availabilityService.checkAvailabilityForDateRange(
+      coworkingId,
+      dto.dates,
+      dto.timeStart,
+      dto.timeEnd,
+    );
+
+    if (!availability.available) {
+      throw new BadRequestException(
+        `Выбранное время недоступно для следующих дат: ${availability.conflictingDates.join(', ')}`,
+      );
+    }
+
+    const workHours = availability.workHours;
+    if (dto.timeStart < workHours.open || dto.timeEnd > workHours.close) {
+      throw new BadRequestException(
+        `Выбранное время выходит за рамки рабочего времени коворкинга (${workHours.open}:00 - ${workHours.close}:00)`,
+      );
+    }
+
+    const totalDays = dto.dates.length;
+    const hoursPerDay = dto.timeEnd - dto.timeStart;
+    const totalHours = totalDays * hoursPerDay;
+    const originalAmount = parseFloat((totalHours * coworking.price).toFixed(2));
+
+    const refundDeadline = new Date(dto.dates[0]);
+    refundDeadline.setDate(refundDeadline.getDate() - 2);
+    refundDeadline.setHours(0, 0, 0, 0);
+
+    const cancellationFee = parseFloat(
+      (originalAmount * (CANCELLATION_FEE_PERCENT / 100)).toFixed(2),
+    );
+
+    this.logger.info('Параметры мульти-дневной аренды', {
+      totalDays,
+      hoursPerDay,
+      totalHours,
+      originalAmount,
+      cancellationFee,
+      refundDeadline,
+    });
+
+    const timeStart = new Date(dto.dates[0]);
+    timeStart.setHours(dto.timeStart, 0, 0, 0);
+
+    const lastDate = dto.dates[dto.dates.length - 1];
+    const timeEnd = new Date(lastDate);
+    timeEnd.setHours(dto.timeEnd, 0, 0, 0);
+
+    const rentalRecord = await this.rentalRepository.createMultiDayRentalRecord(
+      userId,
+      coworkingId,
+      timeStart,
+      timeEnd,
+      originalAmount,
+      cancellationFee,
+      refundDeadline,
+    );
+
+    const paymentResponse = await this.paymentGateway.createPayment({
+      amount: originalAmount,
+      description: `Аренда коворкинга "${coworking.name}" на ${totalDays} дн. (${timeStart.toLocaleDateString('ru-RU')} - ${timeEnd.toLocaleDateString('ru-RU')}), ежедневно ${dto.timeStart}:00-${dto.timeEnd}:00, User: ${userId}`,
+      customerEmail: user.email,
+      metadata: {
+        type: 'multi_day',
+        rentalId: rentalRecord.id,
+        datesCount: totalDays,
+        timeStart,
+        timeEnd,
+        userId,
+        dailyStartHour: dto.timeStart,
+        dailyEndHour: dto.timeEnd,
+      },
+      returnUrl: frontendUrl + '/rentals',
+    });
+
+    const accessCode = this.qrCodeService.generateAccessCode(
+      paymentResponse.id,
+      rentalRecord.id,
+      timeStart,
+      timeEnd,
+    );
+    const qrCodeData = this.qrCodeService.generateQRCodeData(
+      paymentResponse.id,
+      rentalRecord.id,
+      coworkingId,
+      userId,
+      accessCode,
+      timeStart,
+      timeEnd,
+      true, // isMultiDay
+      dto.timeStart, // dailyStart
+      dto.timeEnd,   // dailyEnd
+    );
+
+    await this.paymentRepository.createPaymentRecord(
+      rentalRecord.id,
+      paymentResponse.id,
+      paymentResponse.status,
+      originalAmount,
+      qrCodeData,
+      accessCode,
+      {
+        type: 'multi_day',
+        rentalId: rentalRecord.id,
+        datesCount: totalDays,
+        timeStart,
+        timeEnd,
+        dailyStartHour: dto.timeStart, // Ежедневное время начала (час)
+        dailyEndHour: dto.timeEnd,     // Ежедневное время окончания (час)
+      },
+    );
+
+    if (paymentResponse.status === 'succeeded') {
+      await this.handleMultiDayPayment(rentalRecord);
+      await this.receiptService.createReceipt(paymentResponse.id).catch((err) =>
+        this.logger.error('Ошибка создания чека', {
+          paymentId: paymentResponse.id,
+          error: err.message,
+        }),
+      );
+    }
+
+    await this.notificationOrchestrator.sendImmediateIfNeeded(rentalRecord);
+
+    return {
+      confirmationUrl: paymentResponse.confirmationUrl,
+      paymentId: paymentResponse.id,
+    };
+  }
+
+  private async handleMultiDayPayment(rental: any): Promise<void> {
+    this.logger.info('Обработка успешного платежа мульти-дневной аренды', {
+      rentalId: rental.id,
+    });
+
+    if (rental.status !== 'completed') {
+      await this.rentalRepository.updateStatus(rental.id, 'completed');
+      await this.googleCalendarIntegration.createEventForRental(rental);
+    }
+
+    await this.notificationOrchestrator.sendImmediateIfNeeded(rental);
+  }
+
+  private async cleanupPendingRental(
+    userId: string,
+    coworkingId: number,
+  ): Promise<void> {
+    const existingRental = await this.rentalRepository.findPendingRental(
+      userId,
+      coworkingId,
+    );
+    if (existingRental?.Payment?.length > 0) {
+      for (const payment of existingRental.Payment) {
+        try {
+          const details = await this.paymentGateway.getPaymentDetails(
+            payment.paymentId,
+          );
+          if (details.status === 'pending') {
+            await this.paymentGateway.cancelPayment(payment.paymentId);
+          }
+        } catch (error) {
+          this.logger.error('Ошибка отмены старого платежа', {
+            paymentId: payment.paymentId,
+            error: error.message,
+          });
+        }
+      }
+      await this.rentalRepository.delete(existingRental.id);
+    }
   }
 
   async cancelPayment(
@@ -325,7 +566,7 @@ export class PaymentOrchestratorService {
 
     await this.rentalRepository.updateStatus(rental.id, 'canceled');
 
-    await this.googleCalendarIntegration.findAndDeleteEvent(rental.id, userId);
+    await this.googleCalendarIntegration.findAndDeleteAllEvents(rental.id, userId);
 
     return { message: 'Rental canceled successfully' };
   }
@@ -723,6 +964,12 @@ export class PaymentOrchestratorService {
       }),
     );
 
+    this.logger.info('Проверка условия для создания события', {
+      rentalRecordId: payment.RentalRecord?.id,
+      rentalStatus: payment.RentalRecord?.status,
+      isMultiDay: payment.RentalRecord?.isMultiDay,
+    });
+
     if (
       payment.RentalRecord?.id &&
       payment.RentalRecord.status !== 'completed'
@@ -731,6 +978,14 @@ export class PaymentOrchestratorService {
         payment.RentalRecord.id,
         'completed',
       );
+      
+      this.logger.info('Вызов createEventForRental', {
+        rentalId: payment.RentalRecord.id,
+        isMultiDay: payment.RentalRecord.isMultiDay,
+        timeStart: payment.RentalRecord.time_start,
+        timeEnd: payment.RentalRecord.time_end,
+      });
+      
       await this.googleCalendarIntegration.createEventForRental(
         payment.RentalRecord,
       );
@@ -954,34 +1209,6 @@ export class PaymentOrchestratorService {
     }
 
     await this.notificationOrchestrator.sendImmediateIfNeeded(rental);
-  }
-
-  private async cleanupPendingPayment(
-    userId: string,
-    coworkingId: number,
-  ): Promise<void> {
-    const existingRental = await this.rentalRepository.findPendingRental(
-      userId,
-      coworkingId,
-    );
-    if (existingRental?.Payment?.length > 0) {
-      for (const payment of existingRental.Payment) {
-        try {
-          const details = await this.paymentGateway.getPaymentDetails(
-            payment.paymentId,
-          );
-          if (details.status === 'pending') {
-            await this.paymentGateway.cancelPayment(payment.paymentId);
-          }
-        } catch (error) {
-          this.logger.error('Ошибка отмены старого платежа', {
-            paymentId: payment.paymentId,
-            error: error.message,
-          });
-        }
-      }
-      await this.rentalRepository.delete(existingRental.id);
-    }
   }
 
   private calculatePaymentAmount(

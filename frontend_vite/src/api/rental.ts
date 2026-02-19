@@ -10,6 +10,36 @@ export const createRental = async (coworkingId: number, data: {
     return response.data;
 };
 
+export const createMultiDayRental = async (coworkingId: number, data: {
+    dates: Date[];
+    timeStart: number;
+    timeEnd: number;
+}) => {
+    const response = await api.post(`/payments/multi-day/${coworkingId}`, data);
+    return response.data;
+};
+
+export const checkAvailabilityForDateRange = async (
+    coworkingId: number,
+    dates: Date[],
+    timeStart: number,
+    timeEnd: number,
+) => {
+    const response = await api.post(`/payments/availability-range/${coworkingId}`, {
+        dates: dates.map(d => d.toISOString()),
+        timeStart,
+        timeEnd,
+    });
+    return response.data;
+};
+
+export const requestPartialRefund = async (paymentId: string, cancellationDate: Date) => {
+    const response = await api.post(`/payments/${paymentId}/partial-refund`, {
+        cancellationDate: cancellationDate.toISOString(),
+    });
+    return response.data;
+};
+
 export const checkAvailability = async (
     coworkingId: number,
     start: Date,
@@ -98,6 +128,7 @@ export const getUserRentals = async (
         payments: item.payments || [],
         status: item.status ?? 'unknown',
         isCurrent: item.isCurrent ?? false,
+        userId: item.userId,
     }));
 
     return { items: parsedItems, totalCount };

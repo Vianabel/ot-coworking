@@ -86,7 +86,12 @@ export class PaymentRepository {
         return this.prisma.payment.findFirst({
           where: { paymentId },
           include: {
-            RentalRecord: { include: { Coworking: true, User: true } },
+            RentalRecord: { 
+              include: { 
+                Coworking: true, 
+                User: true 
+              } 
+            },
           },
         });
       },

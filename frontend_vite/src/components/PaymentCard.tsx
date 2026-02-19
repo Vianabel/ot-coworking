@@ -106,6 +106,7 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
                 dateOfRent: payment.dateOfRent,
                 timeStart: payment.timeStart,
                 timeEnd: payment.timeEnd,
+                userId: payment.userId,
             };
             if (onReceiptSuccess) onReceiptSuccess(extendedReceipt);
         } catch (error) {
@@ -149,7 +150,15 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
                         </Typography>
                     </Box>
                     <Typography variant="body2" color="text.secondary">
-                        Дата аренды: {payment.dateOfRent.toLocaleDateString('ru-RU')}
+                        {payment.dateOfRent.toLocaleDateString('ru-RU') === payment.timeEnd.toLocaleDateString('ru-RU') ? (
+                            <>
+                                Дата аренды: {payment.dateOfRent.toLocaleDateString('ru-RU')}
+                            </>
+                        ) : (
+                            <>
+                                Период аренды: с {payment.dateOfRent.toLocaleDateString('ru-RU')} по {payment.timeEnd.toLocaleDateString('ru-RU')}
+                            </>
+                        )}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
                         Время: {payment.timeStart.toLocaleTimeString('ru-RU', {

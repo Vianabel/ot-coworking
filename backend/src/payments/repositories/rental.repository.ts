@@ -81,6 +81,41 @@ export class RentalRepository {
     );
   }
 
+  async createMultiDayRentalRecord(
+    userId: string,
+    coworkingId: number,
+    timeStart: Date,
+    timeEnd: Date,
+    originalAmount: number,
+    cancellationFee: number,
+    refundDeadline: Date,
+  ): Promise<RentalRecord> {
+    return this.metricsService.trackDatabaseQuery(
+      'rentals',
+      'create_multi_day_rental_record',
+      'rental_record',
+      async () => {
+        this.logger.debug(
+          `Создание мульти-дневной аренды: userId=${userId}, coworkingId=${coworkingId}, timeStart=${timeStart}, timeEnd=${timeEnd}`,
+        );
+        return this.prisma.rentalRecord.create({
+          data: {
+            userId,
+            coworkingId,
+            date_of_rent: new Date(timeStart),
+            time_start: timeStart,
+            time_end: timeEnd,
+            status: 'pending_payment',
+            isMultiDay: true,
+            originalAmount,
+            cancellationFee,
+            refundDeadline,
+          },
+        });
+      },
+    );
+  }
+
   async updateStatus(id: number, status: string): Promise<void> {
     await this.metricsService.trackDatabaseQuery(
       'rentals',
@@ -155,7 +190,13 @@ export class RentalRepository {
         }
         return this.prisma.rentalRecord.findMany({
           where,
-          select: { id: true, time_start: true, time_end: true },
+          include: {
+            Payment: {
+              select: {
+                metadata: true,
+              },
+            },
+          },
         });
       },
     );

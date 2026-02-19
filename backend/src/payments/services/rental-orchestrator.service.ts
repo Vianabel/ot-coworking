@@ -59,6 +59,7 @@ export class RentalOrchestratorService {
         payments,
         status: rental.status,
         isCurrent,
+        userId: rental.userId,
       };
     });
 

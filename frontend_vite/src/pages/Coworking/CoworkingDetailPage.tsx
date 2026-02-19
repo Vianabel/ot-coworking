@@ -20,7 +20,9 @@ import {
     Fade,
     Zoom,
     CircularProgress,
-    Paper
+    Paper,
+    ToggleButton,
+    ToggleButtonGroup,
 } from '@mui/material';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Pagination, Autoplay } from 'swiper/modules';
@@ -33,6 +35,7 @@ import { Category } from '../../types/category';
 import { Location as AppLocation } from '../../types/location';
 import { useNavigate } from "react-router-dom";
 import BookingForm from "../../components/BookingForm";
+import MultiDayBookingForm from "../../components/MultiDayBookingForm";
 import { ShareButtons } from '../../components/ShareButtons';
 import 'leaflet-routing-machine/dist/leaflet-routing-machine.css';
 import 'leaflet-routing-machine';
@@ -182,6 +185,7 @@ const CoworkingDetailPage: React.FC = () => {
     const [isRoutingLoading, setIsRoutingLoading] = useState(false);
 
     const [fullScreen, setFullScreen] = useState(false);
+    const [rentalMode, setRentalMode] = useState<'single' | 'multi'>('single');
 
     const geocodeAddress = async (address: string) => {
         if (!address.trim()) return;
@@ -685,12 +689,73 @@ const CoworkingDetailPage: React.FC = () => {
                             <Zoom in={isAuthenticated} timeout={1600}>
                                 <Box sx={{ mt: 4 }}>
                                     {isAuthenticated && (
-                                        <BookingForm
-                                            coworkingId={coworking.id}
-                                            price={coworking.price || 0}
-                                            openingTime={new Date(coworking.openingTime)}
-                                            closingTime={new Date(coworking.closingTime)}
-                                        />
+                                        <Box>
+                                            {/* Переключатель режимов аренды */}
+                                            <Box sx={{ mb: 3, display: 'flex', justifyContent: 'center' }}>
+                                                <ToggleButtonGroup
+                                                    value={rentalMode}
+                                                    exclusive
+                                                    onChange={(e, newMode) => {
+                                                        if (newMode) setRentalMode(newMode);
+                                                    }}
+                                                    size="medium"
+                                                    sx={{
+                                                        borderRadius: 2,
+                                                        '& .MuiToggleButtonGroup-grouped': {
+                                                            borderRadius: 2,
+                                                        }
+                                                    }}
+                                                >
+                                                    <ToggleButton
+                                                        value="single"
+                                                        sx={{
+                                                            px: 3,
+                                                            '&.Mui-selected': {
+                                                                backgroundColor: 'primary.main',
+                                                                color: 'white',
+                                                                '&:hover': {
+                                                                    backgroundColor: 'primary.dark',
+                                                                }
+                                                            }
+                                                        }}
+                                                    >
+                                                        На 1 день
+                                                    </ToggleButton>
+                                                    <ToggleButton
+                                                        value="multi"
+                                                        sx={{
+                                                            px: 3,
+                                                            '&.Mui-selected': {
+                                                                backgroundColor: 'primary.main',
+                                                                color: 'white',
+                                                                '&:hover': {
+                                                                    backgroundColor: 'primary.dark',
+                                                                }
+                                                            }
+                                                        }}
+                                                    >
+                                                        На несколько дней
+                                                    </ToggleButton>
+                                                </ToggleButtonGroup>
+                                            </Box>
+
+                                            {/* Форма бронирования */}
+                                            {rentalMode === 'single' ? (
+                                                <BookingForm
+                                                    coworkingId={coworking.id}
+                                                    price={coworking.price || 0}
+                                                    openingTime={new Date(coworking.openingTime)}
+                                                    closingTime={new Date(coworking.closingTime)}
+                                                />
+                                            ) : (
+                                                <MultiDayBookingForm
+                                                    coworkingId={coworking.id}
+                                                    price={coworking.price || 0}
+                                                    openingTime={new Date(coworking.openingTime)}
+                                                    closingTime={new Date(coworking.closingTime)}
+                                                />
+                                            )}
+                                        </Box>
                                     )}
                                 </Box>
                             </Zoom>

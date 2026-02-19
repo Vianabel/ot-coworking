@@ -67,8 +67,18 @@ const ReceiptDownloader: React.FC<ReceiptDownloaderProps> = ({ receiptData }) =>
                             <strong>Сумма:</strong> {item.amount.value} {item.amount.currency}
                         </Typography>
                         <Typography>
-                            <strong>Дата аренды:</strong>{' '}
-                            {receiptData.dateOfRent ? new Date(receiptData.dateOfRent).toLocaleDateString() : 'N/A'}
+                            <strong>
+                                {receiptData.dateOfRent && receiptData.timeEnd && 
+                                 new Date(receiptData.dateOfRent).toDateString() !== new Date(receiptData.timeEnd).toDateString()
+                                    ? 'Период аренды:'
+                                    : 'Дата аренды:'}
+                            </strong>{' '}
+                            {receiptData.dateOfRent && receiptData.timeEnd && 
+                             new Date(receiptData.dateOfRent).toDateString() !== new Date(receiptData.timeEnd).toDateString()
+                                ? `с ${new Date(receiptData.dateOfRent).toLocaleDateString('ru-RU')} по ${new Date(receiptData.timeEnd).toLocaleDateString('ru-RU')}`
+                                : receiptData.dateOfRent
+                                    ? new Date(receiptData.dateOfRent).toLocaleDateString('ru-RU')
+                                    : 'N/A'}
                         </Typography>
                         <Typography>
                             <strong>Время начала:</strong>{' '}

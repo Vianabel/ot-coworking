@@ -27,9 +27,19 @@ export class WebhookHandlerService {
     });
 
     if (event.event === 'refund.succeeded') {
+      this.logger.info('Вебхук возврата средств', {
+        refundId: event.object?.id,
+      });
       await this.handleRefundWebhook(event.object);
-    } else {
+    } else if (event.event === 'payment.succeeded') {
+      this.logger.info('Вебхук успешного платежа', {
+        paymentId: event.object?.id,
+      });
       await this.handlePaymentWebhook(event.object);
+    } else {
+      this.logger.warn('Неизвестный тип вебхука', {
+        event: event.event,
+      });
     }
   }
 

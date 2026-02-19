@@ -40,6 +40,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { MetricsInterceptor } from './interceptors/metrics.interceptor';
 import { GoogleCalendarModule } from './google-calendar/google-calendar.module';
 import { PushModule } from './push/push.module';
+import { Post } from '@nestjs/common';
 
 @Module({
   imports: [
@@ -163,6 +164,10 @@ export class AppModule implements NestModule {
       { path: 'payments/:id/receipt', method: RequestMethod.GET },
       { path: 'qr-code/:id', method: RequestMethod.GET },
       { path: 'payments/:id/coworking', method: RequestMethod.GET },
+
+      { path: 'payments/multi-day/:id', method: RequestMethod.POST },
+      { path: 'payments/availability-range/:id', method: RequestMethod.POST },
+      { path: 'payments/:id/partial-refund', method: RequestMethod.POST },
 
       { path: 'favorites', method: RequestMethod.GET },
       { path: 'favorites/check/:coworkingId', method: RequestMethod.GET },

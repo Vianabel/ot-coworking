@@ -162,6 +162,11 @@ model RentalRecord {
   status       String   @default("pending")
   cancelReason String?
 
+  isMultiDay        Boolean  @default(false)
+  refundDeadline    DateTime?
+  cancellationFee   Float    @default(0)
+  originalAmount    Float?
+
   startNotificationSent Boolean @default(false)
   endNotificationSent   Boolean @default(false)
   notificationAttempts  Int     @default(0)
@@ -258,6 +263,7 @@ model GoogleCalendarEvent {
   userId         String
   rentalRecordId Int      @unique
   googleEventId  String
+  allEventIds    Json?
   status         String   @default("active")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

@@ -75,33 +75,90 @@ export class EmailService {
     userEmail: string,
     userName: string,
     coworkingName: string,
+    coworkingAddress: string,
     startTime: Date,
     endTime: Date,
+    isMultiDay: boolean = false,
+    hasTomorrowRental: boolean = false,
   ) {
     return this.metricsService.trackOperation<boolean>(
       'email',
       'send_rental_start_notification',
       'system',
       async () => {
-        const formattedStart = startTime.toLocaleString('ru-RU');
-        const formattedEnd = endTime.toLocaleString('ru-RU');
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        
+        const dateStr = startTime.toLocaleDateString('ru-RU', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        });
+        
+        const startTimeStr = startTime.toLocaleTimeString('ru-RU', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        
+        const endTimeStr = endTime.toLocaleTimeString('ru-RU', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
 
         this.logger.info('Отправка уведомления о начале аренды', {
           userEmail,
           userName,
           coworkingName,
-          startTime: formattedStart,
-          endTime: formattedEnd,
+          startTime,
+          endTime,
+          isMultiDay,
         });
 
-        const subject = `Начало аренды в коворкинге ${coworkingName}`;
+        const subject = `🎉 Аренда в коворкинге ${coworkingName} начинается ${dateStr}!`;
+        
         const html = `
-          <div>
-            <h1>Уважаемый(ая) ${userName}, ваша аренда начинается!</h1>
-            <p><strong>Коворкинг:</strong> ${coworkingName}</p>
-            <p><strong>Время начала:</strong> ${formattedStart}</p>
-            <p><strong>Время окончания:</strong> ${formattedEnd}</p>
-            <p>Желаем продуктивной работы!</p>
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 20px;">
+              <h1 style="color: white; margin: 0; font-size: 24px;">${userName}, ваша аренда начинается!</h1>
+            </div>
+            
+            <div style="background: #f8f9fa; padding: 25px; border-radius: 10px; margin-bottom: 20px;">
+              <h2 style="color: #333; margin-top: 0;">📍 ${coworkingName}</h2>
+              <p style="color: #666; line-height: 1.6;">
+                <strong>Адрес:</strong> ${coworkingAddress}<br>
+                <strong>Дата:</strong> ${dateStr}<br>
+                <strong>Время:</strong> ${startTimeStr} - ${endTimeStr}
+              </p>
+            </div>
+            
+            ${isMultiDay ? `
+            <div style="background: #fff3cd; padding: 15px; border-radius: 8px; border-left: 4px solid #ffc107; margin-bottom: 20px;">
+              <p style="color: #856404; margin: 0;">
+                <strong>📅 Многодневная аренда</strong><br>
+                Не забудьте, что у вас арендовано это же время в последующие дни.
+              </p>
+            </div>
+            ` : ''}
+            
+            ${hasTomorrowRental ? `
+            <div style="background: #d1ecf1; padding: 15px; border-radius: 8px; border-left: 4px solid #17a2b8; margin-bottom: 20px;">
+              <p style="color: #0c5460; margin: 0;">
+                <strong>⏰ Напоминание</strong><br>
+                Не забудьте прийти завтра в то же время!
+              </p>
+            </div>
+            ` : ''}
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${frontendUrl}/coworkings" 
+                 style="background: #667eea; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">
+                Перейти к коворкингу
+              </a>
+            </div>
+            
+            <p style="color: #666; text-align: center; font-size: 14px;">
+              Желаем продуктивной работы! ✨<br>
+              <small>Если у вас возникли вопросы, просто ответьте на это письмо.</small>
+            </p>
           </div>
         `;
 
@@ -115,34 +172,84 @@ export class EmailService {
     userEmail: string,
     userName: string,
     coworkingName: string,
+    coworkingAddress: string,
     startTime: Date,
     endTime: Date,
+    isMultiDay: boolean = false,
   ) {
     return this.metricsService.trackOperation<boolean>(
       'email',
       'send_rental_end_notification',
       'system',
       async () => {
-        const formattedStart = startTime.toLocaleString('ru-RU');
-        const formattedEnd = endTime.toLocaleString('ru-RU');
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        
+        const dateStr = startTime.toLocaleDateString('ru-RU', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        });
+        
+        const startTimeStr = startTime.toLocaleTimeString('ru-RU', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        
+        const endTimeStr = endTime.toLocaleTimeString('ru-RU', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
 
         this.logger.info('Отправка уведомления о завершении аренды', {
           userEmail,
           userName,
           coworkingName,
-          startTime: formattedStart,
-          endTime: formattedEnd,
+          startTime,
+          endTime,
+          isMultiDay,
         });
 
-        const subject = `Завершение аренды в коворкинге ${coworkingName}`;
+        const subject = `✅ Аренда в ${coworkingName} завершена`;
+        
         const html = `
-          <div>
-            <h1>Уважаемый(ая) ${userName}, ваша аренда завершена!</h1>
-            <p><strong>Коворкинг:</strong> ${coworkingName}</p>
-            <p><strong>Время начала:</strong> ${formattedStart}</p>
-            <p><strong>Время окончания:</strong> ${formattedEnd}</p>
-            <p>Благодарим за использование нашего сервиса!</p>
-            <p>Оставьте отзыв о вашем опыте.</p>
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 20px;">
+              <h1 style="color: white; margin: 0; font-size: 24px;">${userName}, аренда завершена!</h1>
+            </div>
+            
+            <div style="background: #f8f9fa; padding: 25px; border-radius: 10px; margin-bottom: 20px;">
+              <h2 style="color: #333; margin-top: 0;">📍 ${coworkingName}</h2>
+              <p style="color: #666; line-height: 1.6;">
+                <strong>Адрес:</strong> ${coworkingAddress}<br>
+                <strong>Дата:</strong> ${dateStr}<br>
+                <strong>Время:</strong> ${startTimeStr} - ${endTimeStr}
+              </p>
+            </div>
+            
+            ${isMultiDay ? `
+            <div style="background: #d4edda; padding: 15px; border-radius: 8px; border-left: 4px solid #28a745; margin-bottom: 20px;">
+              <p style="color: #155724; margin: 0;">
+                <strong>🎉 Отлично!</strong><br>
+                Надеемся, многодневная аренда прошла продуктивно.
+              </p>
+            </div>
+            ` : ''}
+            
+            <div style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107; margin-bottom: 20px;">
+              <h3 style="color: #856404; margin-top: 0;">💬 Поделитесь впечатлениями</h3>
+              <p style="color: #856404; margin-bottom: 15px;">
+                Ваш отзыв поможет нам стать лучше и подскажет другим пользователям, стоит ли бронировать этот коворкинг.
+              </p>
+              <a href="${frontendUrl}/coworkings" 
+                 style="background: #ffc107; color: #333; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">
+                Оставить отзыв
+              </a>
+            </div>
+            
+            <p style="color: #666; text-align: center; font-size: 14px;">
+              Благодарим за использование нашего сервиса! 🙏<br>
+              <small>Ждём вас снова!</small>
+            </p>
           </div>
         `;
 

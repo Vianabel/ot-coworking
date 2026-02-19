@@ -30,13 +30,26 @@ export class ReceiptService {
       throw new NotFoundException('Платёж не найден');
     }
 
+    const isMultiDay = payment.RentalRecord.isMultiDay || false;
+    const timeStart = new Date(payment.RentalRecord.time_start);
+    const timeEnd = new Date(payment.RentalRecord.time_end);
+    
+    let description = `Аренда коворкинга "${payment.RentalRecord.Coworking.name}"`;
+    
+    if (isMultiDay) {
+      const daysCount = Math.ceil((timeEnd.getTime() - timeStart.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+      description += ` на ${daysCount} дн. (${timeStart.toLocaleDateString('ru-RU')} - ${timeEnd.toLocaleDateString('ru-RU')})`;
+    } else {
+      description += ` ${timeStart.toLocaleDateString('ru-RU')} (${timeStart.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} - ${timeEnd.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })})`;
+    }
+
     const receiptPayload = {
       paymentId,
       type,
       customerEmail: payment.RentalRecord.User.email,
       items: [
         {
-          description: `Аренда коворкинга "${payment.RentalRecord.Coworking.name}"`,
+          description,
           amount: payment.amount,
         },
       ],

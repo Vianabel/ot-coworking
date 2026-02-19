@@ -16,10 +16,13 @@ import { AvailabilityService } from './services/availability.service';
 import { WebhookHandlerService } from './services/webhook-handler.service';
 import { ReceiptService } from './services/receipt.service';
 import { RentalOrchestratorService } from './services/rental-orchestrator.service';
+import { RefundService } from './services/refund.service';
 import {
   CreatePaymentDto,
+  CreateMultiDayRentalDto,
   ExpandBackwardRentalDto,
   ExtendRentalDto,
+  PartialRefundDto,
 } from '../dto/payments.dto';
 import { ApiOperation } from '@nestjs/swagger';
 import { PinoLogger } from 'nestjs-pino';
@@ -34,6 +37,7 @@ export class PaymentsController {
     private readonly webhookHandler: WebhookHandlerService,
     private readonly receiptService: ReceiptService,
     private readonly rentalOrchestrator: RentalOrchestratorService,
+    private readonly refundService: RefundService,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(PaymentsController.name);
@@ -120,6 +124,75 @@ export class PaymentsController {
       req.user.id,
       dto,
       coworkingId,
+    );
+  }
+
+  @Post('/multi-day/:id')
+  @UsePipes(new ValidationPipe())
+  @SimpleLog()
+  @ApiOperation({ summary: 'Создать мульти-дневную аренду' })
+  async createMultiDayRental(
+    @Body() dto: CreateMultiDayRentalDto,
+    @Req() req: any,
+    @Param('id', ParseIntPipe) coworkingId: number,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('Создание мульти-дневной аренды', {
+      coworkingId,
+      userId: req.user?.id,
+      userRole,
+      datesCount: dto.dates.length,
+    });
+    return this.paymentOrchestrator.createMultiDayRental(
+      req.user.id,
+      dto,
+      coworkingId,
+    );
+  }
+
+  @Post('/availability-range/:id')
+  @SimpleLog()
+  @ApiOperation({ summary: 'Проверить доступность диапазона дат с конкретным временем' })
+  async checkAvailabilityForDateRange(
+    @Param('id', ParseIntPipe) coworkingId: number,
+    @Body() body: { dates: string[]; timeStart: number; timeEnd: number },
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('Проверка доступности диапазона дат', {
+      coworkingId,
+      dates: body.dates,
+      timeStart: body.timeStart,
+      timeEnd: body.timeEnd,
+      userRole,
+    });
+    return this.availabilityService.checkAvailabilityForDateRange(
+      coworkingId,
+      body.dates.map((d) => new Date(d)),
+      body.timeStart,
+      body.timeEnd,
+    );
+  }
+
+  @Post('/:id/partial-refund')
+  @UsePipes(new ValidationPipe())
+  @SimpleLog()
+  @ApiOperation({ summary: 'Частичный возврат за мульти-дневную аренду' })
+  async requestPartialRefund(
+    @Req() req: any,
+    @Param('id') paymentId: string,
+    @Body() dto: PartialRefundDto,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('Запрос на частичный возврат', {
+      paymentId,
+      userId: req.user?.id,
+      userRole,
+      cancellationDate: dto.cancellationDate,
+    });
+    return this.refundService.processPartialRefund(
+      req.user.id,
+      paymentId,
+      dto.cancellationDate,
     );
   }
 

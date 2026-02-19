@@ -229,6 +229,114 @@ export class AvailabilityService {
     return allDays;
   }
 
+  async checkAvailabilityForDateRange(
+    coworkingId: number,
+    dates: Date[],
+    timeStart: number,
+    timeEnd: number,
+  ): Promise<{
+    available: boolean;
+    conflictingDates: string[];
+    workHours: { open: number; close: number };
+  }> {
+    const MAX_MULTI_DAY_RENTAL = 14;
+
+    if (dates.length > MAX_MULTI_DAY_RENTAL) {
+      throw new BadRequestException(
+        `Максимальная длительность аренды — ${MAX_MULTI_DAY_RENTAL} дней`,
+      );
+    }
+
+    if (dates.length === 0) {
+      throw new BadRequestException('Массив дат не может быть пустым');
+    }
+
+    if (timeStart >= timeEnd) {
+      throw new BadRequestException(
+        'Время начала должно быть раньше времени окончания',
+      );
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const conflictingDates: string[] = [];
+    const maxDate = new Date();
+    maxDate.setDate(maxDate.getDate() + 30);
+    maxDate.setHours(0, 0, 0, 0);
+
+    for (const date of dates) {
+      if (date < today) {
+        conflictingDates.push(date.toISOString().split('T')[0]);
+      }
+      if (date > maxDate) {
+        conflictingDates.push(date.toISOString().split('T')[0]);
+      }
+    }
+
+    if (conflictingDates.length > 0) {
+      return {
+        available: false,
+        conflictingDates,
+        workHours: { open: 0, close: 24 },
+      };
+    }
+
+    const coworking =
+      await this.coworkingRepository.getCoworkingByIdTime(coworkingId);
+    if (!coworking) {
+      throw new NotFoundException('Коворкинг не найден');
+    }
+
+    const workStart = this.extractHour(coworking.openingTime);
+    const workEnd = this.extractHour(coworking.closingTime);
+
+    if (timeStart < workStart || timeEnd > workEnd) {
+      return {
+        available: false,
+        conflictingDates: dates.map((d) => d.toISOString().split('T')[0]),
+        workHours: { open: workStart, close: workEnd },
+      };
+    }
+
+    const minDate = dates[0];
+    const maxDateInRange = dates[dates.length - 1];
+
+    const startDateTime = new Date(minDate);
+    startDateTime.setHours(timeStart, 0, 0, 0);
+
+    const endDateTime = new Date(maxDateInRange);
+    endDateTime.setHours(timeEnd, 0, 0, 0);
+
+    const rentals = await this.rentalRepository.findActiveRentals(
+      coworkingId,
+      startDateTime,
+      endDateTime,
+    );
+
+    const rentalsByDay = this.groupRentalsByDay(rentals);
+
+    for (const date of dates) {
+      const dateStr = date.toISOString().split('T')[0];
+      const busySlots = rentalsByDay[dateStr] || [];
+
+      const requestedSlot = { start: timeStart, end: timeEnd };
+      const hasConflict = busySlots.some((slot) => {
+        return !(requestedSlot.end <= slot.start || requestedSlot.start >= slot.end);
+      });
+
+      if (hasConflict) {
+        conflictingDates.push(dateStr);
+      }
+    }
+
+    return {
+      available: conflictingDates.length === 0,
+      conflictingDates,
+      workHours: { open: workStart, close: workEnd },
+    };
+  }
+
   private calculateAvailableSlots(
     workStart: number,
     workEnd: number,
@@ -265,10 +373,83 @@ export class AvailabilityService {
       const startHour = this.extractHour(startDate);
       const endHour = this.extractHour(endDate);
 
+      this.logger.debug('Обработка аренды для groupRentalsByDay', {
+        rentalId: rental.id,
+        isMultiDay: rental.isMultiDay,
+        timeStart: rental.time_start,
+        timeEnd: rental.time_end,
+        startHour,
+        endHour,
+      });
+
       const startDay = new Date(startDate);
       startDay.setHours(0, 0, 0, 0);
       const endDay = new Date(endDate);
       endDay.setHours(0, 0, 0, 0);
+
+      // Проверяем, мульти-дневная ли это аренда
+      const isMultiDay = rental.isMultiDay || false;
+      
+      // Для мульти-дневной аренды вычисляем ежедневное время
+      let dailyStartHour = startHour;
+      let dailyEndHour = endHour;
+      
+      if (isMultiDay) {
+        // Для мульти-дневной аренды используем время из metadata
+        let metadata = rental.Payment?.[0]?.metadata;
+        
+        this.logger.debug('Мульти-дневная аренда, проверяем metadata', {
+          rentalId: rental.id,
+          metadataType: typeof metadata,
+          metadataRaw: typeof metadata === 'string' ? metadata : JSON.stringify(metadata),
+        });
+        
+        // Если metadata строка, парсим её
+        if (typeof metadata === 'string') {
+          try {
+            metadata = JSON.parse(metadata);
+            this.logger.debug('Metadata распарсена из строки', {
+              rentalId: rental.id,
+              metadata,
+            });
+          } catch (e) {
+            this.logger.warn('Не удалось распарсить metadata', { 
+              rentalId: rental.id,
+              metadata,
+              error: e.message 
+            });
+          }
+        }
+        
+        if (metadata?.type === 'multi_day') {
+          // Используем явные hourly значения из metadata
+          if (metadata.dailyStartHour !== undefined && metadata.dailyEndHour !== undefined) {
+            dailyStartHour = Number(metadata.dailyStartHour);
+            dailyEndHour = Number(metadata.dailyEndHour);
+            this.logger.info('Используем dailyStartHour/dailyEndHour из metadata', {
+              rentalId: rental.id,
+              dailyStartHour,
+              dailyEndHour,
+            });
+          } else {
+            // Фоллбэк на старую логику (если metadata старая)
+            const metaStart = new Date(metadata.timeStart);
+            const metaEnd = new Date(metadata.timeEnd);
+            dailyStartHour = this.extractHour(metaStart);
+            dailyEndHour = this.extractHour(metaEnd);
+            this.logger.info('Используем timeStart/timeEnd из metadata (фоллбэк)', {
+              rentalId: rental.id,
+              dailyStartHour,
+              dailyEndHour,
+            });
+          }
+        } else {
+          this.logger.warn('metadata.type !== multi_day', {
+            rentalId: rental.id,
+            metadataType: metadata?.type,
+          });
+        }
+      }
 
       const currentDay = new Date(startDay);
 
@@ -282,11 +463,23 @@ export class AvailabilityService {
         let dayStartHour = 0;
         let dayEndHour = 24;
 
-        if (currentDay.getTime() === startDay.getTime()) {
-          dayStartHour = startHour;
-        }
-        if (currentDay.getTime() === endDay.getTime()) {
-          dayEndHour = endHour;
+        if (isMultiDay) {
+          // Для мульти-дневной аренды используем ежедневное время
+          dayStartHour = dailyStartHour;
+          dayEndHour = dailyEndHour;
+          this.logger.debug('Мульти-дневная аренда: день занят', {
+            date: dateStr,
+            dayStartHour,
+            dayEndHour,
+          });
+        } else {
+          // Для обычной аренды оставляем старую логику
+          if (currentDay.getTime() === startDay.getTime()) {
+            dayStartHour = startHour;
+          }
+          if (currentDay.getTime() === endDay.getTime()) {
+            dayEndHour = endHour;
+          }
         }
 
         grouped[dateStr].push({
@@ -296,6 +489,10 @@ export class AvailabilityService {
 
         currentDay.setDate(currentDay.getDate() + 1);
       }
+    });
+
+    this.logger.debug('Результат groupRentalsByDay', {
+      grouped,
     });
 
     return grouped;

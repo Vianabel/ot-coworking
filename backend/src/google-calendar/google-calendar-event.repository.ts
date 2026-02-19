@@ -10,12 +10,14 @@ export class GoogleCalendarEventRepository {
     userId: string;
     rentalRecordId: number;
     googleEventId: string;
+    allEventIds?: string[];
   }): Promise<GoogleCalendarEvent> {
     return this.prisma.googleCalendarEvent.create({
       data: {
         userId: data.userId,
         rentalRecordId: data.rentalRecordId,
         googleEventId: data.googleEventId,
+        allEventIds: data.allEventIds,
         status: 'active',
       },
     });

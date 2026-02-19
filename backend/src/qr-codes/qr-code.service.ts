@@ -129,16 +129,54 @@ export class QrCodeService {
           }
 
           const now = new Date();
-          const startTimeRental = new Date(rental.time_start);
-          const endTimeRental = new Date(rental.time_end);
+          const today = now.toISOString().split('T')[0];
+          const currentHour = now.getUTCHours() + 3; // MSK timezone
 
-          if (now < startTimeRental || now > endTimeRental) {
-            this.logger.warn('Время аренды не корректно', {
-              now,
-              startTime: startTimeRental,
-              endTime: endTimeRental,
+          // Проверяем тип аренды
+          if (data.days && data.days.length > 0) {
+            // Мульти-дневная аренда
+            this.logger.debug('Валидация мульти-дневной аренды', {
+              daysCount: data.days.length,
+              today,
+              currentHour,
             });
-            throw new ForbiddenException('Время аренды не корректно');
+
+            const dayAccess = data.days.find(d => d.date === today);
+            
+            if (!dayAccess) {
+              this.logger.warn('Сегодня нет доступа по расписанию', {
+                today,
+                availableDates: data.days.map(d => d.date),
+              });
+              throw new ForbiddenException('Сегодня нет доступа по расписанию');
+            }
+
+            const startHour = parseInt(dayAccess.start.split(':')[0], 10);
+            const endHour = parseInt(dayAccess.end.split(':')[0], 10);
+
+            if (currentHour < startHour || currentHour >= endHour) {
+              this.logger.warn('Вне времени доступа', {
+                currentHour,
+                startHour,
+                endHour,
+              });
+              throw new ForbiddenException(
+                `Вне времени доступа (${startHour}:00 - ${endHour}:00)`,
+              );
+            }
+          } else {
+            // Обычная аренда
+            const startTimeRental = new Date(rental.time_start);
+            const endTimeRental = new Date(rental.time_end);
+
+            if (now < startTimeRental || now > endTimeRental) {
+              this.logger.warn('Время аренды не корректно', {
+                now,
+                startTime: startTimeRental,
+                endTime: endTimeRental,
+              });
+              throw new ForbiddenException('Время аренды не корректно');
+            }
           }
 
           const duration = Date.now() - startTime;
@@ -146,6 +184,7 @@ export class QrCodeService {
             rentalRecordId: data.rentalRecordId,
             coworkingName: rental.Coworking?.name,
             duration,
+            isMultiDay: !!data.days,
           });
 
           return {
@@ -155,6 +194,7 @@ export class QrCodeService {
               timeStart: rental.time_start,
               timeEnd: rental.time_end,
               userName: rental.User.name,
+              isMultiDay: !!data.days,
             },
           };
         } catch (error) {
@@ -186,34 +226,87 @@ export class QrCodeService {
             count: activeRentals.length,
           });
 
+          const now = new Date();
+          const today = now.toISOString().split('T')[0];
+          const currentHour = now.getUTCHours() + 3; // MSK timezone
+
           for (const rental of activeRentals) {
             if (!rental.Payment) continue;
 
-            const expectedCode = this.generateAccessCode(
-              rental.Payment.paymentId,
-              rental.id,
-              rental.time_start,
-              rental.time_end,
-            );
+            // Проверяем мульти-дневную аренду
+            if (rental.isMultiDay && rental.originalAmount) {
+              // Для мульти-дневной аренды проверяем по времени начала/окончания
+              const startTimeRental = new Date(rental.time_start);
+              const endTimeRental = new Date(rental.time_end);
+              
+              const expectedCode = this.generateAccessCode(
+                rental.Payment.paymentId,
+                rental.id,
+                rental.time_start,
+                rental.time_end,
+              );
 
-            if (expectedCode === accessCode) {
-              const duration = Date.now() - startTime;
-              this.logger.info('Код доступа успешно валидирован', {
-                rentalId: rental.id,
-                paymentId: rental.Payment.paymentId,
-                duration,
-              });
+              if (expectedCode === accessCode) {
+                // Проверяем, есть ли доступ сегодня
+                if (now < startTimeRental || now > endTimeRental) {
+                  continue; // Не сегодня или вне диапазона дат
+                }
 
-              return {
-                valid: true,
-                rental: {
-                  coworkingName: rental.Coworking.name,
-                  timeStart: rental.time_start,
-                  timeEnd: rental.time_end,
-                  userName: rental.User.name,
+                // Проверяем время суток
+                const dailyStart = startTimeRental.getUTCHours() + 3;
+                const dailyEnd = endTimeRental.getUTCHours() + 3;
+
+                if (currentHour < dailyStart || currentHour >= dailyEnd) {
+                  continue; // Вне времени доступа сегодня
+                }
+
+                const duration = Date.now() - startTime;
+                this.logger.info('Код доступа успешно валидирован (мульти-день)', {
+                  rentalId: rental.id,
                   paymentId: rental.Payment.paymentId,
-                },
-              };
+                  duration,
+                });
+
+                return {
+                  valid: true,
+                  rental: {
+                    coworkingName: rental.Coworking.name,
+                    timeStart: rental.time_start,
+                    timeEnd: rental.time_end,
+                    userName: rental.User.name,
+                    paymentId: rental.Payment.paymentId,
+                    isMultiDay: true,
+                  },
+                };
+              }
+            } else {
+              // Обычная аренда
+              const expectedCode = this.generateAccessCode(
+                rental.Payment.paymentId,
+                rental.id,
+                rental.time_start,
+                rental.time_end,
+              );
+
+              if (expectedCode === accessCode) {
+                const duration = Date.now() - startTime;
+                this.logger.info('Код доступа успешно валидирован', {
+                  rentalId: rental.id,
+                  paymentId: rental.Payment.paymentId,
+                  duration,
+                });
+
+                return {
+                  valid: true,
+                  rental: {
+                    coworkingName: rental.Coworking.name,
+                    timeStart: rental.time_start,
+                    timeEnd: rental.time_end,
+                    userName: rental.User.name,
+                    paymentId: rental.Payment.paymentId,
+                  },
+                };
+              }
             }
           }
 
@@ -277,24 +370,55 @@ export class QrCodeService {
     accessCode: string,
     timeStart: Date,
     timeEnd: Date,
+    isMultiDay: boolean = false,
+    dailyStart?: number,
+    dailyEnd?: number,
   ): string {
     this.logger.info('Генерация данных QR-кода', {
       paymentId,
       rentalRecordId,
       coworkingId,
       userId,
+      isMultiDay,
     });
 
-    const qrPayload = {
+    let qrPayload: any = {
       paymentId,
       rentalRecordId,
       coworkingId,
       userId,
       accessCode,
       timestamp: new Date().toISOString(),
-      timeStart,
-      timeEnd,
     };
+
+    if (isMultiDay && dailyStart !== undefined && dailyEnd !== undefined) {
+      // Для мульти-дневной аренды генерируем массив дней
+      interface DayAccess {
+        date: string;
+        start: string;
+        end: string;
+      }
+      
+      const days: DayAccess[] = [];
+      const startDate = new Date(timeStart);
+      const endDate = new Date(timeEnd);
+
+      const currentDate = new Date(startDate);
+      while (currentDate <= endDate) {
+        days.push({
+          date: currentDate.toISOString().split('T')[0],
+          start: `${String(dailyStart).padStart(2, '0')}:00`,
+          end: `${String(dailyEnd).padStart(2, '0')}:00`,
+        });
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+
+      qrPayload.days = days;
+    } else {
+      // Для обычной аренды оставляем timeStart и timeEnd
+      qrPayload.timeStart = timeStart;
+      qrPayload.timeEnd = timeEnd;
+    }
 
     const signature = crypto
       .createHmac('sha256', process.env.QR_CODE_SECRET || 'default-secret')
@@ -306,6 +430,7 @@ export class QrCodeService {
     this.logger.debug('Данные QR-кода сгенерированы', {
       paymentId,
       dataLength: result.length,
+      daysCount: qrPayload.days?.length || 0,
     });
 
     return result;
