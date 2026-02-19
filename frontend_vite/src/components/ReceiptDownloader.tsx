@@ -58,38 +58,55 @@ const ReceiptDownloader: React.FC<ReceiptDownloaderProps> = ({ receiptData }) =>
                     Услуги:
                 </Typography>
 
-                {receiptData.items.map((item, idx) => (
-                    <Box key={idx} sx={{ my: 1, p: 1, border: '1px dashed #ccc' }}>
-                        <Typography><strong>Описание:</strong> {item.description}</Typography>
-                        <Typography><strong>Количество:</strong> {item.quantity}</Typography>
-                        <Typography><strong>Тип расчёта:</strong> безналичный</Typography>
-                        <Typography>
-                            <strong>Сумма:</strong> {item.amount.value} {item.amount.currency}
-                        </Typography>
-                        <Typography>
-                            <strong>
-                                {receiptData.dateOfRent && receiptData.timeEnd && 
-                                 new Date(receiptData.dateOfRent).toDateString() !== new Date(receiptData.timeEnd).toDateString()
-                                    ? 'Период аренды:'
-                                    : 'Дата аренды:'}
-                            </strong>{' '}
-                            {receiptData.dateOfRent && receiptData.timeEnd && 
-                             new Date(receiptData.dateOfRent).toDateString() !== new Date(receiptData.timeEnd).toDateString()
-                                ? `с ${new Date(receiptData.dateOfRent).toLocaleDateString('ru-RU')} по ${new Date(receiptData.timeEnd).toLocaleDateString('ru-RU')}`
-                                : receiptData.dateOfRent
-                                    ? new Date(receiptData.dateOfRent).toLocaleDateString('ru-RU')
-                                    : 'N/A'}
-                        </Typography>
-                        <Typography>
-                            <strong>Время начала:</strong>{' '}
-                            {receiptData.timeStart ? new Date(receiptData.timeStart).toLocaleTimeString() : 'N/A'}
-                        </Typography>
-                        <Typography>
-                            <strong>Время окончания:</strong>{' '}
-                            {receiptData.timeEnd ? new Date(receiptData.timeEnd).toLocaleTimeString() : 'N/A'}
-                        </Typography>
-                    </Box>
-                ))}
+                {receiptData.items.map((item, idx) => {
+                    // Определяем тип платежа из описания
+                    const isExtension = item.description.includes('Продление');
+                    const isMerge = item.description.includes('Объединение');
+                    const isExpandBackward = item.description.includes('Расширение');
+                    const isMultiDay = receiptData.dateOfRent && receiptData.timeEnd &&
+                        new Date(receiptData.dateOfRent).toDateString() !== new Date(receiptData.timeEnd).toDateString();
+
+                    return (
+                        <Box key={idx} sx={{ my: 1, p: 1, border: '1px dashed #ccc' }}>
+                            <Typography><strong>Описание:</strong> {item.description}</Typography>
+                            <Typography><strong>Количество:</strong> {item.quantity}</Typography>
+                            <Typography><strong>Тип расчёта:</strong> безналичный</Typography>
+                            <Typography>
+                                <strong>Сумма:</strong> {item.amount.value} {item.amount.currency}
+                            </Typography>
+                            <Typography>
+                                <strong>
+                                    {isMultiDay ? 'Период аренды:' : 'Дата аренды:'}
+                                </strong>{' '}
+                                {isMultiDay && receiptData.dateOfRent && receiptData.timeEnd
+                                    ? `с ${new Date(receiptData.dateOfRent).toLocaleDateString('ru-RU')} по ${new Date(receiptData.timeEnd).toLocaleDateString('ru-RU')}`
+                                    : receiptData.dateOfRent
+                                        ? new Date(receiptData.dateOfRent).toLocaleDateString('ru-RU')
+                                        : 'N/A'}
+                            </Typography>
+                            {(isExtension || isMerge || isExpandBackward) && receiptData.timeStart && receiptData.timeEnd ? (
+                                <>
+                                    <Typography>
+                                        <strong>Время изменения:</strong>{' '}
+                                        с {new Date(receiptData.timeStart!).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}{' '}
+                                        по {new Date(receiptData.timeEnd!).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                                    </Typography>
+                                </>
+                            ) : receiptData.timeStart && receiptData.timeEnd ? (
+                                <>
+                                    <Typography>
+                                        <strong>Время начала:</strong>{' '}
+                                        {new Date(receiptData.timeStart!).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                                    </Typography>
+                                    <Typography>
+                                        <strong>Время окончания:</strong>{' '}
+                                        {new Date(receiptData.timeEnd!).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                                    </Typography>
+                                </>
+                            ) : null}
+                        </Box>
+                    );
+                })}
             </Box>
             <Box sx={{ mt: 2, textAlign: 'center' }}>
                 <Button variant="contained" onClick={handleDownload}>

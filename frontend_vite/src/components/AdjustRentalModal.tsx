@@ -176,14 +176,16 @@ export const AdjustRentalModal: React.FC<Props> = ({
                 return;
             }
             if (tabValue === 0) {
+                // Продление вперёд (увеличить time_end)
                 newTime = new Date(rental.timeEnd);
                 newTime.setHours(selectedHour, 0, 0, 0);
                 const { confirmationUrl } = await extendRental(rental.paymentId, newTime);
                 window.location.href = confirmationUrl;
             } else {
+                // Расширение назад (уменьшить time_start)
                 newTime = new Date(rental.timeStart);
                 newTime.setHours(selectedHour, 0, 0, 0);
-                const { confirmationUrl } = await extendRental(rental.paymentId, newTime);
+                const { confirmationUrl } = await expandBackwardRental(rental.paymentId, newTime);
                 window.location.href = confirmationUrl;
             }
             onSuccess();
@@ -210,6 +212,7 @@ export const AdjustRentalModal: React.FC<Props> = ({
             maxWidth="sm"
             fullWidth
             TransitionComponent={Zoom}
+            disableRestoreFocus
             PaperProps={{ sx: { borderRadius: 3, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' } }}
         >
             <DialogTitle sx={{ backgroundColor: 'primary.main', color: 'white', py: 2 }}>

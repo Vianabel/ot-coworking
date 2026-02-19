@@ -222,7 +222,7 @@ export class PaymentRepository {
   async findPaymentForReceipt(
     paymentId: string,
     userId: string,
-  ): Promise<Payment | null> {
+  ): Promise<PaymentWithRentalBasic | null> {
     return this.metricsService.trackDatabaseQuery(
       'payments',
       'find_payment_for_receipt',
@@ -233,6 +233,14 @@ export class PaymentRepository {
         );
         return this.prisma.payment.findFirst({
           where: { paymentId, RentalRecord: { userId } },
+          include: {
+            RentalRecord: {
+              include: {
+                User: true,
+                Coworking: true,
+              },
+            },
+          },
         });
       },
     );

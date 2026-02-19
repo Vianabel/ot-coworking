@@ -31,16 +31,23 @@ export class ReceiptService {
     }
 
     const isMultiDay = payment.RentalRecord.isMultiDay || false;
-    const timeStart = new Date(payment.RentalRecord.time_start);
-    const timeEnd = new Date(payment.RentalRecord.time_end);
-    
-    let description = `Аренда коворкинга "${payment.RentalRecord.Coworking.name}"`;
-    
-    if (isMultiDay) {
-      const daysCount = Math.ceil((timeEnd.getTime() - timeStart.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-      description += ` на ${daysCount} дн. (${timeStart.toLocaleDateString('ru-RU')} - ${timeEnd.toLocaleDateString('ru-RU')})`;
+    const metadata = payment.metadata as any;
+    const paymentType = metadata?.type as string | undefined;
+
+    let description = '';
+    const coworkingName = payment.RentalRecord.Coworking.name;
+
+    // Определяем тип платежа и формируем описание
+    if (paymentType === 'extension') {
+      description = `Продление аренды коворкинга "${coworkingName}"`;
+    } else if (paymentType === 'merge') {
+      description = `Объединение аренды коворкинга "${coworkingName}"`;
+    } else if (paymentType === 'expand_backward') {
+      description = `Расширение аренды коворкинга "${coworkingName}"`;
+    } else if (isMultiDay) {
+      description = `Аренда коворкинга "${coworkingName}"`;
     } else {
-      description += ` ${timeStart.toLocaleDateString('ru-RU')} (${timeStart.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} - ${timeEnd.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })})`;
+      description = `Аренда коворкинга "${coworkingName}"`;
     }
 
     const receiptPayload = {
@@ -92,9 +99,36 @@ export class ReceiptService {
         paymentId,
         receiptId: payment.receiptId,
       });
+
+      // Получаем время из metadata конкретного платежа
+      const metadata = payment.metadata as any;
+      let timeStart: Date;
+      let timeEnd: Date;
+
+      if (metadata?.type === 'extension') {
+        // Для продления: показываем время изменения
+        timeStart = metadata.originalTimeStart ? new Date(metadata.originalTimeStart) : payment.RentalRecord.time_start;
+        timeEnd = metadata.newEndTime ? new Date(metadata.newEndTime) : payment.RentalRecord.time_end;
+      } else if (metadata?.type === 'merge') {
+        // Для объединения: показываем время изменения
+        timeStart = metadata.newTimeStart ? new Date(metadata.newTimeStart) : payment.RentalRecord.time_start;
+        timeEnd = metadata.newTimeEnd ? new Date(metadata.newTimeEnd) : payment.RentalRecord.time_end;
+      } else if (metadata?.type === 'expand_backward') {
+        // Для расширения назад: показываем время изменения
+        timeStart = metadata.newStartTime ? new Date(metadata.newStartTime) : payment.RentalRecord.time_start;
+        timeEnd = metadata.originalEndTime ? new Date(metadata.originalEndTime) : payment.RentalRecord.time_end;
+      } else {
+        // Для обычной аренды: показываем время аренды
+        timeStart = payment.RentalRecord.time_start;
+        timeEnd = payment.RentalRecord.time_end;
+      }
+
       return {
         ...receipt,
         paymentNumber: payment.id,
+        timeStart: timeStart.toISOString(),
+        timeEnd: timeEnd.toISOString(),
+        dateOfRent: payment.RentalRecord.date_of_rent.toISOString(),
       };
     } catch (error) {
       this.logger.error('Ошибка получения чека', {

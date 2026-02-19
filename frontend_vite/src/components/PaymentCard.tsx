@@ -19,6 +19,7 @@ import {useNavigate} from 'react-router-dom';
 import QrCodeIcon from '@mui/icons-material/QrCode';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import RepeatIcon from '@mui/icons-material/Repeat';
+import { startOfDay } from 'date-fns';
 
 interface PaymentCardProps {
     payment: PaymentItem;
@@ -103,9 +104,9 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
             const receiptData = await getReceipt(paymentId);
             const extendedReceipt = {
                 ...receiptData,
-                dateOfRent: payment.dateOfRent,
-                timeStart: payment.timeStart,
-                timeEnd: payment.timeEnd,
+                dateOfRent: receiptData.dateOfRent || payment.dateOfRent,
+                timeStart: receiptData.timeStart,
+                timeEnd: receiptData.timeEnd,
                 userId: payment.userId,
             };
             if (onReceiptSuccess) onReceiptSuccess(extendedReceipt);
@@ -132,7 +133,7 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
         hasPaymentId &&
         payment.status !== 'canceled' &&
         payment.status !== 'refunded' &&
-        new Date(payment.dateOfRent) > new Date(new Date().setHours(0, 0, 0, 0));
+        startOfDay(payment.dateOfRent) > startOfDay(new Date());
 
     const formatDuration = (ms: number) => {
         const hours = Math.floor(ms / 3600000);

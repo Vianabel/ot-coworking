@@ -475,6 +475,7 @@ const ClientPaymentsPage: React.FC = () => {
                 maxWidth="lg"
                 fullWidth
                 TransitionComponent={Fade}
+                disableRestoreFocus
                 PaperProps={{
                     sx: {
                         borderRadius: 3,
