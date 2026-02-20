@@ -12,6 +12,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { PaymentOrchestratorService } from './services/payment-orchestrator.service';
+import { MultiDayExtensionService } from './services/multi-day-extension.service';
 import { AvailabilityService } from './services/availability.service';
 import { WebhookHandlerService } from './services/webhook-handler.service';
 import { ReceiptService } from './services/receipt.service';
@@ -22,6 +23,8 @@ import {
   CreateMultiDayRentalDto,
   ExpandBackwardRentalDto,
   ExtendRentalDto,
+  ExtendRentalForDayDto,
+  ExpandBackwardRentalForDayDto,
   PartialRefundDto,
 } from '../dto/payments.dto';
 import { ApiOperation } from '@nestjs/swagger';
@@ -33,6 +36,7 @@ import { UserRole } from '../decorators/user-role.decorator';
 export class PaymentsController {
   constructor(
     private readonly paymentOrchestrator: PaymentOrchestratorService,
+    private readonly multiDayExtension: MultiDayExtensionService,
     private readonly availabilityService: AvailabilityService,
     private readonly webhookHandler: WebhookHandlerService,
     private readonly receiptService: ReceiptService,
@@ -308,6 +312,58 @@ export class PaymentsController {
       req.user.id,
       paymentId,
       dto,
+    );
+  }
+
+  @Post('/:id/extend-day')
+  @UsePipes(new ValidationPipe())
+  @SimpleLog()
+  @ApiOperation({ summary: 'Продлить конкретный день мульти-аренды' })
+  async extendRentalForDay(
+    @Param('id') paymentId: string,
+    @Body() dto: ExtendRentalForDayDto,
+    @Req() req: any,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('Продление дня мульти-аренды', {
+      paymentId,
+      userId: req.user?.id,
+      userRole,
+      date: dto.date,
+    });
+    // Извлекаем час из newEndTime (часы по Москве)
+    const newEndHour = dto.newEndTime.getUTCHours() + 3 + dto.newEndTime.getUTCMinutes() / 60;
+    return this.multiDayExtension.extendDay(
+      req.user.id,
+      paymentId,
+      dto.date,
+      newEndHour,
+    );
+  }
+
+  @Post('/:id/expand-backward-day')
+  @UsePipes(new ValidationPipe())
+  @SimpleLog()
+  @ApiOperation({ summary: 'Расширить конкретный день мульти-аренды назад' })
+  async expandBackwardRentalForDay(
+    @Param('id') paymentId: string,
+    @Body() dto: ExpandBackwardRentalForDayDto,
+    @Req() req: any,
+    @UserRole() userRole: string,
+  ) {
+    this.logger.info('Расширение дня мульти-аренды назад', {
+      paymentId,
+      userId: req.user?.id,
+      userRole,
+      date: dto.date,
+    });
+    // Извлекаем час из newStartTime (часы по Москве)
+    const newStartHour = dto.newStartTime.getUTCHours() + 3 + dto.newStartTime.getUTCMinutes() / 60;
+    return this.multiDayExtension.expandBackward(
+      req.user.id,
+      paymentId,
+      dto.date,
+      newStartHour,
     );
   }
 }

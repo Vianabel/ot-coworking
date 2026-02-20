@@ -48,6 +48,39 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
 
     const hasPaymentId = !!payment.paymentId;
 
+    // Извлекаем ежедневное время для мульти-аренды из ВСЕХ платежей
+    let dailyStartHour: number | undefined;
+    let dailyEndHour: number | undefined;
+    let dailyUpdates: any[] = [];
+
+    if (payment.isMultiDay && payment.payments) {
+        for (const p of payment.payments) {
+            // Парсим metadata если это строка
+            let metadata = p.metadata;
+            if (typeof metadata === 'string') {
+                try {
+                    metadata = JSON.parse(metadata);
+                } catch (e) {
+                    metadata = {};
+                }
+            }
+            
+            if (metadata) {
+                if (metadata.dailyStartHour !== undefined && dailyStartHour === undefined) {
+                    dailyStartHour = metadata.dailyStartHour;
+                }
+                if (metadata.dailyEndHour !== undefined && dailyEndHour === undefined) {
+                    dailyEndHour = metadata.dailyEndHour;
+                }
+                if (Array.isArray(metadata.dailyUpdates)) {
+                    dailyUpdates = [...dailyUpdates, ...metadata.dailyUpdates];
+                }
+            }
+        }
+    }
+
+    const hasDayExtensions = dailyUpdates.length > 0;
+
     const handleReceiptMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
         setReceiptAnchorEl(event.currentTarget);
     };
@@ -141,6 +174,69 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
         return `${hours} ч ${minutes} мин`;
     };
 
+    // Генерируем расписание по дням для мульти-аренды
+    const generateDailySchedule = () => {
+        if (!payment.isMultiDay || !dailyStartHour || !dailyEndHour) return null;
+
+        const startDate = new Date(payment.timeStart);
+        const endDate = new Date(payment.timeEnd);
+        const days: Array<{
+            start: Date;
+            end: Date;
+            startHour: number;
+            endHour: number;
+        }> = [];
+
+        const current = new Date(startDate);
+        while (current <= endDate) {
+            const dateStr = current.toISOString().split('T')[0];
+            const dayUpdate = dailyUpdates.find((u: any) => u.date.split('T')[0] === dateStr);
+            
+            days.push({
+                start: new Date(current),
+                end: new Date(current),
+                startHour: dayUpdate?.newStart ?? dailyStartHour,
+                endHour: dayUpdate?.newEnd ?? dailyEndHour,
+            });
+            current.setDate(current.getDate() + 1);
+        }
+
+        // Группируем последовательные дни с одинаковым временем
+        const grouped: Array<{
+            start: Date;
+            end: Date;
+            startHour: number;
+            endHour: number;
+        }> = [];
+
+        if (days.length === 0) return null;
+
+        let currentGroup = { ...days[0] };
+
+        for (let i = 1; i < days.length; i++) {
+            const day = days[i];
+            const prevDay = days[i - 1];
+            
+            // Проверяем что день следующий и время такое же
+            const nextDay = new Date(prevDay.start);
+            nextDay.setDate(nextDay.getDate() + 1);
+            const isNextDay = nextDay.toISOString().split('T')[0] === day.start.toISOString().split('T')[0];
+            const sameTime = day.startHour === currentGroup.startHour && day.endHour === currentGroup.endHour;
+
+            if (isNextDay && sameTime) {
+                currentGroup.end = day.end;
+            } else {
+                grouped.push(currentGroup);
+                currentGroup = { ...day };
+            }
+        }
+        grouped.push(currentGroup);
+
+        return grouped;
+    };
+
+    const dailySchedule = payment.isMultiDay ? generateDailySchedule() : null;
+
     return (
         <>
             <Card sx={{mb: 2, borderRadius: 2, boxShadow: '0 4px 12px rgba(0,0,0,0.08)'}}>
@@ -162,11 +258,53 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
                         )}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                        Время: {payment.timeStart.toLocaleTimeString('ru-RU', {
-                        hour: '2-digit',
-                        minute: '2-digit'
-                    })} –{' '}
-                        {payment.timeEnd.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'})}
+                        {dailySchedule && dailySchedule.length > 0 ? (
+                            <Box>
+                                {dailySchedule.map((group, idx) => {
+                                    const startDate = group.start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+                                    const endDate = group.end.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+                                    const dateRange = startDate === endDate 
+                                        ? startDate 
+                                        : `${startDate} – ${endDate}`;
+                                    const timeRange = `${group.startHour.toString().padStart(2, '0')}:00 – ${group.endHour.toString().padStart(2, '0')}:00`;
+                                    
+                                    return (
+                                        <Box key={idx} sx={{ mb: idx < dailySchedule.length - 1 ? 0.5 : 0 }}>
+                                            <Typography variant="body2" color="text.secondary" component="span">
+                                                {dateRange}: {timeRange}
+                                            </Typography>
+                                            {idx < dailySchedule.length - 1 && <br />}
+                                        </Box>
+                                    );
+                                })}
+                            </Box>
+                        ) : payment.isMultiDay ? (
+                            <>
+                                {dailyStartHour !== undefined && dailyEndHour !== undefined ? (
+                                    <>
+                                        Ежедневно:{' '}
+                                        {dailyStartHour.toString().padStart(2, '0')}:00 – {dailyEndHour.toString().padStart(2, '0')}:00
+                                        {hasDayExtensions && (
+                                            <Box component="span" sx={{ ml: 1, color: 'primary.main', fontWeight: 500 }}>
+                                                (с продлениями)
+                                            </Box>
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        Время:{' '}
+                                        {payment.timeStart.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} –{' '}
+                                        {payment.timeEnd.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                                    </>
+                                )}
+                            </>
+                        ) : (
+                            <>
+                                Время:{' '}
+                                {payment.timeStart.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} –{' '}
+                                {payment.timeEnd.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                            </>
+                        )}
                     </Typography>
                     <Typography variant="body2" fontWeight="bold" sx={{mt: 1}}>
                         Сумма: {payment.amount.toLocaleString('ru-RU')} ₽

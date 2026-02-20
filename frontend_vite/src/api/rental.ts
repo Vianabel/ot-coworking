@@ -92,6 +92,16 @@ export const expandBackwardRental = async (paymentId: string, newStartTime: Date
     return response.data;
 };
 
+export const extendRentalForDay = async (paymentId: string, date: Date, newEndTime: Date) => {
+    const response = await api.post(`/payments/${paymentId}/extend-day`, { date, newEndTime });
+    return response.data;
+};
+
+export const expandBackwardRentalForDay = async (paymentId: string, date: Date, newStartTime: Date) => {
+    const response = await api.post(`/payments/${paymentId}/expand-backward-day`, { date, newStartTime });
+    return response.data;
+};
+
 export const getUserRentals = async (
     page: number = 1,
     pageSize: number = 6,
@@ -125,9 +135,16 @@ export const getUserRentals = async (
         timeEnd: item.timeEnd ? new Date(item.timeEnd) : new Date(0),
         amount: item.amount ?? 0,
         paymentId: item.paymentId ?? null,
-        payments: item.payments || [],
+        payments: (item.payments || []).map((p: any) => ({
+            paymentId: p.paymentId,
+            amount: p.amount,
+            createdAt: new Date(p.createdAt),
+            receiptId: p.receiptId,
+            metadata: typeof p.metadata === 'string' ? JSON.parse(p.metadata) : p.metadata,
+        })),
         status: item.status ?? 'unknown',
         isCurrent: item.isCurrent ?? false,
+        isMultiDay: item.isMultiDay ?? false,
         userId: item.userId,
     }));
 

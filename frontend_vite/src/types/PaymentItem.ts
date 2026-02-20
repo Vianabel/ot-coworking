@@ -13,8 +13,10 @@ export interface PaymentItem {
         amount: number;
         createdAt: Date;
         receiptId?: string | null;
+        metadata?: any;
     }>;
     status: string;
     isCurrent: boolean;
+    isMultiDay?: boolean;
     userId?: string;
 }

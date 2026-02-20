@@ -40,6 +40,7 @@ export class RentalOrchestratorService {
         amount: p.amount,
         createdAt: p.createdAt,
         receiptId: p.receiptId,
+        metadata: p.metadata,
       }));
 
       const isCurrent =
@@ -59,6 +60,7 @@ export class RentalOrchestratorService {
         payments,
         status: rental.status,
         isCurrent,
+        isMultiDay: rental.isMultiDay || false,
         userId: rental.userId,
       };
     });

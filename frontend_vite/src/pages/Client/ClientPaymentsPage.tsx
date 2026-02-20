@@ -76,6 +76,8 @@ const ClientPaymentsPage: React.FC = () => {
             timeStart: rental.timeStart,
             timeEnd: rental.timeEnd,
             pricePerHour: rental.pricePerHour,
+            isMultiDay: rental.isMultiDay,
+            payments: rental.payments,
         });
         setAdjustModalOpen(true);
     };

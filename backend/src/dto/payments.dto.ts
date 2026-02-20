@@ -55,6 +55,30 @@ export class ExpandBackwardRentalDto {
   newStartTime: Date;
 }
 
+export class ExtendRentalForDayDto {
+  @IsDate({ message: 'Дата должна быть корректной датой' })
+  @Type(() => Date)
+  @ApiProperty({ example: '2025-03-25T00:00:00.000Z', description: 'Дата дня для продления' })
+  date: Date;
+
+  @IsDate({ message: 'Новое время окончания должно быть корректной датой' })
+  @Type(() => Date)
+  @ApiProperty({ example: '2025-03-25T18:00:00.000Z' })
+  newEndTime: Date;
+}
+
+export class ExpandBackwardRentalForDayDto {
+  @IsDate({ message: 'Дата должна быть корректной датой' })
+  @Type(() => Date)
+  @ApiProperty({ example: '2025-03-25T00:00:00.000Z', description: 'Дата дня для расширения' })
+  date: Date;
+
+  @IsDate({ message: 'Новое время начала должно быть корректной датой' })
+  @Type(() => Date)
+  @ApiProperty({ example: '2025-03-25T08:00:00.000Z' })
+  newStartTime: Date;
+}
+
 export class PartialRefundDto {
   @IsDate({ message: 'Дата отмены должна быть корректной датой' })
   @Type(() => Date)

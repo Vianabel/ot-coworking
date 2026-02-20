@@ -16,6 +16,7 @@ import { AvailabilityService } from './availability.service';
 import { ReceiptService } from './receipt.service';
 import { GoogleCalendarIntegrationService } from './google-calendar-integration.service';
 import { NotificationOrchestratorService } from './notification-orchestrator.service';
+import { MultiDayExtensionService } from './multi-day-extension.service';
 import { GoogleCalendarEventRepository } from '../../google-calendar/google-calendar-event.repository';
 import { PinoLogger } from 'nestjs-pino';
 import {
@@ -23,6 +24,8 @@ import {
   CreateMultiDayRentalDto,
   ExpandBackwardRentalDto,
   ExtendRentalDto,
+  ExtendRentalForDayDto,
+  ExpandBackwardRentalForDayDto,
 } from '../../dto/payments.dto';
 
 @Injectable()
@@ -38,6 +41,7 @@ export class PaymentOrchestratorService {
     private readonly receiptService: ReceiptService,
     private readonly googleCalendarIntegration: GoogleCalendarIntegrationService,
     private readonly notificationOrchestrator: NotificationOrchestratorService,
+    private readonly multiDayExtension: MultiDayExtensionService,
     private readonly googleCalendarEventRepo: GoogleCalendarEventRepository,
     private readonly logger: PinoLogger,
   ) {
@@ -690,6 +694,181 @@ export class PaymentOrchestratorService {
     };
   }
 
+  async extendRentalForDay(
+    userId: string,
+    paymentId: string,
+    dto: ExtendRentalForDayDto,
+  ): Promise<{ confirmationUrl?: string; paymentId: string }> {
+    this.logger.info('Продление конкретного дня мульти-аренды', {
+      userId,
+      paymentId,
+      date: dto.date,
+      newEndTime: dto.newEndTime,
+    });
+
+    const frontendUrl = process.env.FRONTEND_URL;
+    if (!frontendUrl) {
+      throw new InternalServerErrorException('FRONTEND_URL is not configured');
+    }
+
+    const rental = await this.rentalRepository.findRentalByPaymentId(
+      paymentId,
+      userId,
+    );
+    if (!rental) throw new NotFoundException('Аренда не найдена');
+    if (!rental.isMultiDay) {
+      throw new BadRequestException(
+        'Метод extendRentalForDay предназначен только для мульти-дневной аренды',
+      );
+    }
+    if (['canceled', 'refunded'].includes(rental.status)) {
+      throw new BadRequestException('Нельзя продлить отменённую аренду');
+    }
+
+    // Извлекаем ежедневное время из metadata
+    const metadata = rental.Payment?.[0]?.metadata as any;
+    const dailyStartHour = metadata?.dailyStartHour ?? 0;
+    const dailyEndHour = metadata?.dailyEndHour ?? 24;
+
+    // Проверяем наличие previous продлений этого дня
+    const dailyUpdates = metadata?.dailyUpdates || [];
+    const dayUpdate = Array.isArray(dailyUpdates)
+      ? dailyUpdates.find((u: any) => u.date.split('T')[0] === new Date(dto.date).toISOString().split('T')[0])
+      : undefined;
+
+    // Определяем текущее время окончания для этого дня (с учётом предыдущих продлений)
+    const currentEndHour = dayUpdate?.newEnd ?? dailyEndHour;
+
+    // Проверяем, что дата входит в диапазон аренды
+    const rentalStartDate = new Date(rental.time_start);
+    rentalStartDate.setHours(0, 0, 0, 0);
+    const rentalEndDate = new Date(rental.time_end);
+    rentalEndDate.setHours(0, 0, 0, 0);
+
+    const targetDate = new Date(dto.date);
+    targetDate.setHours(0, 0, 0, 0);
+
+    if (targetDate < rentalStartDate || targetDate > rentalEndDate) {
+      throw new BadRequestException(
+        'Указанная дата не входит в диапазон аренды',
+      );
+    }
+
+    // Проверяем что новое время не превышает время закрытия коворкинга
+    const closingHour = this.extractHour(rental.Coworking.closingTime);
+    const newEndHour = dto.newEndTime.getUTCHours() + 3 + dto.newEndTime.getUTCMinutes() / 60;
+    if (newEndHour > closingHour) {
+      throw new BadRequestException(
+        `Время окончания не может быть позже закрытия коворкинга (${closingHour}:00)`,
+      );
+    }
+
+    // Получаем текущее время окончания для этого дня
+    const currentDayEnd = new Date(targetDate);
+    currentDayEnd.setUTCHours(currentEndHour - 3, 0, 0, 0);
+
+    // Проверяем, что новое время больше текущего
+    if (dto.newEndTime <= currentDayEnd) {
+      throw new BadRequestException(
+        'Новое время окончания должно быть позже текущего',
+      );
+    }
+
+    // Проверяем доступность времени для конкретного дня
+    const isAvailable =
+      await this.availabilityService.checkAvailabilityForDayExtension(
+        rental.coworkingId,
+        targetDate,
+        currentEndHour,
+        newEndHour,
+        rental.id,
+      );
+    if (!isAvailable) {
+      throw new BadRequestException('Выбранное время недоступно');
+    }
+
+    // Считаем доплату как разницу часов
+    const additionalHours = newEndHour - currentEndHour;
+    const additionalAmount = parseFloat(
+      (additionalHours * rental.Coworking.price).toFixed(2),
+    );
+
+    this.logger.info('Расчёт доплаты продления дня', {
+      rentalId: rental.id,
+      currentEndHour,
+      newEndHour,
+      additionalHours,
+      pricePerHour: rental.Coworking.price,
+      additionalAmount,
+    });
+
+    const paymentResponse = await this.paymentGateway.createPayment({
+      amount: additionalAmount,
+      description: `Продление аренды "${rental.Coworking.name}" на ${targetDate.toLocaleDateString('ru-RU')} до ${dto.newEndTime.toLocaleString('ru-RU')}`,
+      customerEmail: rental.User.email,
+      metadata: {
+        type: 'extension_day',
+        rentalId: rental.id,
+        date: targetDate.toISOString(),
+        newEndTime: dto.newEndTime,
+        dailyStartHour,
+        dailyEndHour,
+      },
+      returnUrl: frontendUrl + '/rentals',
+    });
+
+    const accessCode = this.qrCodeService.generateAccessCode(
+      paymentResponse.id,
+      rental.id,
+      rental.time_start,
+      rental.time_end,
+    );
+    const qrCodeData = this.qrCodeService.generateQRCodeData(
+      paymentResponse.id,
+      rental.id,
+      rental.coworkingId,
+      userId,
+      accessCode,
+      rental.time_start,
+      rental.time_end,
+      true,
+      dailyStartHour,
+      dailyEndHour,
+    );
+
+    const createdPayment = await this.paymentRepository.createPaymentRecord(
+      rental.id,
+      paymentResponse.id,
+      paymentResponse.status,
+      additionalAmount,
+      qrCodeData,
+      accessCode,
+      {
+        type: 'extension_day',
+        rentalId: rental.id,
+        date: targetDate.toISOString(),
+        newEndTime: dto.newEndTime,
+        dailyStartHour,
+        dailyEndHour,
+      },
+    );
+
+    if (paymentResponse.status === 'succeeded') {
+      await this.handleMultiDayExtensionPayment(createdPayment);
+      await this.receiptService.createReceipt(paymentResponse.id).catch((err) =>
+        this.logger.error('Ошибка создания чека продления дня', {
+          paymentId: paymentResponse.id,
+          error: err.message,
+        }),
+      );
+    }
+
+    return {
+      confirmationUrl: paymentResponse.confirmationUrl,
+      paymentId: paymentResponse.id,
+    };
+  }
+
   async expandBackwardRental(
     userId: string,
     paymentId: string,
@@ -892,6 +1071,196 @@ export class PaymentOrchestratorService {
     };
   }
 
+  async expandBackwardRentalForDay(
+    userId: string,
+    paymentId: string,
+    dto: ExpandBackwardRentalForDayDto,
+  ): Promise<{ confirmationUrl?: string; paymentId: string }> {
+    this.logger.info('Расширение конкретного дня мульти-аренды назад', {
+      userId,
+      paymentId,
+      date: dto.date,
+      newStartTime: dto.newStartTime,
+    });
+
+    const frontendUrl = process.env.FRONTEND_URL;
+    if (!frontendUrl) {
+      throw new InternalServerErrorException('FRONTEND_URL is not configured');
+    }
+
+    const rental = await this.rentalRepository.findRentalByPaymentId(
+      paymentId,
+      userId,
+    );
+    if (!rental) throw new NotFoundException('Аренда не найдена');
+    if (!rental.isMultiDay) {
+      throw new BadRequestException(
+        'Метод expandBackwardRentalForDay предназначен только для мульти-дневной аренды',
+      );
+    }
+    if (['canceled', 'refunded'].includes(rental.status)) {
+      throw new BadRequestException('Нельзя расширить отменённую аренду');
+    }
+
+    // Извлекаем ежедневное время из metadata
+    const metadata = rental.Payment?.[0]?.metadata as any;
+    const dailyStartHour = metadata?.dailyStartHour ?? 0;
+    const dailyEndHour = metadata?.dailyEndHour ?? 24;
+
+    // Проверяем наличие previous расширений этого дня
+    const dailyUpdates = metadata?.dailyUpdates || [];
+    const dayUpdate = Array.isArray(dailyUpdates)
+      ? dailyUpdates.find((u: any) => u.date.split('T')[0] === new Date(dto.date).toISOString().split('T')[0])
+      : undefined;
+
+    // Определяем текущее время начала для этого дня (с учётом предыдущих расширений)
+    const currentStartHour = dayUpdate?.newStart ?? dailyStartHour;
+
+    // Проверяем, что дата входит в диапазон аренды
+    const rentalStartDate = new Date(rental.time_start);
+    rentalStartDate.setHours(0, 0, 0, 0);
+    const rentalEndDate = new Date(rental.time_end);
+    rentalEndDate.setHours(0, 0, 0, 0);
+
+    const targetDate = new Date(dto.date);
+    targetDate.setHours(0, 0, 0, 0);
+
+    if (targetDate < rentalStartDate || targetDate > rentalEndDate) {
+      throw new BadRequestException(
+        'Указанная дата не входит в диапазон аренды',
+      );
+    }
+
+    // Проверяем что новое время не раньше времени открытия коворкинга
+    const openingHour = this.extractHour(rental.Coworking.openingTime);
+    const newStartHour = dto.newStartTime.getUTCHours() + 3 + dto.newStartTime.getUTCMinutes() / 60;
+    if (newStartHour < openingHour) {
+      throw new BadRequestException(
+        `Время начала не может быть раньше открытия коворкинга (${openingHour}:00)`,
+      );
+    }
+
+    // Получаем текущее время начала для этого дня
+    const currentDayStart = new Date(targetDate);
+    currentDayStart.setUTCHours(currentStartHour - 3, 0, 0, 0);
+
+    // Проверяем, что новое время раньше текущего
+    if (dto.newStartTime >= currentDayStart) {
+      throw new BadRequestException(
+        'Новое время начала должно быть раньше текущего',
+      );
+    }
+
+    // Проверяем, что дата не в прошлом (для уже начавшихся дней нельзя расширять назад)
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (targetDate < today) {
+      throw new BadRequestException(
+        'Нельзя расширить назад день, который уже прошёл',
+      );
+    }
+
+    // Проверяем доступность времени для конкретного дня
+    const isAvailable =
+      await this.availabilityService.checkAvailabilityForDayExtension(
+        rental.coworkingId,
+        targetDate,
+        newStartHour,
+        currentStartHour,
+        rental.id,
+      );
+    if (!isAvailable) {
+      throw new BadRequestException('Выбранное время недоступно');
+    }
+
+    // Считаем доплату как разницу часов
+    const additionalHours = currentStartHour - newStartHour;
+    const additionalAmount = parseFloat(
+      (additionalHours * rental.Coworking.price).toFixed(2),
+    );
+
+    this.logger.info('Расчёт доплаты расширения дня назад', {
+      rentalId: rental.id,
+      currentStartHour,
+      newStartHour,
+      additionalHours,
+      pricePerHour: rental.Coworking.price,
+      additionalAmount,
+    });
+
+    if (additionalAmount <= 0) {
+      throw new BadRequestException(
+        'Сумма дополнительной оплаты должна быть больше нуля',
+      );
+    }
+
+    const paymentResponse = await this.paymentGateway.createPayment({
+      amount: additionalAmount,
+      description: `Расширение аренды "${rental.Coworking.name}" на ${targetDate.toLocaleDateString('ru-RU')} с ${dto.newStartTime.toLocaleString('ru-RU')}`,
+      customerEmail: rental.User.email,
+      metadata: {
+        type: 'expand_backward_day',
+        rentalId: rental.id,
+        date: targetDate.toISOString(),
+        newStartTime: dto.newStartTime,
+        dailyStartHour,
+        dailyEndHour,
+      },
+      returnUrl: frontendUrl + '/rentals',
+    });
+
+    const accessCode = this.qrCodeService.generateAccessCode(
+      paymentResponse.id,
+      rental.id,
+      rental.time_start,
+      rental.time_end,
+    );
+    const qrCodeData = this.qrCodeService.generateQRCodeData(
+      paymentResponse.id,
+      rental.id,
+      rental.coworkingId,
+      userId,
+      accessCode,
+      rental.time_start,
+      rental.time_end,
+      true,
+      dailyStartHour,
+      dailyEndHour,
+    );
+
+    const createdPayment = await this.paymentRepository.createPaymentRecord(
+      rental.id,
+      paymentResponse.id,
+      paymentResponse.status,
+      additionalAmount,
+      qrCodeData,
+      accessCode,
+      {
+        type: 'expand_backward_day',
+        rentalId: rental.id,
+        date: targetDate.toISOString(),
+        newStartTime: dto.newStartTime,
+        dailyStartHour,
+        dailyEndHour,
+      },
+    );
+
+    if (paymentResponse.status === 'succeeded') {
+      await this.handleMultiDayExpandBackwardPayment(createdPayment);
+      await this.receiptService.createReceipt(paymentResponse.id).catch((err) =>
+        this.logger.error('Ошибка создания чека расширения дня', {
+          paymentId: paymentResponse.id,
+          error: err.message,
+        }),
+      );
+    }
+
+    return {
+      confirmationUrl: paymentResponse.confirmationUrl,
+      paymentId: paymentResponse.id,
+    };
+  }
+
   async processPaymentStatus(payment: any, status: string): Promise<void> {
     this.logger.debug('Обработка статуса платежа', {
       paymentId: payment.id,
@@ -902,11 +1271,29 @@ export class PaymentOrchestratorService {
       case 'succeeded':
         if (payment.metadata?.type === 'expand_backward') {
           await this.handleExpandBackwardPayment(payment);
+        } else if (payment.metadata?.type === 'expand_backward_day') {
+          // Извлекаем данные и вызываем MultiDayExtensionService
+          const { rentalId, date, newStartHour } = payment.metadata;
+          await this.multiDayExtension.handleMultiDayExpandBackwardPayment(
+            payment.paymentId,
+            rentalId,
+            date,
+            newStartHour,
+          );
         } else if (
           payment.metadata?.type === 'extension' ||
           payment.metadata?.type === 'merge'
         ) {
           await this.handleExtensionPayment(payment);
+        } else if (payment.metadata?.type === 'extension_day') {
+          // Извлекаем данные и вызываем MultiDayExtensionService
+          const { rentalId, date, newEndHour } = payment.metadata;
+          await this.multiDayExtension.handleMultiDayExtensionPayment(
+            payment.paymentId,
+            rentalId,
+            date,
+            newEndHour,
+          );
         } else {
           await this.handleSuccessfulPayment(payment);
         }
@@ -1197,6 +1584,220 @@ export class PaymentOrchestratorService {
         updatedRental.time_start,
         updatedRental.time_end,
       );
+    }
+
+    if (!payment.receiptId) {
+      await this.receiptService.createReceipt(payment.paymentId).catch((err) =>
+        this.logger.error('Ошибка создания чека', {
+          paymentId: payment.id,
+          error: err.message,
+        }),
+      );
+    }
+
+    await this.notificationOrchestrator.sendImmediateIfNeeded(rental);
+  }
+
+  private async handleMultiDayExtensionPayment(payment: any): Promise<void> {
+    this.logger.info('Обработка успешного платежа продления дня мульти-аренды', {
+      paymentId: payment.id,
+      metadata: payment.metadata,
+    });
+
+    const { rentalId, date, newEndTime, dailyStartHour, dailyEndHour } =
+      payment.metadata;
+    if (!rentalId || !date || !newEndTime) {
+      this.logger.error('Некорректные метаданные', { paymentId: payment.id });
+      return;
+    }
+
+    const rental = await this.rentalRepository.findById(rentalId);
+    if (!rental) {
+      this.logger.error('Аренда не найдена', { rentalId });
+      return;
+    }
+
+    // Проверяем, что это последний платёж
+    const sortedPayments = rental.Payment.sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+    );
+    const latestPayment = sortedPayments[0];
+    if (latestPayment.id !== payment.id) {
+      this.logger.warn('Платёж не последний, пропускаем обновление времени', {
+        paymentId: payment.id,
+      });
+      if (!payment.receiptId) {
+        await this.receiptService
+          .createReceipt(payment.paymentId)
+          .catch((err) =>
+            this.logger.error('Ошибка создания чека', {
+              paymentId: payment.id,
+              error: err.message,
+            }),
+          );
+      }
+      return;
+    }
+
+    // Получаем текущие dailyUpdates из metadata первого платежа
+    const primaryPayment = rental.Payment[0];
+    const baseMetadata = (primaryPayment.metadata as any) || {};
+    const dailyUpdates: Array<{
+      date: string;
+      newStart?: number;
+      newEnd?: number;
+    }> = baseMetadata.dailyUpdates || [];
+
+    // Добавляем обновление для этого дня
+    const targetDateStr = new Date(date).toISOString().split('T')[0];
+    const existingUpdateIndex = dailyUpdates.findIndex(
+      (u) => u.date.split('T')[0] === targetDateStr,
+    );
+
+    if (existingUpdateIndex >= 0) {
+      dailyUpdates[existingUpdateIndex].newEnd = dailyEndHour;
+    } else {
+      // Сохраняем дату в формате YYYY-MM-DD (без времени)
+      dailyUpdates.push({ date: targetDateStr, newEnd: dailyEndHour });
+    }
+
+    // Обновляем metadata первого платежа
+    await this.paymentRepository.updateMetadata(primaryPayment.id, {
+      ...baseMetadata,
+      dailyUpdates,
+    });
+
+    // Обновляем Google Calendar для конкретного дня
+    const calendarEvent =
+      await this.googleCalendarEventRepo.findByRentalRecordId(rentalId);
+    if (calendarEvent && calendarEvent.allEventIds) {
+      const eventIds = calendarEvent.allEventIds as string[];
+      const targetDayIndex = eventIds.findIndex((_, idx) => {
+        const dayDate = new Date(rental.time_start);
+        dayDate.setDate(dayDate.getDate() + idx);
+        return dayDate.toISOString().split('T')[0] === targetDateStr;
+      });
+
+      if (targetDayIndex >= 0 && targetDayIndex < eventIds.length) {
+        const dayStart = new Date(rental.time_start);
+        dayStart.setDate(dayStart.getDate() + targetDayIndex);
+        dayStart.setUTCHours(dailyStartHour - 3, 0, 0, 0);
+
+        await this.googleCalendarIntegration.updateEventForRental(
+          rentalId,
+          rental.userId,
+          eventIds[targetDayIndex],
+          dayStart,
+          newEndTime,
+        );
+      }
+    }
+
+    if (!payment.receiptId) {
+      await this.receiptService.createReceipt(payment.paymentId).catch((err) =>
+        this.logger.error('Ошибка создания чека', {
+          paymentId: payment.id,
+          error: err.message,
+        }),
+      );
+    }
+
+    await this.notificationOrchestrator.sendImmediateIfNeeded(rental);
+  }
+
+  private async handleMultiDayExpandBackwardPayment(payment: any): Promise<void> {
+    this.logger.info(
+      'Обработка успешного платежа расширения дня назад мульти-аренды',
+      { paymentId: payment.id, metadata: payment.metadata },
+    );
+
+    const { rentalId, date, newStartTime, dailyStartHour, dailyEndHour } =
+      payment.metadata;
+    if (!rentalId || !date || !newStartTime) {
+      this.logger.error('Некорректные метаданные', { paymentId: payment.id });
+      return;
+    }
+
+    const rental = await this.rentalRepository.findById(rentalId);
+    if (!rental) {
+      this.logger.error('Аренда не найдена', { rentalId });
+      return;
+    }
+
+    // Проверяем, что это последний платёж
+    const sortedPayments = rental.Payment.sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+    );
+    const latestPayment = sortedPayments[0];
+    if (latestPayment.id !== payment.id) {
+      this.logger.warn('Платёж не последний, пропускаем обновление времени', {
+        paymentId: payment.id,
+      });
+      if (!payment.receiptId) {
+        await this.receiptService
+          .createReceipt(payment.paymentId)
+          .catch((err) =>
+            this.logger.error('Ошибка создания чека', {
+              paymentId: payment.id,
+              error: err.message,
+            }),
+          );
+      }
+      return;
+    }
+
+    // Получаем текущие dailyUpdates из metadata первого платежа
+    const primaryPayment = rental.Payment[0];
+    const baseMetadata = (primaryPayment.metadata as any) || {};
+    const dailyUpdates: Array<{
+      date: string;
+      newStart?: number;
+      newEnd?: number;
+    }> = baseMetadata.dailyUpdates || [];
+
+    // Добавляем обновление для этого дня
+    const targetDateStr = new Date(date).toISOString().split('T')[0];
+    const existingUpdateIndex = dailyUpdates.findIndex(
+      (u) => u.date.split('T')[0] === targetDateStr,
+    );
+
+    if (existingUpdateIndex >= 0) {
+      dailyUpdates[existingUpdateIndex].newStart = dailyStartHour;
+    } else {
+      // Сохраняем дату в формате YYYY-MM-DD (без времени)
+      dailyUpdates.push({ date: targetDateStr, newStart: dailyStartHour });
+    }
+
+    // Обновляем metadata первого платежа
+    await this.paymentRepository.updateMetadata(primaryPayment.id, {
+      ...baseMetadata,
+      dailyUpdates,
+    });
+
+    // Обновляем Google Calendar для конкретного дня
+    const calendarEvent =
+      await this.googleCalendarEventRepo.findByRentalRecordId(rentalId);
+    if (calendarEvent && calendarEvent.allEventIds) {
+      const eventIds = calendarEvent.allEventIds as string[];
+      const targetDayIndex = eventIds.findIndex((_, idx) => {
+        const dayDate = new Date(rental.time_start);
+        dayDate.setDate(dayDate.getDate() + idx);
+        return dayDate.toISOString().split('T')[0] === targetDateStr;
+      });
+
+      if (targetDayIndex >= 0 && targetDayIndex < eventIds.length) {
+        const dayEnd = new Date(rental.time_end);
+        dayEnd.setDate(dayEnd.getDate() - (eventIds.length - 1 - targetDayIndex));
+        dayEnd.setUTCHours(dailyEndHour - 3, 0, 0, 0);
+
+        await this.googleCalendarIntegration.updateEventForRental(
+          rentalId,
+          rental.userId,
+          eventIds[targetDayIndex],
+          newStartTime,
+          dayEnd,
+        );
+      }
     }
 
     if (!payment.receiptId) {

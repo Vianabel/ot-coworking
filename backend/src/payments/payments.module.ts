@@ -21,6 +21,7 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { GoogleCalendarModule } from '../google-calendar/google-calendar.module';
 import { GoogleCalendarEventRepository } from '../google-calendar/google-calendar-event.repository';
 import { RentalOrchestratorService } from './services/rental-orchestrator.service';
+import { MultiDayExtensionService } from './services/multi-day-extension.service';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { RentalOrchestratorService } from './services/rental-orchestrator.servic
   controllers: [PaymentsController],
   providers: [
     PaymentOrchestratorService,
+    MultiDayExtensionService,
     AvailabilityService,
     ReceiptService,
     WebhookHandlerService,

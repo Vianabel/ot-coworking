@@ -154,6 +154,23 @@ export class PaymentRepository {
     );
   }
 
+  async updateMetadata(paymentId: number, metadata: any): Promise<void> {
+    await this.metricsService.trackDatabaseQuery(
+      'payments',
+      'update_metadata',
+      'payment',
+      async () => {
+        this.logger.debug(`Обновление metadata для платежа: ${paymentId}`);
+        await this.prisma.payment.update({
+          where: { id: paymentId },
+          data: {
+            metadata: metadata ? JSON.parse(JSON.stringify(metadata)) : null,
+          },
+        });
+      },
+    );
+  }
+
   async findUserPayment(
     paymentId: string,
     userId: string,
